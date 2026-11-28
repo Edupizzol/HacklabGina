@@ -1,0 +1,29 @@
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+
+# Logs locais de execução (os resultados de avaliação em eval/results/ SÃO versionados)
+logs/
+*.log
+
+# Editor e sistema
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,17 @@
+# docs/ — documentação viva
+
+Esta pasta é a memória do projeto para humanos e agentes de IA. Cada agente lê o que precisa antes de começar e atualiza o que mudou ao terminar (protocolo em `../AGENTS.md`).
+
+| Arquivo | O que tem | Quando atualizar |
+| --- | --- | --- |
+| `estado-atual.md` | Feito, em andamento, próximos passos | Ao fim de toda tarefa |
+| `decisoes.md` | Registro de decisões técnicas (mais nova no topo) | Ao tomar uma decisão técnica |
+| `uso-de-ia.md` | Onde e como IA foi usada, e o que foi revisado | Ao fim de toda tarefa feita com IA |
+| `projeto.md` | Desafio, produto, escopo, critérios e entregáveis | Se o escopo mudar |
+| `dominio.md` | Cenário, documentos, regras de negócio, glossário | Se regras ou formato dos dados mudarem |
+| `arquitetura.md` | Pipeline, contrato JSON, verificador, stack | Se a arquitetura mudar |
+| `avaliacao.md` | Métricas, gabarito, como rodar a avaliação | Se métricas ou gabarito mudarem |
+| `roadmap.md` | Fases, gates e plano por dia | Se o plano mudar |
+| `referencia/` | Enunciado e guia oficiais do desafio | Nunca (cópia do material oficial) |
+
+Mais tarde entram aqui também: `testes-injection.md` (testes adversariais documentados) e o rascunho do relatório final.
