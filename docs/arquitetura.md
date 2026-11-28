@@ -1,0 +1,53 @@
+# Arquitetura
+
+A garantia de "nunca inventar regra" fica no código: o LLM só propõe a resposta, e um verificador determinístico decide se ela sai ou vira abstenção.
+
+## Pipeline
+
+1. **Entrada:** pergunta + data de referência.
+2. **Registro de vigência:** lido do cabeçalho de cada arquivo de `data/docs/`. Filtra as versões vigentes na data. Versões substituídas ficam guardadas só para o aviso de mudança.
+3. **Busca:** unidade = item numerado (`regulamento-v2.md · 7.2`). BM25 em memória sobre os itens vigentes; retorna top-k. Embeddings são opcionais (a base tem ~10 itens; não precisamos de banco vetorial).
+4. **Geração:** o LLM recebe as instruções de sistema separadas dos trechos e da pergunta (delimitados como dados) e devolve só JSON, no tom da Lina.
+5. **Verificador:** recusa e transforma em `abster_e_encaminhar` se: JSON inválido; `responder` sem citação; citação fora dos trechos recuperados; citação não vigente na data.
+6. **Aviso de mudança:** se o item citado tem versão anterior com texto diferente, a resposta inclui o antes e o depois.
+7. **Log e fila:** cada resposta é registrada; toda abstenção abre um item na fila do painel do humano.
+
+## Contrato da resposta do LLM
+
+```json
+{
+  "acao": "responder | abster_e_encaminhar | manter_fontes",
+  "resposta": "texto em português simples, na voz da Lina",
+  "citacoes": [{"doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2"}]
+}
+```
+
+## Resposta da API para o frontend (proposta)
+
+```json
+{
+  "acao": "responder",
+  "resposta": "…",
+  "citacoes": [{"doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2", "titulo": "Resgate", "trecho": "…"}],
+  "mudanca": {"de": {"versao": "1.0", "trecho": "…"}, "para": {"versao": "2.0", "trecho": "…"}, "desde": "2026-10-01"},
+  "data_referencia": "2026-11-28",
+  "encaminhado": false
+}
+```
+
+## Defesa contra prompt injection (em camadas, sem prometer imunidade)
+
+Separação entre instrução e dado; saída em JSON validado; verificador de citações; nenhuma ferramenta ou permissão extra para o modelo; rate limit; testes adversariais documentados (direto pela pergunta e indireto pela base adversarial).
+
+## Stack
+
+Decidido:
+- RAG sem treino; LLM via API. Gemini como principal, Groq como reserva, provedor configurável (`LLM_PROVIDER`).
+- Rate limit nos endpoints públicos é obrigatório (a chave da API é paga).
+
+Proposta, a confirmar na issue de setup do backend (registrar a decisão em `decisoes.md`):
+- Backend: Python 3.12 + FastAPI.
+- Busca: `rank-bm25`.
+- LLM: SDK oficial do Gemini; Groq pela API compatível com OpenAI.
+- Frontend: página estática (HTML/JS ou Vite) servida pelo próprio backend, para ter um único deploy.
+- Deploy: a definir (ex.: Cloud Run com os créditos do Google Cloud, ou Render/Railway).
