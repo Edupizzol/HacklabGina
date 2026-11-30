@@ -36,3 +36,6 @@ eval/cache/
 .impeccable/questions/
 .impeccable/mocks/
 .impeccable/build/
+
+# Vínculo local do CLI da Vercel
+.vercel/

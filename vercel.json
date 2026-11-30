@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{backend/app/**,backend/prompts/**,frontend/**,data/docs/**}",
+      "excludeFiles": "{backend/tests/**,data/gabarito/**,data/cenarios/**,data/adversarial/**,eval/**,docs/**,.impeccable/**,.venv/**,**/__pycache__/**}"
+    }
+  }
+}

@@ -95,4 +95,4 @@ Confirmado em 30/11 (M3), detalhes em `decisoes.md`:
 
 Proposta, ainda a confirmar:
 - Frontend (confirmado no M9): HTML, CSS e JavaScript puros em `frontend/`, sem build nem CDN, servidos pelo próprio FastAPI em `/` (`StaticFiles` montado depois das rotas, para não encobrir `/api/*` e `/health`), para ter um único deploy. Todo texto da API entra com `textContent`. Detalhes em `frontend/README.md`.
-- Deploy: a definir (ex.: Cloud Run com os créditos do Google Cloud, ou Render/Railway).
+- Deploy (M10): Vercel (plano Hobby), com `index.py` na raiz importando o app do backend; plano B, o `Dockerfile` (Railway ou Cloud Run). Rate limit por IP em `/api/*` (`backend/app/ratelimit.py`, janela deslizante de 60 s em memória, `RATE_LIMIT_PER_MINUTE`, resposta 429 com `Retry-After`): por instância, não global. Passo a passo e variáveis em `deploy.md`.

@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Deploy na Vercel (Hobby) (M10)
+
+Plataforma: Vercel, plano Hobby. Motivos: o Koyeb fechou o plano gratuito para contas novas; o Hugging Face exige plano pago para Docker; o Render dorme após 15 min e demora 50 s ou mais para acordar; a Vercel tem suporte oficial a FastAPI (Python 3.12), não pede cartão e não deixa servidor dormindo. O app é o mesmo (`backend/app/main.py` serve `/api/*`, `/health` e o frontend); a Vercel só precisa de `index.py` na raiz (importa o `app` do backend), `requirements.txt`, `.python-version` e `vercel.json` (incluir `data/docs`, `frontend` e `backend/prompts`; excluir gabarito, cenários, adversarial e `eval/`). Plano B: o `Dockerfile` + `.dockerignore` (Railway ou Cloud Run), mantidos e testados. Rate limit por IP em `/api/*` em memória: na Vercel o contador é **por instância** (serverless), não global; por isso o alerta de orçamento no Google Cloud continua necessário. O primeiro endereço de `X-Forwarded-For` define o IP, o que pode ser forjado por um cliente, outro motivo para o alerta. Dependências do deploy duplicadas em `requirements.txt`, com um teste que as mantém iguais às do `backend/pyproject.toml`.
+
 ## 2026-11-30 — Prompt: tom em primeira pessoa e citação do assunto (v2)
 
 Três ajustes no prompt a partir do teste manual do chat: na regra 5 a Lina cita o item da regra sobre o assunto do pedido (não um item genérico como o 1.1); na regra 4 a prioridade só é citada quando há conflito; na regra 8 o tom é em primeira pessoa e sem termos internos. Dev inalterado (ação 31/31, citação 21/21), sem rodar o holdout. A citação correta em `manter_fontes` ainda depende de o item aparecer entre os trechos recuperados (a busca traz o 7.2 para perguntas sobre resgate).

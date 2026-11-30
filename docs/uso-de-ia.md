@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-11-30 | Claude Code | M10: rate limit, Dockerfile, configuração da Vercel, smoke test e guia de deploy; docs oficiais da Vercel lidas por um agente de leitura de páginas | Pendente: revisão no PR; o deploy real e o alerta de orçamento são do time (o login do CLI da Vercel foi autorizado nesta máquina para um teste que não pôde ser concluído) |
 | 2026-11-30 | Claude Code | Prompt v2: ajuste de tom e citação (texto das três mudanças fornecido pelo time) e rodada v2 no dev | Pendente: revisão no PR; holdout não rodado |
 | 2026-11-30 | Claude Code (skill impeccable) | M9: chat da Lina (HTML/CSS/JS), PRODUCT.md, DESIGN.md e revisão visual com capturas de tela | Pendente: revisão no PR; o time deve abrir a tela no navegador (desktop e celular) e conferir texto, cores e fluxo |
 | 2026-11-30 | Claude Code | M8 ajustes: prompt, regra de números do verificador, prioridade 9.1 no contexto, glossário, gabarito Q45/Q46 e rodada v1 no dev | Pendente: revisão no PR (folga da regra de números derivados; sobreajuste ao dev); holdout não rodado |

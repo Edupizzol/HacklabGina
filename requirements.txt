@@ -1,0 +1,7 @@
+# Dependências de execução do deploy na Vercel (iguais às de backend/pyproject.toml, sem as de dev e
+# sem o uvicorn, que a Vercel dispensa). Um teste confere que as duas listas não se afastam.
+fastapi
+python-dotenv
+rank-bm25
+google-genai
+openai

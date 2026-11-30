@@ -20,6 +20,10 @@ Em desenvolvimento (28/11 a 04/12/2026). Ver [docs/estado-atual.md](docs/estado-
 
 Detalhes em [docs/arquitetura.md](docs/arquitetura.md).
 
+## Demo
+
+Link público: (em breve)
+
 ## Estrutura
 
 | Pasta | Conteúdo |

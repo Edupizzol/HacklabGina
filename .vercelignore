@@ -1,0 +1,18 @@
+# Nada disto vai para a Vercel (segredos, avaliação, gabarito, bases de teste e arquivos de trabalho)
+.git
+.env*
+.venv
+venv
+eval/
+docs/
+data/gabarito
+data/cenarios
+data/adversarial
+backend/tests
+.impeccable
+__pycache__
+*.pyc
+.pytest_cache
+*.egg-info
+Dockerfile
+.dockerignore

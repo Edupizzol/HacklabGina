@@ -10,6 +10,7 @@ Esta pasta é a memória do projeto para humanos e agentes de IA. Cada agente l�
 | `projeto.md` | Desafio, produto, escopo, critérios e entregáveis | Se o escopo mudar |
 | `dominio.md` | Cenário, documentos, regras de negócio, glossário | Se regras ou formato dos dados mudarem |
 | `arquitetura.md` | Pipeline, contrato JSON, verificador, stack | Se a arquitetura mudar |
+| `deploy.md` | Passo a passo do deploy na Vercel, variáveis de ambiente e plano B | Se o deploy mudar |
 | `avaliacao.md` | Métricas, gabarito, como rodar a avaliação | Se métricas ou gabarito mudarem |
 | `roadmap.md` | Fases, gates e plano por dia | Se o plano mudar |
 | `referencia/` | Enunciado e guia oficiais do desafio | Nunca (cópia do material oficial) |
