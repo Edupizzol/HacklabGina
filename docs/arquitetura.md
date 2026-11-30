@@ -38,6 +38,16 @@ Vigência sem fim vira `a partir de DD/MM/AAAA`. Sem resultados: `<trechos></tre
 
 `LLM_THINKING` (`low` padrão, `medium`, `high`) controla o nível de raciocínio do Gemini (`ThinkingConfig(thinking_level=...)`); o Groq ignora.
 
+Resiliência do provedor (variáveis em `.env.example`):
+
+| Variável | Padrão | Efeito |
+| --- | --- | --- |
+| `LLM_TIMEOUT_S` | 20 | Tempo máximo de cada chamada; estouro conta como erro transitório (repete). |
+| `LLM_FALLBACK_PROVIDER` | vazio | `gemini` ou `groq`: provedor do modelo reserva. Vazio = sem reserva. |
+| `LLM_FALLBACK_MODEL` | vazio | Modelo reserva; precisa vir junto com `LLM_FALLBACK_PROVIDER`. Usa as mesmas chaves. |
+
+Cada provedor real é embrulhado em `ProvedorComRetentativa` (3 chamadas; pausas de 2 s e 4 s; só erros transitórios), e o principal + reserva em `ProvedorComReserva`. `RespostaLLM.modelo` registra quem respondeu (`"provedor:modelo"`). A avaliação final roda sem reserva.
+
 ## Resposta da API para o frontend (proposta)
 
 ```json

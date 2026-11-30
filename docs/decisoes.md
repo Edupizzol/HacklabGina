@@ -2,6 +2,18 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Modelo reserva, timeout e registro do modelo (M6, resiliência)
+
+Os testes reais mostraram `503 UNAVAILABLE` ("high demand") e 25–28 s de latência no `gemini-4-hydrogen`. Três mudanças:
+
+- **Timeout por chamada** (`LLM_TIMEOUT_S`, padrão 20 s): o Gemini recebe `HttpOptions(timeout=ms)` (o SDK usa milissegundos) e o Groq recebe `timeout=` no cliente OpenAI, com `max_retries=0` para não haver retentativas escondidas no SDK. Estouro de tempo (`TimeoutError` ou classe com "Timeout" no nome) conta como erro transitório.
+- **Modelo reserva** (`LLM_FALLBACK_PROVIDER` + `LLM_FALLBACK_MODEL`, vazios = sem reserva): `ProvedorComReserva` chama o principal (já com retentativa); se ele esgotar com erro transitório, chama o reserva (também com retentativa) uma vez. Erro não transitório não vai para o reserva. As chaves são as de sempre. Configuração pela metade (só um dos dois) levanta `ValueError`, em vez de desligar o reserva em silêncio.
+- **Registro de quem respondeu:** todo provedor expõe `ultimo_modelo` (`"gemini:gemini-4-hydrogen"`, `"fake"`), repassado pelos embrulhos, e `RespostaLLM.modelo` o guarda (`None` se a chamada falhou). Limite: é um atributo do provedor, então com requisições simultâneas na mesma instância pode haver troca entre chamadas; se isso importar para o log (V2), devolver o modelo junto com o texto.
+
+**A avaliação final (holdout) deve rodar SEM reserva**, para medir um único modelo; o reserva é só para a demo e o uso real. O `.env.example` mantém o reserva vazio.
+
+Medição do Flash: a chamada real com `gemini-3.8-flash` (Q04) falhou 3× com `ServerError` em 62,3 s (~19 s por chamada), então a latência do Flash segue **sem medição**.
+
 ## 2026-11-30 — Retentativa para erros transitórios do provedor (M6)
 
 `ProvedorComRetentativa` (`backend/app/llm/retentativa.py`) embrulha Gemini e Groq: até 3 chamadas, com pausas de 2 s e 4 s. É transitório o erro com `code`/`status_code` em 429, 500, 502, 503 ou 504, ou de classe `ServerError`, `InternalServerError`, `RateLimitError`, `APIConnectionError` ou `APITimeoutError`; qualquer outro erro é relançado na hora, e esgotadas as tentativas relança-se a última (o `gerar` vira "falha no provedor"). O log registra só o tipo do erro, nunca a mensagem. O fake não é embrulhado. Motivo: no teste real o `gemini-4-hydrogen` devolveu `503 UNAVAILABLE` ("high demand") em picos; uma retentativa curta evita abster por falha passageira. Limite: se a demanda persistir, as 3 tentativas também falham (aconteceu com a Q01 uma vez) e a latência chega a ~20 s; observada também resposta lenta (25–28 s) mesmo com sucesso.
