@@ -5,7 +5,7 @@ Não valida se as citações existem nem se são vigentes: isso é o verificador
 import html
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -31,6 +31,7 @@ class RespostaLLM:
     citacoes: tuple[Citacao, ...]
     bruto: str
     erro: str | None = None
+    modelo: str | None = None  # "provedor:modelo" que respondeu (None se a chamada falhou)
 
 
 def carregar_prompt_sistema() -> str:
@@ -109,4 +110,4 @@ def gerar(provider: LLMProvider, pergunta: str, data: date, resultados: list[Res
         bruto = provider.generate_json(carregar_prompt_sistema(), mensagem)
     except Exception as e:  # sem detalhes: a mensagem do SDK poderia conter a chave
         return _falha("", f"falha no provedor: {type(e).__name__}")
-    return interpretar(bruto)
+    return replace(interpretar(bruto), modelo=getattr(provider, "ultimo_modelo", None))

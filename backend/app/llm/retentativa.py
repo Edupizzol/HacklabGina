@@ -7,6 +7,7 @@ from app.llm.base import LLMProvider
 log = logging.getLogger(__name__)
 
 CODIGOS_TRANSITORIOS = {429, 500, 502, 503, 504}
+# Também é transitório: TimeoutError e qualquer classe com "Timeout" no nome (ex.: ReadTimeout).
 CLASSES_TRANSITORIAS = {
     "ServerError",
     "InternalServerError",
@@ -21,6 +22,8 @@ def eh_transitorio(erro: BaseException) -> bool:
     for atributo in ("code", "status_code"):
         if getattr(erro, atributo, None) in CODIGOS_TRANSITORIOS:
             return True
+    if isinstance(erro, TimeoutError) or "Timeout" in type(erro).__name__:
+        return True  # estouro de tempo
     return type(erro).__name__ in CLASSES_TRANSITORIAS
 
 
@@ -43,6 +46,10 @@ class ProvedorComRetentativa:
         self._tentativas = tentativas
         self._esperas = esperas
         self._dormir = dormir
+
+    @property
+    def ultimo_modelo(self) -> str | None:
+        return getattr(self.provider, "ultimo_modelo", None)
 
     def generate_json(self, system: str, user: str) -> str:
         for n in range(self._tentativas):

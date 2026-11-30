@@ -21,6 +21,9 @@ class Settings:
     llm_model: str | None = None
     llm_temperature: float = 0.0
     llm_thinking: str = "low"
+    llm_timeout_s: float = 20.0
+    llm_fallback_provider: str | None = None
+    llm_fallback_model: str | None = None
     gemini_api_key: str | None = field(default=None, repr=False)
     groq_api_key: str | None = field(default=None, repr=False)
     rate_limit_per_minute: int = 10
@@ -41,6 +44,9 @@ def load_settings() -> Settings:
         llm_model=_texto("LLM_MODEL"),
         llm_temperature=float(_texto("LLM_TEMPERATURE") or 0),
         llm_thinking=thinking,
+        llm_timeout_s=float(_texto("LLM_TIMEOUT_S") or 20),
+        llm_fallback_provider=(_texto("LLM_FALLBACK_PROVIDER") or "").lower() or None,
+        llm_fallback_model=_texto("LLM_FALLBACK_MODEL"),
         gemini_api_key=_texto("GEMINI_API_KEY"),
         groq_api_key=_texto("GROQ_API_KEY"),
         rate_limit_per_minute=int(_texto("RATE_LIMIT_PER_MINUTE") or 10),
