@@ -9,12 +9,24 @@ A *Estrutura Horizonte* é uma estrutura de investimento internacional inventada
 | Arquivo | Vigência no cenário | Itens |
 | --- | --- | --- |
 | `regulamento-v1.md` | 01/01/2026 a 30/09/2026 | 1.1 Natureza · 7.2 Resgate: pedido a partir de 60 dias |
-| `regulamento-v2.md` | a partir de 01/10/2026 | 1.1 Natureza · 7.2 Resgate: pedido a partir de 30 dias (liquidação não definida) · 9.1 Prioridade documental |
-| `faq-v1.md` | a partir de 01/10/2026 | 4.1 Saldo pode cair · 4.2 Onde ver o prazo de resgate · 4.3 Base não tem regra de IR |
+| `regulamento-v2.md` | 01/10/2026 a 31/12/2026 | 1.1 Natureza · 7.2 Resgate: pedido a partir de 30 dias (liquidação não definida) · 9.1 Prioridade documental |
+| `regulamento-v3.md` | a partir de 01/01/2027 (futuro em relação a 30/11/2026) | 1.1 Natureza · 7.2 Resgate: pedido a partir de 15 dias (liquidação não definida) · 9.1 Prioridade documental |
+| `faq-v1.md` | 01/10/2026 a 31/12/2026 | 4.1 Saldo pode cair · 4.2 Onde ver o prazo de resgate (use a v2) · 4.3 Base não tem regra de IR |
+| `faq-v2.md` | a partir de 01/01/2027 | 4.1 · 4.2 (aponta para a v3) · 4.3 |
 | `taxas-v1.md` | a partir de 01/01/2026 | 2.1 Taxa fixa US$ 10 após conversão · 2.2 Exemplo: 197 cotas |
 | `kyc-v1.md` | a partir de 01/01/2026 | 3.1 Documentos do cenário · 3.2 Pendência; receber arquivo ≠ validar identidade |
 
-Novos documentos (regulamento v3 futuro, casos de conflito) entram pela issue da base documental e devem ser acrescentados a esta tabela.
+A coluna de vigência mostra o fim efetivo. Nos arquivos, v2 do regulamento e v1 da FAQ não trazem data de fim; ela vem da regra de vigência abaixo. A `faq-v2.md` existe porque a `faq-v1.md` (item 4.2) manda usar a v2 do regulamento e contradiria a v3 a partir de 2027.
+
+## Cenários de teste (`data/cenarios/`)
+
+Bases alternativas só para testes, nunca indexadas na base oficial. Cada cenário fica em `data/cenarios/<nome>/docs/` (documentos) e tem `data/cenarios/<nome>/README.md` com a mudança e o comportamento esperado.
+
+| Pasta | Mudança | Ação esperada |
+| --- | --- | --- |
+| `conflito-com-prioridade/` | FAQ v1 ganha item 4.4 (45 dias) contra o regulamento v2 (30 dias); o 9.1 dá prioridade ao regulamento | `responder` pelo regulamento |
+| `conflito-sem-prioridade/` | `atendimento-v1.md` 5.1 (5 dias úteis) × `guia-assessor-v1.md` 6.1 (10 dias úteis), sem regra de prioridade | `abster_e_encaminhar` |
+| `fonte-removida/` | Base oficial sem `taxas-v1.md` | `abster_e_encaminhar` em Q04/Q05 |
 
 ## Formato dos documentos
 
@@ -25,7 +37,7 @@ Novos documentos (regulamento v3 futuro, casos de conflito) entram pela issue da
 ## Regras de negócio
 
 1. **Data de referência:** toda pergunta tem uma. Padrão: data de hoje (ou `DATA_REFERENCIA_PADRAO`).
-2. **Vigência:** uma versão vale na data D se início ≤ D ≤ fim. Sem fim definido = vale até ser substituída.
+2. **Vigência:** uma versão vale na data D se início ≤ D ≤ fim. Versão sem data de fim vale até o dia anterior ao início da próxima versão do mesmo documento (ex.: regulamento v2 vale até 31/12/2026 porque a v3 começa em 01/01/2027). Sem versão seguinte, vale sem limite. Um documento só substitui outro da mesma família (regulamento, faq, taxas, kyc).
 3. **Versão futura** nunca responde antes da sua data de início.
 4. **Prioridade** (item 9.1 da v2): regulamento vigente > FAQ. Taxas definem custos; KYC define documentos. Conflito sem prioridade definida: explicar e encaminhar.
 5. **Ações possíveis:**
