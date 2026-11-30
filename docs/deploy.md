@@ -65,7 +65,13 @@ uvicorn index:app --port 8000      # ou: uvicorn app.main:app --app-dir backend 
 
 Confira `GET /`, `GET /health` e um `POST /api/perguntar`. Foi o teste feito no M10: `/`, `/styles.css`, `/app.js` e `/health` respondem 200 e o POST devolve `responder` citando o regulamento 7.2.
 
-Para reproduzir o ambiente da Vercel com `npx vercel@latest dev` é preciso um projeto vinculado (`vercel link`), e o nome do projeto tem de ser minúsculo: a pasta `HacklabGina` tem maiúsculas e o CLI falha com "Project names ... must be lowercase", então use `vercel link --project lina-responde`. Dois limites vistos na prática: `vercel deploy --temporary` só vale **sem** login, e com login o `--delete-project-after` não está disponível no plano Hobby ("Project expiration is not available for this user"). Por isso não houve deploy temporário de teste; o primeiro deploy real é o do passo a passo acima, e o `smoke_deploy.py` (Q01–Q12) é o teste dele.
+Para reproduzir o ambiente da Vercel com `npx vercel@latest dev` é preciso um projeto vinculado (`vercel link`), e o nome do projeto tem de ser minúsculo: a pasta `HacklabGina` tem maiúsculas e o CLI falha com "Project names ... must be lowercase", então use `vercel link --project lina-responde`. Se vincular a pasta a um projeto já criado na interface: `npx vercel@latest link --project lina-responde --yes`; `vercel pull --environment=preview` traz as variáveis para `.vercel/.env.preview.local` (as chaves Sensitive vêm como `[SENSITIVE]`) e `vercel build` reproduz o build da Vercel localmente. Cuidados: (1) `.vercel/`, `.env.local` e `.env*.local` guardam variáveis e token e **nunca** devem ser impressos nem commitados; (2) `link` e `pull` acrescentam `.vercel` e `.env*` ao `.gitignore`, e o `.env*` ignoraria o `.env.example`, então não commite essa mudança (o `.gitignore` do repositório já cobre `.vercel/`); (3) o build deixa na raiz um `pyproject.toml` e um `uv.lock` gerados, que não devem ser commitados.
+
+O build local mostrou que o ponto de entrada `index.py` é detectado sem configuração extra e que o pacote da função leva `data/docs` (7 arquivos), `backend/app`, `backend/prompts` e `frontend`, sem gabarito, cenários, adversarial, `eval/`, testes nem `.env` (o `excludeFiles` cobre também os arquivos soltos da raiz).
+
+A Preview fica atrás da proteção da Vercel (login): `curl` devolve 302 para o SSO. Teste no navegador logado ou com `npx vercel@latest curl <url>`.
+
+Dois limites vistos na prática: `vercel deploy --temporary` só vale **sem** login, e com login o `--delete-project-after` não está disponível no plano Hobby ("Project expiration is not available for this user"). Por isso não houve deploy temporário de teste; o primeiro deploy real é o do passo a passo acima, e o `smoke_deploy.py` (Q01–Q12) é o teste dele.
 
 ## Plano B: Dockerfile (Railway ou Cloud Run)
 

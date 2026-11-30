@@ -37,6 +37,8 @@ def test_vercel_json_inclui_o_necessario_e_exclui_o_resto():
         assert caminho in conf["includeFiles"], caminho
     for caminho in ("data/gabarito/", "data/cenarios/", "data/adversarial/", "eval/"):
         assert caminho in conf["excludeFiles"], caminho
+    for arquivo in (".env", ".env.*", "AGENTS.md", "DESIGN.md", "PRODUCT.md", "Dockerfile"):
+        assert arquivo in conf["excludeFiles"], arquivo  # segredos e arquivos de projeto da raiz ficam fora do pacote
     assert "data/gabarito" not in conf["includeFiles"]
     assert 0 < conf["maxDuration"] <= 300  # Hobby: no máximo 300 s
 
