@@ -48,18 +48,35 @@ Resiliência do provedor (variáveis em `.env.example`):
 
 Cada provedor real é embrulhado em `ProvedorComRetentativa` (3 chamadas; pausas de 2 s e 4 s; só erros transitórios), e o principal + reserva em `ProvedorComReserva`. `RespostaLLM.modelo` registra quem respondeu (`"provedor:modelo"`). A avaliação final roda sem reserva.
 
-## Resposta da API para o frontend (proposta)
+## Verificador (M7)
+
+`verificar` (`backend/app/verificador.py`) decide se a resposta do LLM sai. As regras valem na ordem e a primeira que falhar BLOQUEIA: a ação vira `abster_e_encaminhar`, a resposta vira a mensagem padrão ("Não consegui confirmar isso nos documentos oficiais, então vou encaminhar sua dúvida para uma pessoa da equipe."), as citações ficam vazias e o motivo é registrado.
+
+1. **Erro do LLM** (JSON inválido, campo faltando, falha do provedor): bloqueia (`erro do LLM: ...`).
+2. **`responder` sem citação:** bloqueia (`responder sem citação`).
+3. **Citação não recuperada:** cada `{doc, versao, item}` precisa casar com um trecho recuperado (`arquivo`, `versao`, `item_id`); senão bloqueia. A comparação normaliza só a forma, não o conteúdo: `doc` em minúsculas e com `.md` implícito, `versao` pelo valor (`2`, `2.0`, `v2.0` e `2.00` são iguais; `1.10` ≠ `1.1`) e `item` sem espaços nas pontas. Documento, versão e item continuam todos obrigatórios.
+4. **Citação não vigente:** o item citado precisa estar vigente na data de referência; senão bloqueia.
+5. **Número sem fonte** (só `responder` e `manter_fontes`): todo número da resposta (`1.980` = `1980`; vírgula é decimal) precisa vir do texto, título, id ou versão dos itens citados, das datas de vigência deles, da pergunta ou da data de referência (mais 0 e 1). Um número novo só passa se estiver numa frase com operador entre números (`+ - − × x * / ÷ =`, fora de datas) e ao menos um número permitido, isto é, uma conta mostrada.
+
+Abstenção do próprio LLM nunca é bloqueada: citações que não casam ou não estão vigentes são descartadas em silêncio, e a regra de números não se aplica. `manter_fontes` sem citação é aceito; com citação, passa pelas regras 3 a 5.
+
+## API para o frontend (M7)
+
+`POST /api/perguntar`, corpo `{"pergunta": "texto (1 a 500 caracteres após strip)", "data_referencia": "AAAA-MM-DD (opcional)"}`. A data padrão é `DATA_REFERENCIA_PADRAO` ou hoje em America/Sao_Paulo. A base é sempre a oficial (o cliente não escolhe). O provedor de LLM é criado por requisição.
 
 ```json
 {
-  "acao": "responder",
+  "acao": "responder | abster_e_encaminhar | manter_fontes",
   "resposta": "…",
-  "citacoes": [{"doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2", "titulo": "Resgate", "trecho": "…"}],
-  "mudanca": {"de": {"versao": "1.0", "trecho": "…"}, "para": {"versao": "2.0", "trecho": "…"}, "desde": "2026-10-01"},
-  "data_referencia": "2026-11-28",
-  "encaminhado": false
+  "citacoes": [{"doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2", "titulo": "Resgate", "documento": "Regulamento da Estrutura Horizonte — FICTÍCIO", "trecho": "…"}],
+  "data_referencia": "2026-10-28",
+  "encaminhado": false,
+  "motivo_verificador": null,
+  "modelo": "groq:openai/gpt-oss-120b"
 }
 ```
+
+`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `motivo_verificador` só vem preenchido quando o verificador bloqueou. Erros: `422` com `{"detail": "<mensagem em português>"}` (pergunta vazia ou com mais de 500 caracteres, data inválida, corpo mal formado) e `503` com `{"detail": "Assistente indisponível no momento."}` (erro de configuração do provedor, sem detalhes). O aviso de mudança de versão (`mudanca`, antes/depois) entra na V1.
 
 ## Defesa contra prompt injection (em camadas, sem prometer imunidade)
 
