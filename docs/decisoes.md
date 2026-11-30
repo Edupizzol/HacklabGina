@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — FAQ v2 e vigência implícita (M1)
+
+Criada `faq-v2.md` (a partir de 01/01/2027) em vez de editar a `faq-v1.md` do kit: o item 4.2 da v1 manda usar a v2 do regulamento e contradiria a v3. A v1 continua intacta. Versão sem data de fim vale até o dia anterior à próxima versão da mesma família; os arquivos do kit não são editados para ganhar data de fim. Os itens opcionais novos na base oficial ficaram de fora para não arriscar Q08, Q09 e Q12. Validador de corpus em `eval/validar_corpus.py`, só biblioteca padrão. Cenários são cópias completas da base (simples de apontar o índice para uma pasta), ao custo de replicar mudanças manualmente.
+
 ## 2026-11-28 — Rate limit é obrigatório
 
 Os endpoints públicos terão limite de requisições desde o MVP. Motivo: a chave do Gemini é paga e o link do deploy é público; de quebra, cobre um item do nível Difícil.
