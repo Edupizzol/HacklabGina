@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Prompt: tom em primeira pessoa e citação do assunto (v2)
+
+Três ajustes no prompt a partir do teste manual do chat: na regra 5 a Lina cita o item da regra sobre o assunto do pedido (não um item genérico como o 1.1); na regra 4 a prioridade só é citada quando há conflito; na regra 8 o tom é em primeira pessoa e sem termos internos. Dev inalterado (ação 31/31, citação 21/21), sem rodar o holdout. A citação correta em `manter_fontes` ainda depende de o item aparecer entre os trechos recuperados (a busca traz o 7.2 para perguntas sobre resgate).
+
 ## 2026-11-30 — Chat em HTML/CSS/JS puros servido pelo FastAPI (M9)
 
 Sem build, sem CDN e sem fontes externas: um único deploy, nada que quebre sem rede e fácil de revisar. O FastAPI monta `StaticFiles` em `/` depois das rotas (a API continua em `/api/*`). Todo texto da API entra por `textContent`, com teste que proíbe `innerHTML` e similares. Direção visual: "boletim estatístico" genérico (linha de fonte e data de referência em cada resposta), escolhida pelo sorteio do impeccable e ajustada pelo time: encaminhamento em âmbar suave com ícone e texto afirmativo (vermelho só para erro de rede ou servidor) e nenhuma imitação de identidade de órgão real. Cabeçalho, faixa de data e conversa rolam juntos; compositor e rodapé ficam fixos (no desktop a faixa de data também fica fixa). No celular o campo não recebe foco automático depois da resposta, para o teclado não cobrir o texto. Usamos o impeccable também para registrar `PRODUCT.md` (contexto de produto), `DESIGN.md` e o brief da superfície em `.impeccable/surfaces/`; as capturas de revisão ficam fora do git.
