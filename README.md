@@ -22,7 +22,7 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Demo
 
-Link público: (em breve)
+Link público: https://lina-responde.vercel.app
 
 ## Estrutura
 
