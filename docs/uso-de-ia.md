@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-11-30 | Claude Code | M2: rascunho de 36 perguntas novas do gabarito e validador `eval/validar_gabarito.py` | Pendente: revisão pelo time do JSON no PR (respostas esperadas, divisão dev/holdout); ajustes de revisão aplicados (injection indireta, `fontes_adicionais`) |
 | 2026-11-30 | Claude Code | M1: regulamento v3, faq v2, cenários de teste, validador de corpus e atualização dos docs | Pendente de revisão no PR (conteúdo dos documentos e regra de vigência) |
 | 2026-11-28 | Claude Code | Criação da estrutura do repositório e dos docs a partir de conteúdo fornecido | Conferência dos arquivos criados |
 | 2026-11-28 | Claude (claude.ai) | Leitura do edital, planejamento, arquitetura, roadmap e rascunho dos docs | Escolha do desafio, escopo, nível-alvo e stack |
