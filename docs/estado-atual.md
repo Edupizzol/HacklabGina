@@ -15,7 +15,8 @@ Atualizado em: 30/11/2026
 - M6, resiliência: modelo reserva automático, timeout por chamada e registro do modelo que respondeu (PR #24).
 - M7 (#7): verificador de citações (`backend/app/verificador.py`), `pipeline.py` e `POST /api/perguntar` (PR #25).
 - M8 (#8): avaliação v0 (`eval/avaliar.py`, cache, métricas em n/N); dev com Groq: ação 28/31, citação 17/21, recuperação 27/29 (`docs/avaliacao.md`). (PR #26).
-- M8, ajustes: prompt (conta completa), verificador (números derivados), prioridade 9.1 sempre no contexto, glossário de rentabilidade e Q45/Q46; dev v1: ação 31/31, citação 21/21 (`docs/avaliacao.md`). Aguardando PR.
+- M8, ajustes: prompt (conta completa), verificador (números derivados), prioridade 9.1 sempre no contexto, glossário de rentabilidade e Q45/Q46; dev v1: ação 31/31, citação 21/21 (`docs/avaliacao.md`). (PR #27).
+- M9 (#9): chat da Lina (`frontend/`, servido pelo FastAPI em `/`), contexto de produto em `PRODUCT.md` e sistema visual em `DESIGN.md`. Aguardando PR.
 
 ## Em andamento
 
@@ -23,7 +24,7 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- M9: chat da Lina (frontend) sobre `POST /api/perguntar`.
+- M10: deploy público e rate limit.
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto

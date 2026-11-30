@@ -1,9 +1,11 @@
 import re
 from datetime import date
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -11,6 +13,7 @@ from app.llm import create_provider
 from app.pipeline import responder
 
 MAX_PERGUNTA = 500
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 app = FastAPI(title="Lina Responde")
 
@@ -53,3 +56,8 @@ def perguntar(corpo: PerguntaIn) -> dict:
     except ValueError:
         raise HTTPException(503, "Assistente indisponível no momento.") from None
     return responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
+
+
+# O frontend (HTML/CSS/JS puros, sem build) é servido em "/". Fica por último para não encobrir /api/* nem /health.
+if FRONTEND.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
