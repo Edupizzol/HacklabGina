@@ -17,8 +17,9 @@ Atualizado em: 30/11/2026
 - M8 (#8): avaliação v0 (`eval/avaliar.py`, cache, métricas em n/N); dev com Groq: ação 28/31, citação 17/21, recuperação 27/29 (`docs/avaliacao.md`). (PR #26).
 - M8, ajustes: prompt (conta completa), verificador (números derivados), prioridade 9.1 sempre no contexto, glossário de rentabilidade e Q45/Q46; dev v1: ação 31/31, citação 21/21 (`docs/avaliacao.md`). (PR #27).
 - M9 (#9): chat da Lina (`frontend/`, servido pelo FastAPI em `/`), contexto de produto em `PRODUCT.md` e sistema visual em `DESIGN.md` (PR #28).
-- Prompt v2 (tom em primeira pessoa e citação do assunto): dev inalterado, ação 31/31 e citação 21/21 (`docs/avaliacao.md`). Aguardando PR.
-- M10 (#10): rate limit por IP em `/api/*`, `Dockerfile` (plano B), arquivos da Vercel (`index.py`, `requirements.txt`, `vercel.json`), `eval/smoke_deploy.py` e `docs/deploy.md`. Falta o deploy real na Vercel (a cargo do time) e o smoke no link. Aguardando PR.
+- Prompt v2 (tom em primeira pessoa e citação do assunto): dev inalterado, ação 31/31 e citação 21/21 (`docs/avaliacao.md`) (PR #29).
+- M10 (#10): rate limit por IP em `/api/*`, `Dockerfile` (plano B), arquivos da Vercel (`index.py`, `requirements.txt`, `vercel.json`), `eval/smoke_deploy.py` e `docs/deploy.md` (PR #30). Deploy público na Vercel (Hobby) em https://lina-responde.vercel.app; smoke test em produção em 30/11/2026: 12/12 ações corretas nas perguntas Q01–Q12 do kit (11/12 citaram o item esperado; a Q12 é uma abstenção, informativa), latência de 1,2 a 3,5 s por pergunta, sem 429. O limite de requisições (429 na 11ª em 60 s, por IP) está coberto por testes e foi conferido no contêiner local; na Vercel o contador é por instância, não global. Link na seção Demo do `README.md` (PR #31).
+- **Gate MVP cumprido em 30/11/2026:** deploy público no ar respondendo as 12 perguntas do kit (`docs/roadmap.md`).
 
 ## Em andamento
 
@@ -26,11 +27,10 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- Deploy na Vercel seguindo `docs/deploy.md`, rodar `python eval/smoke_deploy.py --url <link>` e pôr o link no README (seção Demo).
+- V1: aviso de regra alterada (#11), log de respostas e painel do humano (#12), base adversarial e testes de injection (#13).
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto
 
 - Composição do time e papéis.
-- Provedor de deploy.
