@@ -157,7 +157,7 @@
     return el('div', { classe: 'mudanca', attrs: { role: 'group', 'aria-label': 'Regra alterada' } }, filhos);
   }
 
-  function linhaDeFonte(citacoes, dataReferencia) {
+  function linhaDeFonte(citacoes, dataReferencia, encaminhado) {
     const painelDestino = el('div', { classe: 'trechos' });
     const chips = el('ul', { classe: 'citacoes' });
     for (const c of citacoes) {
@@ -186,10 +186,12 @@
     }
     const conteudoFonte = citacoes.length
       ? chips
-      : el('span', { classe: 'fonte-nenhuma', texto: 'nenhum item da base' });
+      : el('span', { classe: 'fonte-nenhuma', texto: encaminhado ? 'nenhum item encontrado' : 'nenhum item da base' });
+    // Na abstenção o rótulo diz o que a Lina fez (consultou a base); nos demais estados, de onde veio a resposta.
+    const rotulo = encaminhado ? 'Base consultada:' : (citacoes.length > 1 ? 'Fontes:' : 'Fonte:');
     return el('div', { classe: 'fonte' }, [
       el('div', { classe: 'fonte-linha' }, [
-        el('p', { classe: 'fonte-rotulo', texto: citacoes.length > 1 ? 'Fontes:' : 'Fonte:' }),
+        el('p', { classe: 'fonte-rotulo', texto: rotulo }),
         conteudoFonte,
         el('p', { classe: 'fonte-referencia', texto: `Referência: ${formatarData(dataReferencia)}` }),
       ]),
@@ -217,7 +219,7 @@
     }
     if (dados.mudanca) conteudo.push(blocoMudanca(dados.mudanca));
     // Toda resposta fecha com a linha de fonte e a data de referência, mesmo sem citações.
-    conteudo.push(linhaDeFonte(Array.isArray(dados.citacoes) ? dados.citacoes : [], dados.data_referencia));
+    conteudo.push(linhaDeFonte(Array.isArray(dados.citacoes) ? dados.citacoes : [], dados.data_referencia, dados.acao === 'abster_e_encaminhar'));
     return mensagemLina(conteudo, `Resposta da Lina: ${visual.rotulo}`);
   }
 
@@ -341,7 +343,7 @@
   for (const botao of document.querySelectorAll('.exemplo')) {
     botao.addEventListener('click', () => {
       if (enviando) return;
-      campoPergunta.value = botao.textContent;
+      campoPergunta.value = botao.querySelector('.exemplo-texto').textContent;
       barraExemplos.open = false;
       perguntar(campoPergunta.value);
     });

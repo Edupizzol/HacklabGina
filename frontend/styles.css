@@ -261,7 +261,21 @@ input[type="date"] {
   text-align: left;
   transition: background-color 150ms ease-out;
 }
+.exemplo { display: inline-flex; align-items: center; gap: 8px; }
 .exemplo:hover:not(:disabled) { background: var(--petroleo-suave); }
+.etiqueta {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.etiqueta.ok { background: var(--ok-fundo); color: var(--ok-tinta); border-color: var(--ok-borda); }
+.etiqueta.enc { background: var(--enc-fundo); color: var(--enc-tinta); border-color: var(--enc-borda); }
+.etiqueta.fora { background: var(--fora-fundo); color: var(--fora-tinta); border-color: var(--fora-borda); }
 .exemplo:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* Exemplos recolhidos acima do compositor (depois da primeira pergunta) */
@@ -366,6 +380,7 @@ textarea::placeholder { color: var(--tinta-3); }
   .balao { padding: 12px; }
   .enviar { padding: 0 14px; }
   .atalho { flex: 1 1 auto; padding: 0 10px; font-size: 0.8125rem; }
+  .exemplo { flex-wrap: wrap; row-gap: 4px; }
   .topo h1 { font-size: 1.375rem; }
   .topo p { font-size: 0.875rem; }
   .conversa-conteudo { padding-top: 14px; padding-bottom: 14px; }

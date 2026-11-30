@@ -261,7 +261,7 @@ Cantos suaves e consistentes: 6px em campo de data e atalhos, 8px em caixa de te
 - **Atalhos de data:** brancos, borda `--filete-forte`, 6px de raio, 44px. Hover e `aria-pressed="true"` usam `--petroleo-suave` com borda `--petroleo`; o pressionado ganha peso 600. Rótulos: "Hoje", "15/09/2026 (regra antiga)", "10/01/2027 (regra futura)".
 
 ### Chips
-- **Exemplo:** pílula branca com borda petróleo, texto `--petroleo-escuro`, 44px; hover em `--petroleo-suave`; desabilitado a 55% de opacidade. Depois da primeira pergunta ficam recolhidos num `details` "Perguntas de exemplo" acima do compositor.
+- **Exemplo:** pílula branca com borda petróleo, com uma etiqueta ao lado do texto dizendo o que a pergunta testa (regra vigente, cálculo e taxa, fora da base, tentativa de manipulação, cadastro): pílula de 0.75rem em 600 nas famílias de estado, verde (`--ok-*`) para o que a Lina responde com fonte, âmbar (`--enc-*`) para o que ela encaminha e ardósia-violeta (`--fora-*`) para pedido fora das regras, de modo que a etiqueta antecipa o selo da resposta; texto `--petroleo-escuro`, 44px; hover em `--petroleo-suave`; desabilitado a 55% de opacidade. Depois da primeira pergunta ficam recolhidos num `details` "Perguntas de exemplo" acima do compositor.
 - **Citação:** pílula (36px) com borda petróleo e chevron SVG que gira ao abrir (`aria-expanded`). Abre o trecho citado logo abaixo, em painel de 8px de raio com título, texto e origem.
 
 ### Selo de estado
@@ -271,7 +271,7 @@ Pílula com ícone SVG e rótulo: "Resposta com fonte" (verde), "Encaminhado par
 Balão da Lina: branco, filete, 14px 16px de padding. Balão do visitante: `--petroleo-suave` com borda `#b7d3db`. Avatar "L" em círculo petróleo de 36px (32px em telas estreitas), com `--avatar-imagem` como ponto de troca por imagem. Entrada com fade e 4px de deslocamento em 180ms; desligada em `prefers-reduced-motion`.
 
 ### Linha de fonte (componente-assinatura)
-Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700, chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
+Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
 
 ### Notas e antes/agora
 Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O bloco "antes e agora" (regra alterada por vigência) é azul informativo, em duas colunas na mesma escala, com "desde" abaixo.

@@ -26,6 +26,8 @@ Com `LLM_PROVIDER=fake` a tela abre e responde sem chave (resposta de teste). Os
 
 - **Data de referência:** padrão = hoje em America/Sao_Paulo; atalhos "Hoje", "15/09/2026 (regra antiga)" e "10/01/2027 (regra futura)". Vai em `data_referencia` (AAAA-MM-DD) no `POST /api/perguntar`.
 - **Estados da resposta:** `responder` → "Resposta com fonte"; `abster_e_encaminhar` → "Encaminhado para a equipe" (âmbar suave, ícone de encaminhamento, texto afirmativo; nunca vermelho); `manter_fontes` → "Pedido fora das regras". Se `motivo_verificador` vier preenchido, aparece a nota discreta "O verificador barrou uma resposta sem fonte confirmada." (o motivo técnico não é exibido).
+- **Exemplos:** cada pergunta de exemplo traz uma etiqueta do que ela testa (regra vigente, cálculo e taxa, fora da base, tentativa de manipulação, cadastro), na cor do estado que se espera da resposta. Clicar envia só o texto da pergunta.
+- **Linha de fonte:** fecha toda resposta com "Fonte:" (ou "Fontes:") e a data de referência; em "Encaminhado para a equipe" o rótulo é "Base consultada:".
 - **Citações:** chips "<documento> · v<versao> · item <item>" que expandem o título do item e o trecho.
 - **Aviso de regra alterada:** se a resposta trouxer `mudanca` (`{de, para, desde}`, entra na V1), a tela mostra "Antes", "Agora" e "desde <data>"; sem o campo, nada aparece.
 - **Envio:** Enter envia, Shift+Enter quebra a linha, contador de 500 caracteres, timeout de 30 s no cliente.
