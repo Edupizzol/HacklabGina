@@ -33,9 +33,9 @@ Comando: `python eval/medir_recuperacao.py [--split dev|holdout|todos] [--k 3]` 
 
 O critério original da issue ("11/12 do kit") foi trocado porque Q03 e Q06 estão no `holdout` (o dev tem 10 das 12) e porque Q10, Q12 e Q37 não são perguntas `responder`. A linha "Kit oficial" do script é só informativa.
 
-Resultado no dev (k=3, normalização por prefixo de 5 letras): `responder` 18/18; `manter_fontes` 2/3 (Q37 erra); `abster_e_encaminhar` 0/10 voltaram vazias (7/8 com o item documentado no top-3). Antes do prefixo, `manter_fontes` era 1/3.
+Resultado no dev (k=3, com plural, prefixo de 5 letras e glossário): `responder` 18/18; `manter_fontes` 2/3 (Q37 erra); `abster_e_encaminhar` 0/10 voltaram vazias (7/8 com o item documentado no top-3). Antes do prefixo, `manter_fontes` era 1/3.
 
-Limite conhecido: busca lexical não liga sinônimos (ex.: "custa cada compra" não encontra "taxa fixa por aquisição", 2.1) e o prefixo de 5 letras faz colisões raras ("compra" × "comprovante"). Sem normalização por plural curto: "taxas" e "taxa" diferem. Embeddings ou busca híbrida só se isso pesar na avaliação completa.
+Normalização: sem acentos, sem stopwords, plural leve ("taxas" → "taxa") e prefixo de 5 letras. A pergunta (não os documentos) é expandida por um glossário de sinônimos do domínio (`SINONIMOS`, ver `decisoes.md`). Limites conhecidos: sinônimos fora do glossário não casam e o prefixo faz colisões raras ("compra" × "comprovante"). Embeddings ou busca híbrida só se isso pesar na avaliação completa.
 
 ## Base de partida
 

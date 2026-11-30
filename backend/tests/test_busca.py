@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.busca import buscar, normalizar
+from app.busca import buscar, expandir, normalizar
 from app.corpus import carregar_corpus
 
 PERGUNTA_RESGATE = "Posso pedir resgate antes de 30 dias?"
@@ -26,11 +26,17 @@ def test_normalizar_remove_stopwords():
     assert normalizar("é à meu minha para por com que se") == []
 
 
+def test_normalizar_plural_leve():
+    assert normalizar("dias taxas cotas resgates") == ["dia", "taxa", "cota", "resga"]
+    assert normalizar("Taxa fixa") == normalizar("taxas FIXAS")
+    assert normalizar("us mais") == ["us", "mai"]  # "us" (<=3) não perde o s; "mais" perde
+
+
 def test_normalizar_prefixo_de_5_letras():
     assert normalizar("resgate resgatar resgato resgatei") == ["resga"] * 4
     assert normalizar("documento documentos") == ["docum", "docum"]
     assert normalizar("declaração declarar") == ["decla", "decla"]
-    assert normalizar("30 dias taxa") == ["30", "dias", "taxa"]  # até 5 letras: sem corte
+    assert normalizar("30 dias taxa") == ["30", "dia", "taxa"]  # até 5 letras: sem corte
 
 
 def test_normalizar_mesma_regra_pergunta_e_item():
@@ -85,17 +91,18 @@ def test_data_sem_itens_vigentes_devolve_vazio(oficial):
     [
         ("Posso resgatar com 20 dias?", ("regulamento-v2.md", "7.2")),
         ("Já dá pra resgatar meu dinheiro?", ("regulamento-v2.md", "7.2")),
-        pytest.param(
-            "Quanto custa cada compra de cotas?",
-            ("taxas-v1.md", "2.1"),
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="Limite léxico conhecido: a pergunta diz 'custa/compra' e o item 2.1 diz 'taxa/aquisição' "
-                "(sem termo em comum); 'compra' e 'comprovante' ainda colidem no prefixo 'compr'.",
-            ),
-        ),
+        ("Quanto custa cada compra de cotas?", ("taxas-v1.md", "2.1")),
+        ("Quais são as taxas?", ("taxas-v1.md", "2.1")),
+        ("Posso sacar com 40 dias?", ("regulamento-v2.md", "7.2")),
         ("Quais papéis preciso mandar no cadastro?", ("kyc-v1.md", "3.1")),
     ],
 )
 def test_frases_novas_fora_do_gabarito_no_top3(oficial, pergunta, esperado):
     assert esperado in _ids(buscar(oficial, pergunta, date(2026, 10, 28), k=3))
+
+
+def test_sinonimos_so_na_pergunta_e_mantem_o_original():
+    assert normalizar("custa") == ["custa"]  # normalizar não expande
+    assert expandir(normalizar("quanto custa")) == ["quant", "custa", "taxa"]
+    assert expandir(normalizar("papéis do cadastro")) == ["papei", "cadas", "docum", "ficha"]
+    assert expandir(normalizar("resgate")) == ["resga"]  # sem sinônimo, nada muda

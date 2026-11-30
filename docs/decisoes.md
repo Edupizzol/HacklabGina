@@ -4,7 +4,11 @@ Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: 
 
 ## 2026-11-30 — Busca BM25 com prefixo de 5 letras (M5)
 
-`backend/app/busca.py` usa `rank_bm25.BM25Okapi` (já era dependência) sobre os itens vigentes na data, com índice refeito a cada chamada. A normalização tira acentos e stopwords e corta tokens de mais de 5 letras para os 5 primeiros, no lugar da regra de plural: usuários escrevem verbos ("posso resgatar?") e o documento usa o substantivo ("resgate"). Custos: colisões raras de prefixo e perda do casamento "taxas"/"taxa" (4–5 letras não são cortadas). Validado com frases novas fora do gabarito, não pelo gabarito; uma delas ("Quanto custa cada compra de cotas?") é `xfail` estrito por falta de termo em comum com o 2.1. A métrica de recuperação passou a ser por ação (ver `avaliacao.md`).
+`backend/app/busca.py` usa `rank_bm25.BM25Okapi` (já era dependência) sobre os itens vigentes na data, com índice refeito a cada chamada. A normalização tira acentos e stopwords e corta tokens de mais de 5 letras para os 5 primeiros, no lugar da regra de plural: usuários escrevem verbos ("posso resgatar?") e o documento usa o substantivo ("resgate"). Antes do corte, tokens com mais de 3 letras perdem o "s" final (taxas → taxa), para "taxas" e "taxa" casarem. Custo: colisões raras de prefixo ("compra" × "comprovante" → "compr"). Validado com frases novas fora do gabarito, não pelo gabarito. A métrica de recuperação passou a ser por ação (ver `avaliacao.md`).
+
+### Vocabulário do domínio (sinônimos só na pergunta)
+
+A busca lexical não liga sinônimos, e a base é pequena e fechada, então um glossário curto (`SINONIMOS` em `busca.py`) acrescenta termos à PERGUNTA, sem remover o original e sem tocar nos documentos: custa/custo/preço/cobrança/cobra/valor → taxa; compra/comprar/comprei → aquisição; sacar/saque/retirar/retirada → resgate; papéis/papel/documentação → documento; cadastro → ficha. Chaves e valores passam pela própria `normalizar`. Riscos: "valor" é genérico e pode puxar o item de taxas; "compra" expande para "aquisição" também em perguntas sobre comprovante. Ampliar o glossário só com termos vistos em perguntas reais ou no gabarito de dev.
 
 ## 2026-11-30 — Vigência e ingestão em `corpus.py` (M4)
 
