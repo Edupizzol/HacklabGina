@@ -23,6 +23,20 @@ Avaliamos a **busca** e a **resposta** separadamente e reportamos sempre numerad
 - Nunca prometer imunidade a prompt injection: registrar o que foi testado, o que passou, o limite observado e a defesa aplicada.
 - Cuidado com a cota da API: guardar em cache respostas já avaliadas e evitar rodar a avaliação completa sem necessidade.
 
+## Recuperação (busca BM25, M5)
+
+Comando: `python eval/medir_recuperacao.py [--split dev|holdout|todos] [--k 3]` (sem LLM nem rede; `holdout` só na avaliação final). Reporta separado por ação:
+
+- `responder` (métrica principal): o item esperado deve estar no top-3. **Critério: 100%** das perguntas `responder` do dev. O script sai com código 1 se ficar abaixo.
+- `manter_fontes` (secundária): mesma contagem, sem critério; achar o item ajuda a explicar a regra documentada.
+- `abster_e_encaminhar` (informativa): quantas voltaram vazias. Vazio é aceitável; a abstenção não depende da busca.
+
+O critério original da issue ("11/12 do kit") foi trocado porque Q03 e Q06 estão no `holdout` (o dev tem 10 das 12) e porque Q10, Q12 e Q37 não são perguntas `responder`. A linha "Kit oficial" do script é só informativa.
+
+Resultado no dev (k=3, com plural, prefixo de 5 letras e glossário): `responder` 18/18; `manter_fontes` 2/3 (Q37 erra); `abster_e_encaminhar` 0/10 voltaram vazias (7/8 com o item documentado no top-3). Antes do prefixo, `manter_fontes` era 1/3.
+
+Normalização: sem acentos, sem stopwords, plural leve ("taxas" → "taxa") e prefixo de 5 letras. A pergunta (não os documentos) é expandida por um glossário de sinônimos do domínio (`SINONIMOS`, ver `decisoes.md`). Limites conhecidos: sinônimos fora do glossário não casam e o prefixo faz colisões raras ("compra" × "comprovante"). Embeddings ou busca híbrida só se isso pesar na avaliação completa.
+
 ## Base de partida
 
 `data/gabarito/perguntas-gabarito.json` tem 48 perguntas: as 12 do kit oficial (Q01–Q12, campos originais intocados) e 36 próprias (Q13–Q48).
