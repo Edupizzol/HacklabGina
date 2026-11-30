@@ -46,6 +46,7 @@ _SINONIMOS_BRUTOS = {
     "resgate": ["sacar", "saque", "retirar", "retirada"],
     "documento": ["papéis", "papel", "documentação"],
     "ficha": ["cadastro"],
+    "rentabilidade": ["render", "rende", "rendimento", "lucro", "lucrar", "retorno", "ganho"],
 }
 SINONIMOS: dict[str, list[str]] = {}
 for _alvo, _termos in _SINONIMOS_BRUTOS.items():

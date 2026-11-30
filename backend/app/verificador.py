@@ -5,11 +5,13 @@ a) o LLM devolveu erro (JSON inválido, falha do provedor...);
 b) "responder" sem citação;
 c) citação que não casa com um item dos trechos recuperados;
 d) citação de item que não está vigente na data de referência;
-e) número na resposta que não vem dos itens citados, da pergunta nem da data (salvo conta mostrada).
+e) número na resposta que não vem dos itens citados, da pergunta nem da data (salvo conta mostrada ou
+   resultado de até duas operações sobre números da pergunta e do texto dos itens citados).
 """
 import re
 from dataclasses import dataclass
 from datetime import date
+import unicodedata
 from decimal import Decimal
 
 from app.busca import Resultado
@@ -28,6 +30,11 @@ _DATA_ISO = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 # Operador de uma conta mostrada: entre números/parênteses (ou "=" ao lado de um número).
 _OPERADOR = re.compile(r"[\d)]\s*[+\-−×*÷/]\s*[\d(]|=\s*[\d(]|[\d)]\s*=|\d\s*x\s*\d")
 _FRASES = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+_POR_EXTENSO = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5,
+                "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10}
+_PALAVRA = re.compile(r"[a-z]+")
 
 
 @dataclass(frozen=True)
@@ -52,6 +59,37 @@ def _numeros(texto: str) -> list[tuple[str, Decimal]]:
     return [(t, _valor(t)) for t in _NUMERO.findall(texto)]
 
 
+def _numeros_por_extenso(texto: str) -> list[Decimal]:
+    sem_acento = "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
+    return [Decimal(_POR_EXTENSO[p]) for p in _PALAVRA.findall(sem_acento) if p in _POR_EXTENSO]
+
+
+def _operar(a: Decimal, b: Decimal) -> set[Decimal]:
+    """Resultados inteiros e não negativos de a+b, a−b, a×b e a÷b (nas duas ordens)."""
+    saidas = {a + b, a * b}
+    for x, y in ((a, b), (b, a)):
+        if x - y >= 0:
+            saidas.add(x - y)
+        if y != 0 and x % y == 0:
+            saidas.add(x / y)
+    return {s for s in saidas if s == s.to_integral_value()}
+
+
+def _derivados(itens: list[Item], pergunta: str) -> set[Decimal]:
+    """Resultados de até duas operações (+ − × ÷) sobre números da pergunta e do texto dos itens citados.
+
+    Só valem resultados intermediário e final inteiros; a primeira operação é entre dois números
+    distintos do conjunto, e a segunda entre o resultado e outro número do conjunto.
+    """
+    base = {v for _, v in _numeros(pergunta)} | set(_numeros_por_extenso(pergunta))
+    for i in itens:
+        base |= {v for _, v in _numeros(i.texto)}
+    base = sorted(base)
+    nivel1 = {r for k, a in enumerate(base) for b in base[k + 1:] for r in _operar(a, b)}
+    nivel2 = {r for a in nivel1 for b in base for r in _operar(a, b)}
+    return nivel1 | nivel2
+
+
 def _numeros_permitidos(itens: list[Item], pergunta: str, data: date) -> set[Decimal]:
     permitidos = {Decimal(0), Decimal(1)}
     fontes = [pergunta, data.isoformat()]
@@ -62,21 +100,23 @@ def _numeros_permitidos(itens: list[Item], pergunta: str, data: date) -> set[Dec
                 fontes.append(f"{d.day} {d.month} {d.year}")
     for f in fontes:
         permitidos.update(v for _, v in _numeros(f))
+    permitidos.update(_numeros_por_extenso(pergunta))
     permitidos.update(Decimal(x) for x in (data.day, data.month, data.year))
     return permitidos
 
 
-def _primeiro_numero_sem_fonte(resposta: str, permitidos: set[Decimal]) -> str | None:
+def _primeiro_numero_sem_fonte(resposta: str, permitidos: set[Decimal], derivados: set[Decimal]) -> str | None:
+    aceitos = permitidos | derivados
     for frase in _FRASES.split(resposta):
         numeros = _numeros(frase)
-        if all(v in permitidos for _, v in numeros):
+        if all(v in aceitos for _, v in numeros):
             continue
         sem_datas = _DATA_ISO.sub(" ", _DATA_BR.sub(" ", frase))  # barra/hífen de data não é conta
         conta = bool(_OPERADOR.search(sem_datas)) and any(v in permitidos for _, v in numeros)
         if conta:
             continue
         for token, v in numeros:
-            if v not in permitidos:
+            if v not in aceitos:
                 return token
     return None
 
@@ -135,7 +175,9 @@ def verificar(r: RespostaLLM, resultados: list[Resultado], pergunta: str, data: 
         if not i.vigente_em(data):
             return _bloqueio(f"citação não vigente: {i.arquivo} v{i.versao} item {i.item_id} em {data.isoformat()}")
 
-    sem_fonte = _primeiro_numero_sem_fonte(r.resposta, _numeros_permitidos(casados, pergunta, data))
+    sem_fonte = _primeiro_numero_sem_fonte(
+        r.resposta, _numeros_permitidos(casados, pergunta, data), _derivados(casados, pergunta)
+    )
     if sem_fonte is not None:
         return _bloqueio(f"número sem fonte: {sem_fonte}")
     return Verificacao(r.acao, r.resposta, tuple(casados), True, None)

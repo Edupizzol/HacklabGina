@@ -120,3 +120,39 @@ def test_endpoint_cria_um_provedor_por_requisicao(monkeypatch):
 def test_cliente_nao_escolhe_a_base(cliente):
     r = cliente.post("/api/perguntar", json={"pergunta": Q01, "data_referencia": "2026-10-28", "base": "adversarial"})
     assert r.status_code == 200  # campo desconhecido é ignorado; a base é sempre a oficial
+
+
+def test_recuperar_acrescenta_a_prioridade_documental_no_fim():
+    from app.corpus import carregar_corpus
+    from app.pipeline import recuperar
+
+    cp = carregar_corpus("conflito-com-prioridade")
+    res = recuperar(cp, "Comprei há 35 dias. Já posso pedir resgate?", date(2026, 10, 28))
+    ids = [(r.item.arquivo, r.item.item_id) for r in res]
+    assert ids[-1] == ("regulamento-v2.md", "9.1") and res[-1].score == 0.0
+    assert ids.count(("regulamento-v2.md", "9.1")) == 1
+
+
+def test_recuperar_nao_duplica_a_governanca_quando_a_busca_ja_trouxe():
+    from app.corpus import carregar_corpus
+    from app.pipeline import recuperar
+
+    res = recuperar(carregar_corpus("oficial"), "O regulamento prevalece sobre a FAQ? Qual a prioridade documental?", date(2026, 10, 28))
+    ids = [(r.item.arquivo, r.item.item_id) for r in res]
+    assert ids.count(("regulamento-v2.md", "9.1")) == 1
+
+
+def test_recuperar_em_setembro_nao_traz_o_9_1():
+    from app.corpus import carregar_corpus
+    from app.pipeline import recuperar
+
+    res = recuperar(carregar_corpus("oficial"), "Comprei há 35 dias. Já posso pedir resgate?", date(2026, 9, 15))
+    assert all(r.item.item_id != "9.1" for r in res)  # a v1 não tem o 9.1
+
+
+def test_pipeline_envia_o_9_1_ao_llm_e_ao_verificador():
+    fake = FakeProvider(JSON_Q01.replace('"7.2"', '"9.1"'))
+    r = responder(Q01, date(2026, 10, 28), fake)
+    assert 'item="9.1"' in fake.last_call["user"]
+    assert r["acao"] == "responder" or r["motivo_verificador"]  # a citação 9.1 é aceita como recuperada
+    assert r["motivo_verificador"] != "citação não recuperada: regulamento-v2.md v2.0 item 9.1"
