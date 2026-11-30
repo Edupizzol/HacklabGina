@@ -30,3 +30,9 @@ logs/
 
 # Cache das respostas do LLM na avaliação (eval/avaliar.py)
 eval/cache/
+
+# Arquivos de trabalho do impeccable (o brief em .impeccable/surfaces/ e design.json são versionados)
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/build/

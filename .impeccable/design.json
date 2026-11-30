@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T12:00:00Z",
+  "title": "Design System: Lina Responde",
+  "extensions": {
+    "colorMeta": {
+      "petroleo": { "role": "primary", "displayName": "Petróleo Profundo", "canonical": "#0e4a5a", "tonalRamp": ["#0a3b48", "#0e4a5a", "#2d6473", "#5a8591", "#86a6af", "#b7d3db", "#dcebef", "#f3f8fa"] },
+      "ground": { "role": "neutral", "displayName": "Ground Cinza-Azulado", "canonical": "#eef2f5", "tonalRamp": ["#14232b", "#425862", "#566a74", "#9fb1bb", "#cfd9df", "#eef2f5", "#f6f9fb", "#ffffff"] },
+      "tinta": { "role": "neutral", "displayName": "Tinta Azulada", "canonical": "#14232b", "tonalRamp": ["#14232b", "#425862", "#566a74", "#7d909a", "#9fb1bb", "#cfd9df", "#eef2f5", "#ffffff"] },
+      "foco": { "role": "neutral", "displayName": "Foco Azul", "canonical": "#1558b0", "tonalRamp": ["#0f3d78", "#1558b0", "#3c78c4", "#6a9bd6", "#9cbce6", "#c5d9f0", "#e3eff7", "#f3f8fc"] },
+      "ok-tinta": { "role": "state", "displayName": "Verde, resposta com fonte", "canonical": "#14532d", "tonalRamp": ["#14532d", "#2b6e44", "#4d8a63", "#6fa682", "#8fc4a5", "#c0dfcc", "#e4f3ea", "#f4faf6"] },
+      "enc-tinta": { "role": "state", "displayName": "Âmbar suave, encaminhado", "canonical": "#5f4100", "tonalRamp": ["#5f4100", "#86600a", "#a98122", "#c9a049", "#e2c274", "#f0d99b", "#fcefd2", "#fef8e9"] },
+      "fora-tinta": { "role": "state", "displayName": "Ardósia-violeta, fora das regras", "canonical": "#38337a", "tonalRamp": ["#38337a", "#58539a", "#7a75b4", "#9a96c9", "#b9b5e0", "#d5d3ee", "#ebeaf6", "#f6f5fb"] },
+      "info-tinta": { "role": "state", "displayName": "Azul informativo", "canonical": "#0f3d5e", "tonalRamp": ["#0f3d5e", "#2a5c80", "#4d7ea0", "#729fc0", "#9cc3df", "#c3dcee", "#e3eff7", "#f3f8fc"] },
+      "erro-tinta": { "role": "state", "displayName": "Vermelho, só rede e servidor", "canonical": "#7f1d16", "tonalRamp": ["#7f1d16", "#a1362e", "#bf5a52", "#d77f78", "#eba8a1", "#f5c9c4", "#fce9e7", "#fef5f4"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Título", "purpose": "Apenas o nome 'Lina Responde' no cabeçalho." },
+      "body": { "displayName": "Corpo", "purpose": "Texto da resposta, até 65ch." },
+      "trecho": { "displayName": "Trecho", "purpose": "Texto citado do documento e subtítulo." },
+      "control": { "displayName": "Controle", "purpose": "Atalhos, chips de exemplo, notas." },
+      "label": { "displayName": "Rótulo", "purpose": "Rótulos, selos, linha de fonte e chips de citação." },
+      "fine-print": { "displayName": "Letra miúda", "purpose": "Aviso FICTÍCIO do rodapé." }
+    },
+    "shadows": [
+      { "name": "balao", "value": "0 1px 2px rgba(20, 35, 43, 0.08)", "purpose": "Única sombra: assenta o balão sobre o fundo." }
+    ],
+    "motion": [
+      { "name": "entrar", "value": "180ms ease-out (opacity 0 a 1, translateY 4px a 0)", "purpose": "Entrada de mensagem." },
+      { "name": "estado", "value": "150ms ease-out", "purpose": "Hover de fundo e giro do chevron. Desligado com prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "estreito", "value": "max-width 520px" },
+      { "name": "largo", "value": "min-width 720px" },
+      { "name": "toque", "value": "pointer: coarse" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão Perguntar",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal, canto inferior direito do compositor.",
+      "html": "<button class=\"ds-enviar\" type=\"button\"><span>Perguntar</span><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": ".ds-enviar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; background: var(--petroleo, #0e4a5a); border: 1px solid var(--petroleo, #0e4a5a); border-radius: 8px; color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background-color 150ms ease-out; } .ds-enviar:hover { background: var(--petroleo-escuro, #0a3b48); } .ds-enviar:focus-visible { outline: 3px solid var(--foco, #1558b0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Atalho de data",
+      "kind": "chip",
+      "refersTo": "atalho",
+      "description": "Atalho para a data de referência; pressionado marca a data ativa.",
+      "html": "<button class=\"ds-atalho\" type=\"button\" aria-pressed=\"true\">15/09/2026 (regra antiga)</button>",
+      "css": ".ds-atalho { min-height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--filete-forte, #9fb1bb); border-radius: 6px; font: inherit; font-size: 0.875rem; cursor: pointer; transition: background-color 150ms ease-out; } .ds-atalho:hover, .ds-atalho[aria-pressed=\"true\"] { background: var(--petroleo-suave, #dcebef); border-color: var(--petroleo, #0e4a5a); } .ds-atalho[aria-pressed=\"true\"] { font-weight: 600; } .ds-atalho:focus-visible { outline: 3px solid var(--foco, #1558b0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip de exemplo",
+      "kind": "chip",
+      "refersTo": "exemplo-chip",
+      "description": "Pergunta de exemplo que preenche e envia.",
+      "html": "<button class=\"ds-exemplo\" type=\"button\">Posso pedir resgate com 20 dias?</button>",
+      "css": ".ds-exemplo { min-height: 44px; padding: 8px 14px; background: #fff; border: 1px solid var(--petroleo, #0e4a5a); border-radius: 999px; color: var(--petroleo-escuro, #0a3b48); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; transition: background-color 150ms ease-out; } .ds-exemplo:hover { background: var(--petroleo-suave, #dcebef); } .ds-exemplo:focus-visible { outline: 3px solid var(--foco, #1558b0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Selo Encaminhado",
+      "kind": "custom",
+      "refersTo": "selo-encaminhado",
+      "description": "Estado âmbar de abstenção; é acerto, nunca erro.",
+      "html": "<span class=\"ds-selo\">Encaminhado para a equipe</span>",
+      "css": ".ds-selo { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--enc-borda, #e2c274); border-radius: 999px; background: var(--enc-fundo, #fcefd2); color: var(--enc-tinta, #5f4100); font-size: 0.8125rem; font-weight: 600; line-height: 1.4; }"
+    },
+    {
+      "name": "Selo de erro de rede",
+      "kind": "custom",
+      "refersTo": "selo-erro",
+      "description": "Vermelho apenas para rede ou servidor.",
+      "html": "<span class=\"ds-selo-erro\">Sem conexão com o servidor</span>",
+      "css": ".ds-selo-erro { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--erro-borda, #eba8a1); border-radius: 999px; background: var(--erro-fundo, #fce9e7); color: var(--erro-tinta, #7f1d16); font-size: 0.8125rem; font-weight: 600; line-height: 1.4; }"
+    },
+    {
+      "name": "Linha de fonte",
+      "kind": "custom",
+      "refersTo": "citacao-chip",
+      "description": "Assinatura do sistema: fecha toda resposta com citações e data de referência.",
+      "html": "<div class=\"ds-fonte\"><p class=\"ds-rotulo\">Fonte:</p><button class=\"ds-citacao\" type=\"button\" aria-expanded=\"false\">Regulamento v2, item 4.2</button><p class=\"ds-ref\">Referência: 15/09/2026</p></div>",
+      "css": ".ds-fonte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--filete, #cfd9df); } .ds-rotulo { margin: 0; font-size: 0.8125rem; font-weight: 700; color: var(--tinta-2, #425862); } .ds-citacao { min-height: 36px; padding: 4px 12px; background: #f3f8fa; border: 1px solid var(--petroleo, #0e4a5a); border-radius: 999px; color: var(--petroleo-escuro, #0a3b48); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; } .ds-citacao:hover { background: var(--petroleo-suave, #dcebef); } .ds-citacao:focus-visible { outline: 3px solid var(--foco, #1558b0); outline-offset: 2px; } .ds-ref { margin: 0 0 0 auto; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2, #425862); white-space: nowrap; }"
+    },
+    {
+      "name": "Campo de pergunta",
+      "kind": "input",
+      "refersTo": "campo-pergunta",
+      "description": "Textarea do compositor, limite de 500 caracteres.",
+      "html": "<textarea class=\"ds-campo\" rows=\"1\" placeholder=\"Escreva sua dúvida sobre as regras\"></textarea>",
+      "css": ".ds-campo { width: 100%; min-height: 46px; padding: 10px 12px; background: #fff; border: 1px solid var(--filete-forte, #9fb1bb); border-radius: 8px; color: var(--tinta, #14232b); font: inherit; line-height: 1.4; resize: none; caret-color: var(--petroleo, #0e4a5a); } .ds-campo::placeholder { color: var(--tinta-3, #566a74); } .ds-campo:focus-visible { outline: 3px solid var(--foco, #1558b0); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Boletim de Fonte",
+    "overview": "A tela se lê como um boletim estatístico oficial genérico: sóbria, em grade, com numerais tabulares e filetes finos. Cada resposta fecha numa linha de fonte com a data de referência, e essa linha é a assinatura do sistema. Não existe marca institucional: nenhum brasão, logo, faixa ou cor de órgão real (IBGE, Banco Central, gov.br) nem identidade da Glina. O cenário é fictício e o rodapé diz isso em todas as telas.\n\nA densidade é de ferramenta de trabalho (modo Operate): uma coluna de 52rem, cabeçalho petróleo, faixa de data, conversa rolável, compositor e rodapé fixos. A cor só entra quando carrega significado de estado; o resto é petróleo, cinza-azulado e branco. A abstenção é tratada como acerto, com texto afirmativo e cor âmbar, nunca vermelha.",
+    "keyCharacteristics": [
+      "Cabeçalho petróleo profundo sobre fundo cinza-azulado claro, superfícies brancas com filete de 1px.",
+      "Fonte do sistema apenas, numerais tabulares no corpo inteiro.",
+      "Cinco estados de selo, cada um com cor e ícone SVG próprios; cor nunca é o único sinal.",
+      "Plano: profundidade por filete e tom, uma única sombra mínima no balão.",
+      "Alvos de toque de 44px nos controles primários."
+    ],
+    "rules": [
+      { "name": "The Âmbar Não É Erro Rule", "body": "Abstenção e encaminhamento são comportamento correto da Lina e usam âmbar (--enc-*). Vermelho nunca marca uma abstenção.", "section": "colors" },
+      { "name": "The Vermelho Só Quebra Rule", "body": "--erro-* aparece apenas quando a rede ou o servidor falham Pergunta recusada, fora das regras ou sem evidência não é erro.", "section": "colors" },
+      { "name": "The Sem Brasão Rule", "body": "O gênero boletim é vocabulário de estrutura (fonte, referência, filetes), não de identidade. Sem logo, brasão, faixa ou cor de IBGE, Banco Central, gov.br ou da Glina.", "section": "colors" },
+      { "name": "The Cor Com Função Rule", "body": "Cada cor de estado vem acompanhada de ícone e rótulo em texto; não se usa cor de estado como decoração.", "section": "colors" },
+      { "name": "The Só Sistema Rule", "body": "Nada de webfonts, nem para o título. A pilha --fonte é a única família.", "section": "typography" },
+      { "name": "The Passo Curto Rule", "body": "A escala é de passos curtos em rem (0.75, 0.8125, 0.875, 0.9375, 1, 1.5 a 1.625). Novo texto escolhe um desses degraus em vez de inventar tamanho.", "section": "typography" },
+      { "name": "The Filete Antes da Sombra Rule", "body": "Separe com filete e tom. Não acrescente novas sombras; a do balão é o teto.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do fechar toda resposta com a linha de fonte e a \"Referência: data\".",
+      "Do usar âmbar (--enc-*) para \"Encaminhado para a equipe\" e escrever a abstenção como acerto, em texto afirmativo.",
+      "Do reservar --erro-* para erro de rede ou servidor.",
+      "Do usar só --fonte (pilha do sistema) e manter tabular-nums.",
+      "Do referenciar cores por variável e manter o par rótulo + ícone em todo selo.",
+      "Do inserir texto da API com textContent.",
+      "Do manter 44px de alvo nos controles primários e o anel de foco --foco.",
+      "Do manter o aviso FICTÍCIO visível no rodapé."
+    ],
+    "donts": [
+      "Don't usar vermelho, nem tom de alerta forte, para abstenção ou pedido recusado.",
+      "Don't usar brasão, logo, faixa ou cor de órgão real (IBGE, Banco Central, gov.br) nem identidade visual da Glina.",
+      "Don't carregar webfonts nem trocar a pilha do sistema.",
+      "Don't inserir conteúdo da API ou do visitante com innerHTML.",
+      "Don't adicionar sombras além da do balão, nem bolhas coloridas por remetente, nem avatar de robô.",
+      "Don't usar cor de estado como decoração fora do seu significado."
+    ]
+  }
+}

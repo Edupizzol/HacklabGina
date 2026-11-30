@@ -94,5 +94,5 @@ Confirmado em 30/11 (M3), detalhes em `decisoes.md`:
 - LLM: interface `LLMProvider.generate_json(system, user) -> str` em `backend/app/llm/`, com `gemini` (SDK oficial `google-genai`, JSON por `response_mime_type`), `groq` (cliente `openai` com `base_url` do Groq e `response_format` JSON) e `fake` (testes, sem rede), escolhidos por `LLM_PROVIDER`.
 
 Proposta, ainda a confirmar:
-- Frontend: página estática (HTML/JS ou Vite) servida pelo próprio backend, para ter um único deploy.
+- Frontend (confirmado no M9): HTML, CSS e JavaScript puros em `frontend/`, sem build nem CDN, servidos pelo próprio FastAPI em `/` (`StaticFiles` montado depois das rotas, para não encobrir `/api/*` e `/health`), para ter um único deploy. Todo texto da API entra com `textContent`. Detalhes em `frontend/README.md`.
 - Deploy: a definir (ex.: Cloud Run com os créditos do Google Cloud, ou Render/Railway).

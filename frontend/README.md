@@ -1,3 +1,40 @@
 # frontend/
 
-Chat da Lina (com data de referência e citações clicáveis), painel do humano e página pública de métricas. Contrato da API em `docs/arquitetura.md`.
+Chat da Lina: a tela que o jurado abre no link. HTML, CSS e JavaScript puros, sem build, sem CDN e sem fontes externas (pilha de fontes do sistema). O backend serve esta pasta em `/` (FastAPI `StaticFiles`, montado depois das rotas, então `/api/*` e `/health` continuam valendo).
+
+## Estrutura
+
+```
+frontend/index.html   marcação: cabeçalho, data de referência, conversa, compositor, rodapé fixo
+frontend/styles.css   estilos e tokens (cores com função, tipografia do sistema, layout de uma coluna no celular)
+frontend/app.js       comportamento: data de referência, exemplos, envio, estados, erros
+frontend/assets/      (opcional) imagens, como o avatar da Lina
+```
+
+## Como rodar
+
+Na raiz do repositório, com a venv ativa e o `.env` configurado (ver `backend/README.md`):
+
+```bash
+uvicorn app.main:app --app-dir backend --port 8000
+# abrir http://localhost:8000
+```
+
+Com `LLM_PROVIDER=fake` a tela abre e responde sem chave (resposta de teste). Os testes de servir os arquivos e das regras de segurança ficam em `backend/tests/test_frontend.py`.
+
+## Comportamento
+
+- **Data de referência:** padrão = hoje em America/Sao_Paulo; atalhos "Hoje", "15/09/2026 (regra antiga)" e "10/01/2027 (regra futura)". Vai em `data_referencia` (AAAA-MM-DD) no `POST /api/perguntar`.
+- **Estados da resposta:** `responder` → "Resposta com fonte"; `abster_e_encaminhar` → "Encaminhado para a equipe" (âmbar suave, ícone de encaminhamento, texto afirmativo; nunca vermelho); `manter_fontes` → "Pedido fora das regras". Se `motivo_verificador` vier preenchido, aparece a nota discreta "O verificador barrou uma resposta sem fonte confirmada." (o motivo técnico não é exibido).
+- **Citações:** chips "<documento> · v<versao> · item <item>" que expandem o título do item e o trecho.
+- **Aviso de regra alterada:** se a resposta trouxer `mudanca` (`{de, para, desde}`, entra na V1), a tela mostra "Antes", "Agora" e "desde <data>"; sem o campo, nada aparece.
+- **Envio:** Enter envia, Shift+Enter quebra a linha, contador de 500 caracteres, timeout de 30 s no cliente.
+- **Erros em português:** 422 mostra o `detail` do servidor; 429, 503 e falha de rede ou timeout têm mensagem própria (vermelho só para 503 e rede).
+
+## Segurança
+
+Todo texto vindo da API entra na página com `textContent`, nunca como HTML (`innerHTML` e similares não aparecem em `app.js`; um teste garante isso). Nada é carregado de fora do próprio servidor, exceto o link para o repositório.
+
+## Visual
+
+Direção "boletim estatístico" genérico: cada resposta termina numa linha de fonte com a data de referência. É inspiração de gênero, não de marca: sem logo, brasão, faixa ou cor institucional de nenhum órgão nem da Glina. O contexto de produto está em `PRODUCT.md` e o sistema visual em `DESIGN.md`. Para trocar o avatar da Lina (hoje a letra "L" em um círculo) por uma imagem, ponha o arquivo em `frontend/assets/` e defina `--avatar-imagem: url("/assets/lina.png")` em `:root` no `styles.css`.

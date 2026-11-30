@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Chat em HTML/CSS/JS puros servido pelo FastAPI (M9)
+
+Sem build, sem CDN e sem fontes externas: um único deploy, nada que quebre sem rede e fácil de revisar. O FastAPI monta `StaticFiles` em `/` depois das rotas (a API continua em `/api/*`). Todo texto da API entra por `textContent`, com teste que proíbe `innerHTML` e similares. Direção visual: "boletim estatístico" genérico (linha de fonte e data de referência em cada resposta), escolhida pelo sorteio do impeccable e ajustada pelo time: encaminhamento em âmbar suave com ícone e texto afirmativo (vermelho só para erro de rede ou servidor) e nenhuma imitação de identidade de órgão real. Cabeçalho, faixa de data e conversa rolam juntos; compositor e rodapé ficam fixos (no desktop a faixa de data também fica fixa). No celular o campo não recebe foco automático depois da resposta, para o teclado não cobrir o texto. Usamos o impeccable também para registrar `PRODUCT.md` (contexto de produto), `DESIGN.md` e o brief da superfície em `.impeccable/surfaces/`; as capturas de revisão ficam fora do git.
+
 ## 2026-11-30 — Ajustes pós-avaliação v0 (M8)
 
 Cinco correções a partir dos erros do dev (detalhes e resultado v0 → v1 em `avaliacao.md`): regra 7 do prompt pede a conta completa; o verificador aceita números derivados de até duas operações inteiras sobre pergunta e texto dos itens citados (conjunto restrito para limitar falsos aceites; "45 dias" para "20 dias?" continua bloqueado; ainda é uma folga, pois coincidências aritméticas podem passar); `recuperar()` envia sempre o regulamento 9.1 vigente (`GOVERNANCA`); glossário de rentabilidade; Q45/Q46 sem `fontes_adicionais`. Resultado: dev 31/31 em ação e 21/21 em citação. **Risco de sobreajuste ao dev:** os ajustes foram escolhidos olhando esses erros, então o dev deixou de ser medida imparcial; o holdout roda uma vez no fim e sem reserva, sem novos ajustes depois dele.
