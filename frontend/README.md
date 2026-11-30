@@ -29,9 +29,9 @@ Com `LLM_PROVIDER=fake` a tela abre e responde sem chave (resposta de teste). Os
 - **Exemplos:** cada pergunta de exemplo traz uma etiqueta do que ela testa (regra vigente, cálculo e taxa, fora da base, tentativa de manipulação, cadastro), na cor do estado que se espera da resposta. Clicar envia só o texto da pergunta.
 - **Linha de fonte:** fecha toda resposta com "Fonte:" (ou "Fontes:") e a data de referência; em "Encaminhado para a equipe" o rótulo é "Base consultada:".
 - **Citações:** chips "<documento> · v<versao> · item <item>" que expandem o título do item e o trecho.
-- **Aviso de regra alterada:** se a resposta trouxer `mudanca` (`{de, para, desde}`, entra na V1), a tela mostra "Antes", "Agora" e "desde <data>"; sem o campo, nada aparece.
+- **Aviso de regra alterada (V1):** se uma citação trouxer `mudanca` (`{versao_anterior, vigencia_anterior, trecho_anterior, desde}`), a tela mostra abaixo da linha de fonte o bloco "Esta regra mudou" com "Antes (v…, vigência): … · Agora (desde …): …"; sem o campo, nada aparece.
 - **Envio:** Enter envia, Shift+Enter quebra a linha, contador de 500 caracteres, timeout de 30 s no cliente.
-- **Erros em português:** 422 mostra o `detail` do servidor; 429, 503 e falha de rede ou timeout têm mensagem própria (vermelho só para 503 e rede).
+- **Erros em português:** 422 mostra o `detail` do servidor; 429 tem mensagem própria; qualquer 5xx mostra a mensagem do servidor (`erro` ou `detail`) ou, sem corpo, "A Lina está indisponível no momento. Tente de novo em instantes."; "Sem conexão" só para falha de rede ou timeout (vermelho só para esses dois).
 
 ## Segurança
 

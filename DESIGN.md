@@ -207,7 +207,7 @@ Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de est
 - **Verde, resposta com fonte** (`--ok-*`): selo "Resposta com fonte".
 - **Âmbar suave, encaminhado** (`--enc-*`): selo "Encaminhado para a equipe" e a nota de encaminhamento dentro da resposta.
 - **Ardósia-violeta, fora das regras** (`--fora-*`): selo "Pedido fora das regras" (ação manter_fontes).
-- **Azul informativo** (`--info-*`): selo "Resposta" padrão, validação, limite de uso, bloco "antes e agora".
+- **Azul informativo** (`--info-*`): selo "Resposta" padrão, validação, limite de uso, aviso "Esta regra mudou".
 - **Vermelho, erro** (`--erro-*`): somente rede e servidor indisponível.
 
 ### Named Rules
@@ -274,7 +274,7 @@ Balão da Lina: branco, filete, 14px 16px de padding. Balão do visitante: `--pe
 Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
 
 ### Notas e antes/agora
-Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O bloco "antes e agora" (regra alterada por vigência) é azul informativo, em duas colunas na mesma escala, com "desde" abaixo.
+Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O aviso "Esta regra mudou" (V1) aparece por citação, abaixo da linha de fonte: bloco azul informativo discreto, título em 700 com o item em peso normal e uma linha "Antes (v…, vigência): trecho · Agora (desde data): trecho" com os rótulos em 700. Só existe quando a citação traz `mudanca`.
 
 ### Campos
 Data: 44px, 6px de raio, borda `--filete-forte`, `accent-color` e cursor petróleo. Pergunta: textarea de 1 a 9rem, 8px de raio, limite de 500 caracteres com contador "x/500" (âmbar escuro em negrito no limite). Foco: anel `--foco` global.

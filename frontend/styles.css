@@ -202,12 +202,12 @@ input[type="date"] {
 .nota.enc { background: var(--enc-fundo); color: var(--enc-tinta); border-color: var(--enc-borda); }
 .nota.discreta { padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 0.8125rem; }
 
-/* Antes e agora (aviso de regra alterada, V1) */
-.mudanca { margin: 12px 0 0; padding: 10px 12px; background: var(--info-fundo); border: 1px solid var(--info-borda); border-radius: 8px; color: var(--info-tinta); font-size: 0.875rem; }
-.mudanca-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
-.mudanca dt { font-weight: 700; }
-.mudanca dd { margin: 2px 0 0; }
-.mudanca-desde { margin: 8px 0 0; font-size: 0.8125rem; }
+/* Aviso de regra alterada: abaixo da linha de fonte, em azul informativo, discreto */
+.mudanca { margin: 10px 0 0; padding: 8px 12px; background: var(--info-fundo); border: 1px solid var(--info-borda); border-radius: 8px; color: var(--info-tinta); font-size: 0.875rem; }
+.mudanca-titulo { margin: 0 0 4px; font-size: 0.8125rem; font-weight: 700; }
+.mudanca-item { margin-left: 8px; font-weight: 400; }
+.mudanca-linha { margin: 0; max-width: 65ch; }
+.mudanca-rotulo { font-weight: 700; }
 
 /* Linha de fonte, no gênero boletim */
 .fonte { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--filete); }
@@ -374,7 +374,6 @@ textarea::placeholder { color: var(--tinta-3); }
   .dica { display: none; }
   .linha-rotulo .contador { margin-left: auto; }
   .referencia-conteudo { padding-top: 8px; padding-bottom: 8px; }
-  .mudanca-colunas { grid-template-columns: 1fr; }
   .mensagem { gap: 8px; }
   .avatar { width: 32px; height: 32px; }
   .balao { padding: 12px; }
