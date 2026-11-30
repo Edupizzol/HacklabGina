@@ -1,0 +1,45 @@
+"""Configuração lida das variáveis de ambiente (modelo em `.env.example`).
+
+Chaves de API não têm valor padrão: se faltarem, ficam `None` e quem usar o
+provedor correspondente recebe um erro claro (ver `app.llm.create_provider`).
+"""
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from dotenv import load_dotenv
+
+
+def _texto(nome: str) -> str | None:
+    valor = os.environ.get(nome, "").strip()
+    return valor or None
+
+
+@dataclass(frozen=True)
+class Settings:
+    llm_provider: str = "gemini"
+    llm_model: str | None = None
+    llm_temperature: float = 0.0
+    gemini_api_key: str | None = field(default=None, repr=False)
+    groq_api_key: str | None = field(default=None, repr=False)
+    rate_limit_per_minute: int = 10
+    data_referencia_padrao: str | None = None
+
+
+def load_settings() -> Settings:
+    """Lê o ambiente (e o `.env`, se existir) e monta as configurações."""
+    load_dotenv()
+    return Settings(
+        llm_provider=(_texto("LLM_PROVIDER") or "gemini").lower(),
+        llm_model=_texto("LLM_MODEL"),
+        llm_temperature=float(_texto("LLM_TEMPERATURE") or 0),
+        gemini_api_key=_texto("GEMINI_API_KEY"),
+        groq_api_key=_texto("GROQ_API_KEY"),
+        rate_limit_per_minute=int(_texto("RATE_LIMIT_PER_MINUTE") or 10),
+        data_referencia_padrao=_texto("DATA_REFERENCIA_PADRAO"),
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return load_settings()
