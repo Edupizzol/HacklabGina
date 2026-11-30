@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Avaliação v0: cache, métricas e Groq gratuito (M8)
+
+`eval/avaliar.py` chama as funções do pipeline direto (sem HTTP) e usa um cache em arquivo (`eval/cache/`, fora do git). A chave do cache inclui, além do pedido na especificação, o hash da mensagem enviada ao LLM (cobre os trechos) e se há reserva: sem isso, mudar a busca ou ligar o reserva serviria resposta antiga. A lógica fica em `eval/avaliacao_lib.py` para ser testada sem rede. O Groq gratuito (limite por minuto de tokens) devolveu 429 com a pausa padrão de 2,5 s; a retentativa cobriu quase tudo, e uma pergunta exigiu uma segunda rodada com `--pausa 8` (o cache aproveita o resto). As rodadas parciais não são versionadas; só a rodada completa. O campo `commit` do resultado leva `+alteracoes-locais` quando a rodada acontece antes do commit.
+
 ## 2026-11-30 — Verificador e endpoint (M7)
 
 O verificador é só código (sem LLM) e bloqueia por motivo registrado. Decisões: (1) o operador de "conta mostrada" só vale fora de datas (senão `01/10/2026` serviria de operador e deixaria passar qualquer número inventado na mesma frase) e exige operador entre números ou parênteses; (2) em abstenção do LLM, citação não casada ou não vigente é descartada em silêncio; (3) `manter_fontes` sem citação é aceito; (4) a data padrão usa `America/Sao_Paulo` e, se o sistema não tiver tzdata, cai para UTC-3 fixo (o Brasil não tem horário de verão desde 2019), para não exigir dependência nova; (5) a base é sempre `oficial` no endpoint e o provedor é criado por requisição (sem `ultimo_modelo` compartilhado); (6) corpo mal formado e erros de validação respondem 422 em português, e erro de configuração do provedor responde 503 sem detalhes. Limite conhecido: a conta mostrada libera todos os números da frase, então um número inventado numa frase com operador e algum número permitido passa.
