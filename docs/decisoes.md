@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Vigência e ingestão em `corpus.py` (M4)
+
+Só biblioteca padrão. A ordem das versões de uma família vem do número da linha `Versão:` (não da data de início), e o fim implícito é o dia anterior ao início da próxima versão. `carregar_corpus` levanta `FileNotFoundError` se a base não existir ou não tiver nenhum documento (hoje é o caso de `adversarial`, que só tem README até a V3). Nomes de base só aceitam `oficial`, `adversarial` ou `[a-z0-9-]+` (cenário), o que impede chegar a `data/gabarito/`. `carregar_pasta(pasta)` existe para testes com pastas temporárias.
+
 ## 2026-11-30 — Stack do backend confirmada (M3)
 
 Python 3.12 + FastAPI + uvicorn, projeto em `backend/pyproject.toml`, venv `.venv` na raiz, instalação com `pip install -e "backend[dev]"`. Dependências e motivo: `fastapi`/`uvicorn[standard]` (API e servidor), `python-dotenv` (ler `.env` local), `rank-bm25` (busca por item, M5), `google-genai` (SDK oficial do Gemini), `openai` (cliente compatível usado só para o Groq via `base_url`); dev: `pytest` e `httpx` (TestClient do FastAPI). Provedores de LLM atrás de `LLMProvider.generate_json(system, user) -> str`, escolhidos por `LLM_PROVIDER` (`gemini`, `groq`, `fake`); o `fake` não usa rede e guarda a última chamada. SDKs são importados dentro dos construtores para os testes rodarem sem rede. Falta de chave ou de `LLM_MODEL` vira `ValueError` em português sem exibir o valor da chave. O Python 3.12 não vinha no sistema de desenvolvimento (3.14); a venv foi criada com `uv venv --python 3.12`.
