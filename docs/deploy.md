@@ -10,7 +10,7 @@ O deploy é na **Vercel (plano Hobby)**: um único projeto serve a API (`/api/*`
 | `requirements.txt` | Dependências de execução (as de `backend/pyproject.toml`, sem as de dev e sem o uvicorn). Um teste confere que as duas listas batem. |
 | `.python-version` | Python 3.12. |
 | `vercel.json` | `includeFiles` (backend/app, backend/prompts, frontend, data/docs), `excludeFiles` (gabarito, cenários, adversarial, eval, docs, testes) e `maxDuration` de 60 s. |
-| `.vercelignore` | Segredos (`.env*`), `eval/`, `docs/`, `data/gabarito`, `data/cenarios`, `data/adversarial` e arquivos de trabalho não são enviados. |
+| `.vercelignore` | Segredos (`.env*`), `/eval/`, `/docs/`, `/data/gabarito/`, `/data/cenarios/`, `/data/adversarial/` e arquivos de trabalho não são enviados. Sintaxe do gitignore: as pastas da raiz levam `/` no começo, porque `docs/` sem âncora também ignora `data/docs/` (erro real da primeira Preview: `FileNotFoundError ... /var/task/data/docs`). |
 
 Os caminhos do código (`data/docs`, `frontend`, `backend/prompts`) são relativos à raiz do repositório e continuam valendo dentro da função. O corpus usado é só o `oficial` (`data/docs/`); `data/gabarito/` nunca entra no pacote.
 
@@ -66,6 +66,8 @@ uvicorn index:app --port 8000      # ou: uvicorn app.main:app --app-dir backend 
 Confira `GET /`, `GET /health` e um `POST /api/perguntar`. Foi o teste feito no M10: `/`, `/styles.css`, `/app.js` e `/health` respondem 200 e o POST devolve `responder` citando o regulamento 7.2.
 
 Para reproduzir o ambiente da Vercel com `npx vercel@latest dev` é preciso um projeto vinculado (`vercel link`), e o nome do projeto tem de ser minúsculo: a pasta `HacklabGina` tem maiúsculas e o CLI falha com "Project names ... must be lowercase", então use `vercel link --project lina-responde`. Se vincular a pasta a um projeto já criado na interface: `npx vercel@latest link --project lina-responde --yes`; `vercel pull --environment=preview` traz as variáveis para `.vercel/.env.preview.local` (as chaves Sensitive vêm como `[SENSITIVE]`) e `vercel build` reproduz o build da Vercel localmente. Cuidados: (1) `.vercel/`, `.env.local` e `.env*.local` guardam variáveis e token e **nunca** devem ser impressos nem commitados; (2) `link` e `pull` acrescentam `.vercel` e `.env*` ao `.gitignore`, e o `.env*` ignoraria o `.env.example`, então não commite essa mudança (o `.gitignore` do repositório já cobre `.vercel/`); (3) o build deixa na raiz um `pyproject.toml` e um `uv.lock` gerados, que não devem ser commitados.
+
+O `vercel build` local **não** aplica o `.vercelignore` (só o upload do `vercel deploy` aplica), então ele não pega erro nesse arquivo; o teste `test_o_que_o_app_le_em_tempo_de_execucao_chega_a_funcao_na_vercel` (em `backend/tests/test_deploy_config.py`) reproduz o `.vercelignore` e o `includeFiles`/`excludeFiles` e confere que o corpus, o prompt, o frontend e o código chegam à função. Para ler erros de uma Preview: `npx vercel@latest logs --deployment <url>` (o Hobby guarda só os últimos ~30 min) e `npx vercel@latest curl <url>/api/perguntar -- -X POST ...` para chamar a Preview protegida sem desligar a proteção.
 
 O build local mostrou que o ponto de entrada `index.py` é detectado sem configuração extra e que o pacote da função leva `data/docs` (7 arquivos), `backend/app`, `backend/prompts` e `frontend`, sem gabarito, cenários, adversarial, `eval/`, testes nem `.env` (o `excludeFiles` cobre também os arquivos soltos da raiz).
 
