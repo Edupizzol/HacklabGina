@@ -68,6 +68,7 @@ def test_itens_tem_titulo_e_texto_sem_a_linha_do_titulo(oficial):
     item = _item(oficial, date(2026, 10, 28), "taxas", "2.1")
     assert isinstance(item, Item)
     assert item.titulo == "Taxa fixa"
+    assert item.titulo_documento == "Tabela de taxas da Estrutura Horizonte — FICTÍCIO"
     assert item.texto.startswith("Há uma taxa fixa")
     assert "##" not in item.texto
 
@@ -125,3 +126,10 @@ def test_pasta_temporaria_com_fim_explicito_e_readme(tmp_path):
     assert [(i.item_id, i.texto) for i in corpus.itens] == [("1.1", "texto um"), ("1.2", "texto dois")]
     assert corpus.itens[0].fim == date(2026, 3, 31)
     assert corpus.vigentes(date(2026, 4, 1)) == []
+
+
+def test_titulo_do_documento_vem_da_primeira_linha(oficial):
+    titulos = {i.arquivo: i.titulo_documento for i in oficial.itens}
+    assert titulos["regulamento-v2.md"] == "Regulamento da Estrutura Horizonte — FICTÍCIO"
+    assert titulos["kyc-v1.md"] == "Política de documentos de teste — FICTÍCIO"
+    assert all("FICTÍCIO" in t for t in titulos.values())

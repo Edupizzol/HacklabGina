@@ -1,8 +1,55 @@
-from fastapi import FastAPI
+import re
+from datetime import date
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app.config import get_settings
+from app.llm import create_provider
+from app.pipeline import responder
+
+MAX_PERGUNTA = 500
 
 app = FastAPI(title="Lina Responde")
+
+
+class PerguntaIn(BaseModel):
+    pergunta: str
+    data_referencia: str | None = None
+
+
+@app.exception_handler(RequestValidationError)
+async def requisicao_invalida(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={"detail": 'Requisição inválida: envie {"pergunta": "texto", "data_referencia": "AAAA-MM-DD"} (a data é opcional).'},
+    )
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/api/perguntar")
+def perguntar(corpo: PerguntaIn) -> dict:
+    pergunta = corpo.pergunta.strip()
+    if not pergunta:
+        raise HTTPException(422, "Escreva uma pergunta.")
+    if len(pergunta) > MAX_PERGUNTA:
+        raise HTTPException(422, f"A pergunta deve ter no máximo {MAX_PERGUNTA} caracteres.")
+    data = None
+    if corpo.data_referencia is not None:
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", corpo.data_referencia):
+                raise ValueError
+            data = date.fromisoformat(corpo.data_referencia)
+        except ValueError:
+            raise HTTPException(422, "Data de referência inválida: use o formato AAAA-MM-DD.") from None
+    try:
+        provider = create_provider(get_settings())  # um por requisição: ultimo_modelo não é compartilhado
+    except ValueError:
+        raise HTTPException(503, "Assistente indisponível no momento.") from None
+    return responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial

@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Verificador e endpoint (M7)
+
+O verificador é só código (sem LLM) e bloqueia por motivo registrado. Decisões: (1) o operador de "conta mostrada" só vale fora de datas (senão `01/10/2026` serviria de operador e deixaria passar qualquer número inventado na mesma frase) e exige operador entre números ou parênteses; (2) em abstenção do LLM, citação não casada ou não vigente é descartada em silêncio; (3) `manter_fontes` sem citação é aceito; (4) a data padrão usa `America/Sao_Paulo` e, se o sistema não tiver tzdata, cai para UTC-3 fixo (o Brasil não tem horário de verão desde 2019), para não exigir dependência nova; (5) a base é sempre `oficial` no endpoint e o provedor é criado por requisição (sem `ultimo_modelo` compartilhado); (6) corpo mal formado e erros de validação respondem 422 em português, e erro de configuração do provedor responde 503 sem detalhes. Limite conhecido: a conta mostrada libera todos os números da frase, então um número inventado numa frase com operador e algum número permitido passa.
+
 ## 2026-11-30 — Modelo reserva, timeout e registro do modelo (M6, resiliência)
 
 Os testes reais mostraram `503 UNAVAILABLE` ("high demand") e 25–28 s de latência no `gemini-4-hydrogen`. Três mudanças:

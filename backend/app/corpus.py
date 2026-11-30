@@ -34,6 +34,7 @@ class Item:
     texto: str
     inicio: date
     fim: date | None  # fim efetivo; None = sem fim
+    titulo_documento: str  # primeira linha "# ..." do arquivo, sem o "# "
 
     def vigente_em(self, data: date) -> bool:
         return self.inicio <= data and (self.fim is None or data <= self.fim)
@@ -127,6 +128,11 @@ def _ler_documento(arquivo: Path) -> tuple[str, str, date, date | None, str]:
     return m["familia"], c["versao"], inicio, fim, texto
 
 
+def _titulo_documento(texto: str, arquivo: Path) -> str:
+    primeira = next((l for l in texto.splitlines() if l.strip()), "")
+    return primeira[2:].strip() if primeira.startswith("# ") else arquivo.stem
+
+
 def _quebrar_itens(texto: str) -> list[tuple[str, str, str]]:
     itens: list[tuple[str, str, str]] = []
     atual: tuple[str, str] | None = None
@@ -162,8 +168,9 @@ def carregar_pasta(pasta: Path, base: str = "") -> Corpus:
         for pos, (arq, _, versao, inicio, fim, texto) in enumerate(versoes):
             if fim is None and pos + 1 < len(versoes):
                 fim = versoes[pos + 1][3] - timedelta(days=1)
+            titulo_doc = _titulo_documento(texto, arq)
             for item_id, titulo, corpo in _quebrar_itens(texto):
-                itens.append(Item(familia, arq.name, versao, item_id, titulo, corpo, inicio, fim))
+                itens.append(Item(familia, arq.name, versao, item_id, titulo, corpo, inicio, fim, titulo_doc))
     return Corpus(base=base or str(pasta), itens=tuple(itens))
 
 

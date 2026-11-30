@@ -12,7 +12,8 @@ Atualizado em: 30/11/2026
 - M4 (#4): registro de vigência e ingestão por item em `backend/app/corpus.py` (`carregar_corpus`, `Corpus.vigentes`, `Corpus.versao_anterior`) (PR #21).
 - M5 (#5): busca BM25 por item (`backend/app/busca.py`) e `eval/medir_recuperacao.py`; dev: responder 18/18 (PR #22).
 - M6 (#6): geração com LLM (`backend/app/geracao.py`, prompt da Lina em `backend/prompts/sistema.md`, `LLM_THINKING`, retentativa para erros transitórios do provedor) (PR #23).
-- M6, resiliência: modelo reserva automático, timeout por chamada e registro do modelo que respondeu. Aguardando PR.
+- M6, resiliência: modelo reserva automático, timeout por chamada e registro do modelo que respondeu (PR #24).
+- M7 (#7): verificador de citações (`backend/app/verificador.py`), `pipeline.py` e `POST /api/perguntar`. Aguardando PR.
 
 ## Em andamento
 
@@ -20,7 +21,7 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- M7: verificador de citações, abstenção e endpoint `/api/perguntar`.
+- M8: script de avaliação v0 (ações, citações e abstenção sobre o gabarito, via pipeline).
 
 ## Bloqueios e dúvidas em aberto
 
