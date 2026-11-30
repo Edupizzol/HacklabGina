@@ -1,3 +1,4 @@
+import logging
 import re
 from datetime import date
 from pathlib import Path
@@ -14,6 +15,9 @@ from app.pipeline import responder
 from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
 
 MAX_PERGUNTA = 500
+MENSAGEM_INDISPONIVEL = "A Lina está indisponível no momento. Tente de novo em instantes."
+
+log = logging.getLogger(__name__)
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 app = FastAPI(title="Lina Responde")
@@ -58,8 +62,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/perguntar")
-def perguntar(corpo: PerguntaIn) -> dict:
+@app.post("/api/perguntar", response_model=None)
+def perguntar(corpo: PerguntaIn) -> dict | JSONResponse:
+    try:
+        return _perguntar(corpo)
+    except HTTPException:
+        raise  # 422 de validação e 503 de configuração mantêm o formato {"detail": ...}
+    except Exception:
+        # Erro inesperado: o traceback vai para o log e a pessoa recebe uma mensagem clara, sem detalhes.
+        log.exception("Erro inesperado em /api/perguntar")
+        return JSONResponse(status_code=503, content={"erro": MENSAGEM_INDISPONIVEL})
+
+
+def _perguntar(corpo: PerguntaIn) -> dict:
     pergunta = corpo.pergunta.strip()
     if not pergunta:
         raise HTTPException(422, "Escreva uma pergunta.")

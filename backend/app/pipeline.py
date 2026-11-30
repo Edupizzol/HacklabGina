@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.busca import Resultado, buscar
 from app.config import get_settings
-from app.corpus import Corpus, carregar_corpus
+from app.corpus import Corpus, Item, carregar_corpus
 from app.geracao import gerar
 from app.llm.base import LLMProvider
 from app.verificador import verificar
@@ -34,6 +34,39 @@ def recuperar(corpus: Corpus, pergunta: str, data: date, k: int = K) -> list[Res
     return resultados
 
 
+def _data_br(d: date) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+def _sem_espacos_extras(texto: str) -> str:
+    return " ".join(texto.split())
+
+
+def aviso_de_mudanca(corpus: Corpus, item: Item, data: date) -> dict | None:
+    """Aviso de regra alterada para um item citado, ou None.
+
+    Só há aviso se o item existe na versão imediatamente anterior da família (a de `Corpus.versao_anterior`,
+    nunca uma versão futura) e o texto mudou, comparado depois de normalizar espaços. `desde` é o início da
+    vigência da versão citada; o fim da vigência anterior já vem calculado no `Item` (fim implícito).
+    """
+    if not item.vigente_em(data):
+        return None
+    anterior = corpus.versao_anterior(item.familia, item.item_id, data)
+    if anterior is None or _sem_espacos_extras(anterior.texto) == _sem_espacos_extras(item.texto):
+        return None
+    vigencia = (
+        f"{_data_br(anterior.inicio)} a {_data_br(anterior.fim)}"
+        if anterior.fim
+        else f"a partir de {_data_br(anterior.inicio)}"
+    )
+    return {
+        "versao_anterior": anterior.versao,
+        "vigencia_anterior": vigencia,
+        "trecho_anterior": anterior.texto,
+        "desde": _data_br(item.inicio),
+    }
+
+
 def hoje_em_sao_paulo() -> date:
     try:
         fuso = ZoneInfo("America/Sao_Paulo")
@@ -49,9 +82,11 @@ def data_padrao() -> date:
 
 def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base: str = "oficial") -> dict:
     data = data_ref or data_padrao()
-    resultados = recuperar(corpus_da_base(base), pergunta, data, k=K)
+    corpus = corpus_da_base(base)
+    resultados = recuperar(corpus, pergunta, data, k=K)
     resposta_llm = gerar(provider, pergunta, data, resultados)
     v = verificar(resposta_llm, resultados, pergunta, data)
+    com_aviso = v.acao in ("responder", "manter_fontes")  # abstenção não tem aviso de mudança
     return {
         "acao": v.acao,
         "resposta": v.resposta,
@@ -63,6 +98,7 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
                 "titulo": i.titulo,
                 "documento": i.titulo_documento,
                 "trecho": i.texto,
+                "mudanca": aviso_de_mudanca(corpus, i, data) if com_aviso else None,
             }
             for i in v.citacoes
         ],

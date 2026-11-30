@@ -64,7 +64,7 @@ def test_endpoint_200_com_o_contrato_completo(cliente):
     corpo = r.json()
     assert set(corpo) == CAMPOS
     assert corpo["acao"] == "responder" and corpo["data_referencia"] == "2026-10-28"
-    assert set(corpo["citacoes"][0]) == {"doc", "versao", "item", "titulo", "documento", "trecho"}
+    assert set(corpo["citacoes"][0]) == {"doc", "versao", "item", "titulo", "documento", "trecho", "mudanca"}
 
 
 @pytest.mark.parametrize(

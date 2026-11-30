@@ -68,7 +68,11 @@ Abstenção do próprio LLM nunca é bloqueada: citações que não casam ou nã
 {
   "acao": "responder | abster_e_encaminhar | manter_fontes",
   "resposta": "…",
-  "citacoes": [{"doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2", "titulo": "Resgate", "documento": "Regulamento da Estrutura Horizonte — FICTÍCIO", "trecho": "…"}],
+  "citacoes": [{
+    "doc": "regulamento-v2.md", "versao": "2.0", "item": "7.2", "titulo": "Resgate",
+    "documento": "Regulamento da Estrutura Horizonte — FICTÍCIO", "trecho": "…",
+    "mudanca": {"versao_anterior": "1.0", "vigencia_anterior": "01/01/2026 a 30/09/2026", "trecho_anterior": "…", "desde": "01/10/2026"}
+  }],
   "data_referencia": "2026-10-28",
   "encaminhado": false,
   "motivo_verificador": null,
@@ -76,7 +80,15 @@ Abstenção do próprio LLM nunca é bloqueada: citações que não casam ou nã
 }
 ```
 
-`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `motivo_verificador` só vem preenchido quando o verificador bloqueou. Erros: `422` com `{"detail": "<mensagem em português>"}` (pergunta vazia ou com mais de 500 caracteres, data inválida, corpo mal formado) e `503` com `{"detail": "Assistente indisponível no momento."}` (erro de configuração do provedor, sem detalhes). O aviso de mudança de versão (`mudanca`, antes/depois) entra na V1.
+`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `motivo_verificador` só vem preenchido quando o verificador bloqueou.
+
+**`mudanca` (aviso de regra alterada, V1)** é um campo de cada citação, com o objeto acima ou `null`. Vem preenchido só quando a ação final é `responder` ou `manter_fontes`, o item citado existe na versão imediatamente anterior do mesmo documento (`Corpus.versao_anterior`, nunca uma versão futura) e o texto mudou (comparado depois de normalizar espaços). `desde` é o início de vigência da versão citada; `vigencia_anterior` usa o fim efetivo da versão anterior (fim implícito do corpus). Abstenção não tem aviso, e item que não existia antes também não.
+
+Erros:
+- `422` com `{"detail": "<mensagem em português>"}`: pergunta vazia ou com mais de 500 caracteres, data inválida, corpo mal formado.
+- `429` com `{"detail": "Muitas perguntas em pouco tempo. ..."}` e `Retry-After`: rate limit por IP.
+- `503` com `{"detail": "Assistente indisponível no momento."}`: erro de configuração do provedor, sem detalhes.
+- `503` com `{"erro": "A Lina está indisponível no momento. Tente de novo em instantes."}`: qualquer exceção não tratada no endpoint. O traceback vai para o log (`logging.exception`) e nada dele chega à resposta. O frontend mostra a mensagem de `erro` (ou `detail`) em qualquer 5xx e, sem corpo, a frase padrão; "Sem conexão" fica só para falha de rede ou timeout.
 
 ## Defesa contra prompt injection (em camadas, sem prometer imunidade)
 

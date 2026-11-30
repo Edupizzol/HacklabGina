@@ -122,3 +122,20 @@ def test_rotulo_da_linha_de_fonte_na_abstencao():
     assert "Base consultada:" in js
     assert "dados.acao === 'abster_e_encaminhar'" in js
     assert "'Fontes:'" in js and "'Fonte:'" in js
+
+
+def test_js_mostra_o_aviso_de_regra_alterada_por_citacao():
+    js = (FRONTEND / "app.js").read_text(encoding="utf-8")
+    assert "Esta regra mudou" in js
+    assert "Antes (v${m.versao_anterior}, ${m.vigencia_anterior}): " in js
+    assert "Agora (desde ${m.desde}): " in js
+    assert "citacoes.filter((c) => c.mudanca)" in js
+    assert "dados.mudanca" not in js  # o placeholder da resposta inteira saiu
+
+
+def test_js_mostra_a_mensagem_do_servidor_nos_erros_5xx():
+    js = (FRONTEND / "app.js").read_text(encoding="utf-8")
+    assert "resposta.status >= 500" in js
+    assert "json.erro" in js and "json.detail" in js
+    assert "A Lina está indisponível no momento. Tente de novo em instantes." in js  # frase padrão sem corpo
+    assert "Sem conexão com o servidor" in js  # só para falha de rede ou timeout

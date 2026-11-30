@@ -20,6 +20,7 @@ Atualizado em: 30/11/2026
 - Prompt v2 (tom em primeira pessoa e citação do assunto): dev inalterado, ação 31/31 e citação 21/21 (`docs/avaliacao.md`) (PR #29).
 - M10 (#10): rate limit por IP em `/api/*`, `Dockerfile` (plano B), arquivos da Vercel (`index.py`, `requirements.txt`, `vercel.json`), `eval/smoke_deploy.py` e `docs/deploy.md` (PR #30). Deploy público na Vercel (Hobby) em https://lina-responde.vercel.app; smoke test em produção em 30/11/2026: 12/12 ações corretas nas perguntas Q01–Q12 do kit (11/12 citaram o item esperado; a Q12 é uma abstenção, informativa), latência de 1,2 a 3,5 s por pergunta, sem 429. O limite de requisições (429 na 11ª em 60 s, por IP) está coberto por testes e foi conferido no contêiner local; na Vercel o contador é por instância, não global. Link na seção Demo do `README.md` (PR #31).
 - **Gate MVP cumprido em 30/11/2026:** deploy público no ar respondendo as 12 perguntas do kit (`docs/roadmap.md`).
+- V1 (#11): aviso de regra alterada por citação (`mudanca` no contrato da API, `aviso_de_mudanca` em `backend/app/pipeline.py`, bloco "Esta regra mudou" no chat) e 503 com mensagem clara para erro inesperado em `/api/perguntar`. Dev inalterado (ação 31/31, citação 21/21, tudo do cache). Aguardando PR.
 
 ## Em andamento
 
@@ -27,7 +28,7 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- V1: aviso de regra alterada (#11), log de respostas e painel do humano (#12), base adversarial e testes de injection (#13).
+- V2: log de respostas e painel do humano (#12); V3: base adversarial e testes de injection (#13).
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 

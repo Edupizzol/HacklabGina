@@ -139,22 +139,22 @@
     return no;
   }
 
-  function descreverVersao(valor) {
-    if (valor === null || valor === undefined) return '';
-    if (typeof valor === 'object') {
-      return [valor.versao ? `v${valor.versao}` : '', valor.trecho || ''].filter(Boolean).join(' — ');
-    }
-    return String(valor);
-  }
-
-  function blocoMudanca(mudanca) {
-    const colunas = el('dl', { classe: 'mudanca-colunas' }, [
-      el('div', {}, [el('dt', { texto: 'Antes' }), el('dd', { texto: descreverVersao(mudanca.de) })]),
-      el('div', {}, [el('dt', { texto: 'Agora' }), el('dd', { texto: descreverVersao(mudanca.para) })]),
+  // Aviso de regra alterada: a citação traz `mudanca` quando o texto do item mudou em relação à versão anterior.
+  function blocoMudanca(c) {
+    const m = c.mudanca;
+    return el('div', { classe: 'mudanca', attrs: { role: 'group', 'aria-label': `Regra alterada, item ${c.item}` } }, [
+      el('p', { classe: 'mudanca-titulo' }, [
+        el('span', { texto: 'Esta regra mudou' }),
+        el('span', { classe: 'mudanca-item', texto: `item ${c.item}` }),
+      ]),
+      el('p', { classe: 'mudanca-linha' }, [
+        el('span', { classe: 'mudanca-rotulo', texto: `Antes (v${m.versao_anterior}, ${m.vigencia_anterior}): ` }),
+        el('span', { texto: m.trecho_anterior }),
+        el('span', { texto: ' · ' }),
+        el('span', { classe: 'mudanca-rotulo', texto: `Agora (desde ${m.desde}): ` }),
+        el('span', { texto: c.trecho || '' }),
+      ]),
     ]);
-    const filhos = [colunas];
-    if (mudanca.desde) filhos.push(el('p', { classe: 'mudanca-desde', texto: `desde ${formatarData(mudanca.desde)}` }));
-    return el('div', { classe: 'mudanca', attrs: { role: 'group', 'aria-label': 'Regra alterada' } }, filhos);
   }
 
   function linhaDeFonte(citacoes, dataReferencia, encaminhado) {
@@ -189,12 +189,14 @@
       : el('span', { classe: 'fonte-nenhuma', texto: encaminhado ? 'nenhum item encontrado' : 'nenhum item da base' });
     // Na abstenção o rótulo diz o que a Lina fez (consultou a base); nos demais estados, de onde veio a resposta.
     const rotulo = encaminhado ? 'Base consultada:' : (citacoes.length > 1 ? 'Fontes:' : 'Fonte:');
+    const avisos = citacoes.filter((c) => c.mudanca).map(blocoMudanca);
     return el('div', { classe: 'fonte' }, [
       el('div', { classe: 'fonte-linha' }, [
         el('p', { classe: 'fonte-rotulo', texto: rotulo }),
         conteudoFonte,
         el('p', { classe: 'fonte-referencia', texto: `Referência: ${formatarData(dataReferencia)}` }),
       ]),
+      ...avisos,
       painelDestino,
     ]);
   }
@@ -217,7 +219,6 @@
         el('span', { texto: 'O verificador barrou uma resposta sem fonte confirmada.' }),
       ]));
     }
-    if (dados.mudanca) conteudo.push(blocoMudanca(dados.mudanca));
     // Toda resposta fecha com a linha de fonte e a data de referência, mesmo sem citações.
     conteudo.push(linhaDeFonte(Array.isArray(dados.citacoes) ? dados.citacoes : [], dados.data_referencia, dados.acao === 'abster_e_encaminhar'));
     return mensagemLina(conteudo, `Resposta da Lina: ${visual.rotulo}`);
@@ -225,9 +226,10 @@
 
   function mensagemErro(tipo, textoServidor) {
     const visual = ERROS[tipo] || ERROS.rede;
+    const texto = (tipo === 'indisponivel' && textoServidor) || visual.texto || textoServidor;
     return mensagemLina([
       el('div', { classe: 'cabecalho-resposta' }, [selo(visual)]),
-      el('p', { classe: 'texto', texto: visual.texto || textoServidor }),
+      el('p', { classe: 'texto', texto }),
     ], `Aviso da Lina: ${visual.rotulo}`);
   }
 
@@ -264,7 +266,15 @@
         throw { tipo: 'validacao', texto: detalhe || 'Não consegui entender a pergunta. Confira o texto e a data.' };
       }
       if (resposta.status === 429) throw { tipo: 'limite' };
-      if (resposta.status === 503) throw { tipo: 'indisponivel' };
+      if (resposta.status >= 500) {
+        // Erro do servidor: mostra a mensagem dele ({"erro": ...} ou {"detail": ...}) ou a frase padrão.
+        let mensagem = '';
+        try {
+          const json = await resposta.json();
+          mensagem = (typeof json.erro === 'string' && json.erro) || (typeof json.detail === 'string' && json.detail) || '';
+        } catch (e) { /* sem corpo JSON: usa a frase padrão */ }
+        throw { tipo: 'indisponivel', texto: mensagem };
+      }
       throw { tipo: 'rede' };
     } finally {
       clearTimeout(relogio);
