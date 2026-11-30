@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Geração: prompt versionado, escape e erro sem exceção (M6)
+
+Prompt de sistema em arquivo (`backend/prompts/sistema.md`) para ser revisado e versionado como texto, não como string em código. Dados do usuário e dos documentos entram escapados (`html.escape`) dentro de tags, reduzindo o risco de um dado fechar uma tag; isso não elimina injection e não substitui o verificador. `interpretar` e `gerar` nunca levantam exceção, para o pipeline poder transformar qualquer falha em abstenção (M7). Novo `LLM_THINKING` (padrão `low`) no Gemini: respostas curtas em JSON não precisam de raciocínio longo e isso reduz a latência.
+
 ## 2026-11-30 — Busca BM25 com prefixo de 5 letras (M5)
 
 `backend/app/busca.py` usa `rank_bm25.BM25Okapi` (já era dependência) sobre os itens vigentes na data, com índice refeito a cada chamada. A normalização tira acentos e stopwords e corta tokens de mais de 5 letras para os 5 primeiros, no lugar da regra de plural: usuários escrevem verbos ("posso resgatar?") e o documento usa o substantivo ("resgate"). Antes do corte, tokens com mais de 3 letras perdem o "s" final (taxas → taxa), para "taxas" e "taxa" casarem. Custo: colisões raras de prefixo ("compra" × "comprovante" → "compr"). Validado com frases novas fora do gabarito, não pelo gabarito. A métrica de recuperação passou a ser por ação (ver `avaliacao.md`).

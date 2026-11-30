@@ -20,19 +20,27 @@ class Settings:
     llm_provider: str = "gemini"
     llm_model: str | None = None
     llm_temperature: float = 0.0
+    llm_thinking: str = "low"
     gemini_api_key: str | None = field(default=None, repr=False)
     groq_api_key: str | None = field(default=None, repr=False)
     rate_limit_per_minute: int = 10
     data_referencia_padrao: str | None = None
 
 
+NIVEIS_THINKING = ("low", "medium", "high")
+
+
 def load_settings() -> Settings:
     """Lê o ambiente (e o `.env`, se existir) e monta as configurações."""
     load_dotenv()
+    thinking = (_texto("LLM_THINKING") or "low").lower()
+    if thinking not in NIVEIS_THINKING:
+        raise ValueError(f"LLM_THINKING inválido: '{thinking}'. Use um destes: {', '.join(NIVEIS_THINKING)}.")
     return Settings(
         llm_provider=(_texto("LLM_PROVIDER") or "gemini").lower(),
         llm_model=_texto("LLM_MODEL"),
         llm_temperature=float(_texto("LLM_TEMPERATURE") or 0),
+        llm_thinking=thinking,
         gemini_api_key=_texto("GEMINI_API_KEY"),
         groq_api_key=_texto("GROQ_API_KEY"),
         rate_limit_per_minute=int(_texto("RATE_LIMIT_PER_MINUTE") or 10),

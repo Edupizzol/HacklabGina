@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-11-30 | Claude Code | M6: geração com LLM, interpretação do JSON e testes; prompt de sistema fornecido pelo time | Pendente: revisão no PR; só Q10 rodou com o Gemini real (Q01 e Q08 deram erro 5xx do provedor) |
 | 2026-11-30 | Claude Code | M5: busca BM25, normalização por prefixo, script de recuperação e testes | Pendente: revisão no PR (métrica por ação, limite léxico do teste xfail) |
 | 2026-11-30 | Claude Code | M4: registro de vigência, ingestão por item e testes | Pendente: revisão no PR (regra de fim implícito, tratamento de bases e erros) |
 | 2026-11-30 | Claude Code | M3: esqueleto do backend, provedores de LLM e testes | Pendente: revisão no PR (stack, tratamento de chaves e mensagens de erro) |

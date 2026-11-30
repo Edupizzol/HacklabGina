@@ -22,6 +22,22 @@ A garantia de "nunca inventar regra" fica no código: o LLM só propõe a respos
 }
 ```
 
+## Mensagem enviada ao LLM (M6)
+
+O prompt de sistema fica em `backend/prompts/sistema.md` (versionado; não é montado em código). A mensagem do usuário, gerada por `montar_mensagem` em `backend/app/geracao.py`, separa instrução de dado com tags; pergunta, texto e atributos passam por `html.escape(quote=True)`, então nenhum dado consegue fechar uma tag:
+
+```
+<data_referencia>2026-10-28</data_referencia>
+<trechos>
+<trecho doc="regulamento-v2.md" versao="2.0" item="7.2" titulo="Resgate" vigencia="01/10/2026 a 31/12/2026">texto</trecho>
+</trechos>
+<pergunta>texto</pergunta>
+```
+
+Vigência sem fim vira `a partir de DD/MM/AAAA`. Sem resultados: `<trechos></trechos>`. `interpretar` converte a saída em `RespostaLLM(acao, resposta, citacoes, bruto, erro)` sem levantar exceção (JSON inválido, campo faltando, ação inválida ou citação malformada preenchem `erro`); exceção do provedor vira `erro = "falha no provedor: <tipo>"`, sem detalhes. Validar as citações é papel do verificador (M7).
+
+`LLM_THINKING` (`low` padrão, `medium`, `high`) controla o nível de raciocínio do Gemini (`ThinkingConfig(thinking_level=...)`); o Groq ignora.
+
 ## Resposta da API para o frontend (proposta)
 
 ```json

@@ -27,7 +27,7 @@ def create_provider(settings: Settings) -> LLMProvider:
     if nome == "gemini":
         from app.llm.gemini import GeminiProvider
 
-        return GeminiProvider(chave, settings.llm_model, settings.llm_temperature)
+        return GeminiProvider(chave, settings.llm_model, settings.llm_temperature, settings.llm_thinking)
     from app.llm.groq import GroqProvider
 
     return GroqProvider(chave, settings.llm_model, settings.llm_temperature)

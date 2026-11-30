@@ -49,3 +49,17 @@ def test_mensagem_de_erro_nao_contem_a_chave(settings):
     with pytest.raises(ValueError) as erro:
         create_provider(settings)
     assert CHAVE not in str(erro.value)
+
+
+def test_gemini_recebe_o_nivel_de_raciocinio():
+    provedor = create_provider(Settings(llm_provider="gemini", llm_model="m", gemini_api_key=CHAVE, llm_thinking="medium"))
+    assert provedor._thinking == "medium"
+    assert Settings().llm_thinking == "low"
+
+
+def test_llm_thinking_invalido_na_configuracao(monkeypatch):
+    from app.config import load_settings
+
+    monkeypatch.setenv("LLM_THINKING", "altissimo")
+    with pytest.raises(ValueError, match="LLM_THINKING"):
+        load_settings()
