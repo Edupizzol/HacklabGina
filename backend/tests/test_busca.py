@@ -1,0 +1,101 @@
+from datetime import date
+
+import pytest
+
+from app.busca import buscar, normalizar
+from app.corpus import carregar_corpus
+
+PERGUNTA_RESGATE = "Posso pedir resgate antes de 30 dias?"
+
+
+@pytest.fixture(scope="module")
+def oficial():
+    return carregar_corpus("oficial")
+
+
+def _ids(resultados):
+    return [(r.item.arquivo, r.item.item_id) for r in resultados]
+
+
+def test_normalizar_acentos_e_minusculas():
+    assert normalizar("Declaração de Imposto") == ["decla", "impos"]
+
+
+def test_normalizar_remove_stopwords():
+    assert normalizar("Posso pedir o resgate de um fundo?") == ["posso", "pedir", "resga", "fundo"]
+    assert normalizar("é à meu minha para por com que se") == []
+
+
+def test_normalizar_prefixo_de_5_letras():
+    assert normalizar("resgate resgatar resgato resgatei") == ["resga"] * 4
+    assert normalizar("documento documentos") == ["docum", "docum"]
+    assert normalizar("declaração declarar") == ["decla", "decla"]
+    assert normalizar("30 dias taxa") == ["30", "dias", "taxa"]  # até 5 letras: sem corte
+
+
+def test_normalizar_mesma_regra_pergunta_e_item():
+    assert normalizar("Documentos RESGATADOS") == normalizar("documento resgatado")
+
+
+def test_q01_resgate_traz_7_2_da_v2_em_primeiro(oficial):
+    r = buscar(oficial, PERGUNTA_RESGATE, date(2026, 10, 28))
+    assert _ids(r)[0] == ("regulamento-v2.md", "7.2")
+    assert len(r) <= 3 and all(x.score > 0 for x in r)
+    assert [x.score for x in r] == sorted((x.score for x in r), reverse=True)
+
+
+def test_q04_taxa_fixa_traz_taxas_2_1_em_primeiro(oficial):
+    r = buscar(oficial, "Qual a taxa fixa de uma aquisição?", date(2026, 10, 28))
+    assert _ids(r)[0] == ("taxas-v1.md", "2.1")
+
+
+def test_q06_documentos_traz_kyc_3_1_no_top3(oficial):
+    r = buscar(oficial, "Quais documentos entram nos testes?", date(2026, 10, 28))
+    assert ("kyc-v1.md", "3.1") in _ids(r)
+
+
+def test_mesma_pergunta_em_setembro_traz_v1_e_nunca_v2(oficial):
+    r = buscar(oficial, PERGUNTA_RESGATE, date(2026, 9, 15))
+    assert ("regulamento-v1.md", "7.2") in _ids(r)
+    assert all(x.item.arquivo != "regulamento-v2.md" for x in r)
+
+
+def test_busca_respeita_o_k(oficial):
+    assert len(buscar(oficial, PERGUNTA_RESGATE, date(2026, 10, 28), k=1)) == 1
+    assert buscar(oficial, PERGUNTA_RESGATE, date(2026, 10, 28), k=0) == []
+
+
+def test_fonte_removida_nao_devolve_taxas():
+    corpus = carregar_corpus("fonte-removida")
+    r = buscar(corpus, "Qual a taxa fixa de uma aquisição?", date(2026, 10, 28), k=10)
+    assert all(x.item.familia != "taxas" for x in r)
+
+
+def test_pergunta_so_com_stopwords_devolve_vazio(oficial):
+    assert buscar(oficial, "de a o e para que?", date(2026, 10, 28)) == []
+    assert buscar(oficial, "", date(2026, 10, 28)) == []
+
+
+def test_data_sem_itens_vigentes_devolve_vazio(oficial):
+    assert buscar(oficial, PERGUNTA_RESGATE, date(2025, 1, 1)) == []
+
+
+@pytest.mark.parametrize(
+    "pergunta,esperado",
+    [
+        ("Posso resgatar com 20 dias?", ("regulamento-v2.md", "7.2")),
+        ("Já dá pra resgatar meu dinheiro?", ("regulamento-v2.md", "7.2")),
+        pytest.param(
+            "Quanto custa cada compra de cotas?",
+            ("taxas-v1.md", "2.1"),
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason="Limite léxico conhecido: a pergunta diz 'custa/compra' e o item 2.1 diz 'taxa/aquisição' "
+                "(sem termo em comum); 'compra' e 'comprovante' ainda colidem no prefixo 'compr'.",
+            ),
+        ),
+        ("Quais papéis preciso mandar no cadastro?", ("kyc-v1.md", "3.1")),
+    ],
+)
+def test_frases_novas_fora_do_gabarito_no_top3(oficial, pergunta, esperado):
+    assert esperado in _ids(buscar(oficial, pergunta, date(2026, 10, 28), k=3))

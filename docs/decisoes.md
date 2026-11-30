@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Busca BM25 com prefixo de 5 letras (M5)
+
+`backend/app/busca.py` usa `rank_bm25.BM25Okapi` (já era dependência) sobre os itens vigentes na data, com índice refeito a cada chamada. A normalização tira acentos e stopwords e corta tokens de mais de 5 letras para os 5 primeiros, no lugar da regra de plural: usuários escrevem verbos ("posso resgatar?") e o documento usa o substantivo ("resgate"). Custos: colisões raras de prefixo e perda do casamento "taxas"/"taxa" (4–5 letras não são cortadas). Validado com frases novas fora do gabarito, não pelo gabarito; uma delas ("Quanto custa cada compra de cotas?") é `xfail` estrito por falta de termo em comum com o 2.1. A métrica de recuperação passou a ser por ação (ver `avaliacao.md`).
+
 ## 2026-11-30 — Vigência e ingestão em `corpus.py` (M4)
 
 Só biblioteca padrão. A ordem das versões de uma família vem do número da linha `Versão:` (não da data de início), e o fim implícito é o dia anterior ao início da próxima versão. `carregar_corpus` levanta `FileNotFoundError` se a base não existir ou não tiver nenhum documento (hoje é o caso de `adversarial`, que só tem README até a V3). Nomes de base só aceitam `oficial`, `adversarial` ou `[a-z0-9-]+` (cenário), o que impede chegar a `data/gabarito/`. `carregar_pasta(pasta)` existe para testes com pastas temporárias.
