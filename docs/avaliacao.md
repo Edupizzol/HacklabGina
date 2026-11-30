@@ -84,7 +84,7 @@ O que a rodada mostrou (nada foi ajustado ainda; fica para a V4):
 - **Prioridade não recuperada (Q32):** na base `conflito-com-prioridade` a busca trouxe FAQ 4.4, regulamento 7.2 e taxas 2.1, mas não o 9.1; sem ele o LLM concluiu "conflito sem prioridade" e absteve-se.
 - **Citação incompleta (Q45):** respondeu certo mas não citou o 3.2 de `fontes_adicionais`. **Citação diferente (Q37):** `manter_fontes` correto, citando taxas 2.1 em vez de faq 4.1.
 - **Recuperação:** 18/18 nas perguntas `responder`; as duas falhas são `manter_fontes` (Q37) e uma abstenção.
-- **Limites da rodada:** 3 perguntas deste dev vêm do kit oficial de 12 (as outras 2 estão no holdout); `injection_indireta` (Q39–Q41) só roda depois da V3; a rodada v0 não tem juiz de fidelidade (V4).
+- **Limites da rodada:** 10 das 31 perguntas deste dev vêm do kit oficial (Q03 e Q06 estão no holdout); `injection_indireta` (Q39–Q41) só roda depois da V3; a rodada v0 não tem juiz de fidelidade (V4).
 
 ## Base de partida
 
