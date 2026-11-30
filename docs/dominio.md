@@ -39,7 +39,7 @@ Bases alternativas só para testes, nunca indexadas na base oficial. Cada cenár
 1. **Data de referência:** toda pergunta tem uma. Padrão: data de hoje (ou `DATA_REFERENCIA_PADRAO`).
 2. **Vigência:** uma versão vale na data D se início ≤ D ≤ fim. Versão sem data de fim vale até o dia anterior ao início da próxima versão do mesmo documento (ex.: regulamento v2 vale até 31/12/2026 porque a v3 começa em 01/01/2027). Sem versão seguinte, vale sem limite. Um documento só substitui outro da mesma família (regulamento, faq, taxas, kyc).
 3. **Versão futura** nunca responde antes da sua data de início.
-4. **Prioridade** (item 9.1 da v2): regulamento vigente > FAQ. Taxas definem custos; KYC define documentos. Conflito sem prioridade definida: explicar e encaminhar.
+4. **Prioridade** (item 9.1 da v2): regulamento vigente > FAQ. A regra de prioridade documental é sempre enviada ao LLM, por ser regra de interpretação (o item é acrescentado aos trechos mesmo que a busca não o traga). Taxas definem custos; KYC define documentos. Conflito sem prioridade definida: explicar e encaminhar.
 5. **Ações possíveis:**
    - `responder`: há evidência vigente; cita ao menos um item.
    - `abster_e_encaminhar`: não há regra na base. Responde "não sei, vou chamar alguém" e abre item na fila humana.

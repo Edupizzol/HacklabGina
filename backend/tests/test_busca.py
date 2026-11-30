@@ -106,3 +106,10 @@ def test_sinonimos_so_na_pergunta_e_mantem_o_original():
     assert expandir(normalizar("quanto custa")) == ["quant", "custa", "taxa"]
     assert expandir(normalizar("papéis do cadastro")) == ["papei", "cadas", "docum", "ficha"]
     assert expandir(normalizar("resgate")) == ["resga"]  # sem sinônimo, nada muda
+
+
+def test_glossario_rendimento_traz_a_faq_do_saldo(oficial):
+    r = buscar(oficial, "Qual cota rende mais?", date(2026, 10, 28), k=3)
+    assert ("faq-v1.md", "4.1") in _ids(r)
+    for verbo in ("render", "rendimento", "lucro", "retorno", "ganho"):
+        assert ("faq-v1.md", "4.1") in _ids(buscar(oficial, f"Qual o {verbo} da cota?", date(2026, 10, 28), k=3)), verbo

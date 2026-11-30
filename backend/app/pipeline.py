@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from app.busca import buscar
+from app.busca import Resultado, buscar
 from app.config import get_settings
 from app.corpus import Corpus, carregar_corpus
 from app.geracao import gerar
@@ -11,11 +11,27 @@ from app.llm.base import LLMProvider
 from app.verificador import verificar
 
 K = 3
+# Regras de interpretação que vão sempre no contexto do LLM, se vigentes na data: (família, item).
+# A prioridade documental (regulamento 9.1) decide conflitos, então não pode depender da busca.
+GOVERNANCA = (("regulamento", "9.1"),)
 
 
 @lru_cache
 def corpus_da_base(base: str) -> Corpus:
     return carregar_corpus(base)
+
+
+def recuperar(corpus: Corpus, pergunta: str, data: date, k: int = K) -> list[Resultado]:
+    """Busca BM25 (top-k) mais os itens de GOVERNANCA vigentes na data, no fim, com score 0.0."""
+    resultados = buscar(corpus, pergunta, data, k=k)
+    presentes = {(r.item.familia, r.item.item_id) for r in resultados}
+    for familia, item_id in GOVERNANCA:
+        if (familia, item_id) in presentes:
+            continue
+        item = next((i for i in corpus.vigentes(data) if i.familia == familia and i.item_id == item_id), None)
+        if item is not None:
+            resultados.append(Resultado(item, 0.0))
+    return resultados
 
 
 def hoje_em_sao_paulo() -> date:
@@ -33,7 +49,7 @@ def data_padrao() -> date:
 
 def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base: str = "oficial") -> dict:
     data = data_ref or data_padrao()
-    resultados = buscar(corpus_da_base(base), pergunta, data, k=K)
+    resultados = recuperar(corpus_da_base(base), pergunta, data, k=K)
     resposta_llm = gerar(provider, pergunta, data, resultados)
     v = verificar(resposta_llm, resultados, pergunta, data)
     return {

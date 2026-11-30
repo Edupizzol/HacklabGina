@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Ajustes pós-avaliação v0 (M8)
+
+Cinco correções a partir dos erros do dev (detalhes e resultado v0 → v1 em `avaliacao.md`): regra 7 do prompt pede a conta completa; o verificador aceita números derivados de até duas operações inteiras sobre pergunta e texto dos itens citados (conjunto restrito para limitar falsos aceites; "45 dias" para "20 dias?" continua bloqueado; ainda é uma folga, pois coincidências aritméticas podem passar); `recuperar()` envia sempre o regulamento 9.1 vigente (`GOVERNANCA`); glossário de rentabilidade; Q45/Q46 sem `fontes_adicionais`. Resultado: dev 31/31 em ação e 21/21 em citação. **Risco de sobreajuste ao dev:** os ajustes foram escolhidos olhando esses erros, então o dev deixou de ser medida imparcial; o holdout roda uma vez no fim e sem reserva, sem novos ajustes depois dele.
+
 ## 2026-11-30 — Avaliação v0: cache, métricas e Groq gratuito (M8)
 
 `eval/avaliar.py` chama as funções do pipeline direto (sem HTTP) e usa um cache em arquivo (`eval/cache/`, fora do git). A chave do cache inclui, além do pedido na especificação, o hash da mensagem enviada ao LLM (cobre os trechos) e se há reserva: sem isso, mudar a busca ou ligar o reserva serviria resposta antiga. A lógica fica em `eval/avaliacao_lib.py` para ser testada sem rede. O Groq gratuito (limite por minuto de tokens) devolveu 429 com a pausa padrão de 2,5 s; a retentativa cobriu quase tudo, e uma pergunta exigiu uma segunda rodada com `--pausa 8` (o cache aproveita o resto). As rodadas parciais não são versionadas; só a rodada completa. O campo `commit` do resultado leva `+alteracoes-locais` quando a rodada acontece antes do commit.

@@ -95,9 +95,9 @@ def test_e_conta_com_resultado_novo_passa(oficial):
 
 def test_e_numero_novo_sem_operador_bloqueia_mesmo_com_numero_permitido(oficial):
     res = _res(oficial, ("taxas-v1.md", "2.1"))
-    r = _resp("responder", "A taxa de US$ 10 vira 990 no seu caso.", ("taxas-v1.md", "1.0", "2.1"))
+    r = _resp("responder", "A taxa de US$ 10 vira 995 no seu caso.", ("taxas-v1.md", "1.0", "2.1"))
     v = verificar(r, res, "Converto US$ 1.000. Quanto sobra?", DIA)
-    assert not v.aprovado and v.motivo == "número sem fonte: 990"
+    assert not v.aprovado and v.motivo == "número sem fonte: 995"
 
 
 def test_e_data_na_frase_nao_vale_como_operador(oficial):
@@ -190,3 +190,59 @@ def test_abstencao_descarta_citacao_so_com_forma_errada_mas_mantem_a_que_casa(of
     r = _resp("abster_e_encaminhar", "Não sei.", ("regulamento-v2", "2", "7.2"), ("regulamento-v2", "1", "7.2"))
     v = verificar(r, res, "pergunta", DIA)
     assert v.aprovado and [(i.arquivo, i.versao) for i in v.citacoes] == [("regulamento-v2.md", "2.0")]
+
+
+# --- regra e): números derivados de até duas operações sobre pergunta + texto dos itens citados ---
+P_2500 = "Converto US$ 2.500 e a cota vale US$ 10. Quantas cotas compro depois da taxa fixa?"
+TAXA = ("taxas-v1.md", "1.0", "2.1")
+
+
+def test_e_resultado_intermediario_sem_conta_passa(oficial):
+    res = _res(oficial, ("taxas-v1.md", "2.1"))
+    v = verificar(_resp("responder", "Depois da taxa fixa de US$ 10, sobram US$ 2.490.", TAXA), res, P_2500, DIA)
+    assert v.aprovado, v.motivo  # 2500 - 10
+
+
+def test_e_resultado_final_de_duas_operacoes_passa(oficial):
+    res = _res(oficial, ("taxas-v1.md", "2.1"))
+    v = verificar(_resp("responder", "Você compra 249 cotas.", TAXA), res, P_2500, DIA)
+    assert v.aprovado, v.motivo  # (2500 - 10) / 10
+
+
+def test_e_numero_por_extenso_na_pergunta_conta(oficial):
+    res = _res(oficial, ("taxas-v1.md", "2.1"))
+    pergunta = "Faço duas aquisições, cada uma com US$ 500 convertidos. Quanto pago de taxa fixa no total?"
+    v = verificar(_resp("responder", "Você paga US$ 20 de taxa fixa no total.", TAXA), res, pergunta, DIA)
+    assert v.aprovado, v.motivo  # 2 x 10
+
+
+def test_e_numero_nao_derivavel_continua_bloqueando(oficial):
+    res = _res(oficial, ("regulamento-v2.md", "7.2"))
+    v = verificar(_resp("responder", "Só a partir de 45 dias corridos.", R72), res, "Posso pedir resgate com 20 dias?", DIA)
+    assert not v.aprovado and v.motivo == "número sem fonte: 45"
+
+
+def test_e_derivacao_exige_resultado_inteiro(oficial):
+    res = _res(oficial, ("taxas-v1.md", "2.1"))
+    # 2500 / 10 = 250 é inteiro (passa), mas 2500 / 7 não é derivável nem inteiro
+    assert verificar(_resp("responder", "Dá 250 cotas sem a taxa.", TAXA), res, P_2500, DIA).aprovado
+    v = verificar(_resp("responder", "Dá 357,14 cotas.", TAXA), res, P_2500 + " ou 7?", DIA)
+    assert not v.aprovado and v.motivo.startswith("número sem fonte: 357")
+
+
+def test_e_derivacao_so_com_numeros_da_pergunta_e_do_texto_citado(oficial):
+    # o 7.2 não foi citado: os 30 dias dele não entram no conjunto de derivação
+    res = _res(oficial, ("taxas-v1.md", "2.1"), ("regulamento-v2.md", "7.2"))
+    pergunta = "Faço sete aquisições. Quanto pago de taxa fixa?"
+    v = verificar(_resp("responder", "Você paga US$ 70.", TAXA), res, pergunta, DIA)
+    assert v.aprovado  # 7 x 10: o 10 está no texto do 2.1 citado
+    sem_7_2 = verificar(_resp("responder", "Você paga US$ 210.", TAXA), res, pergunta, DIA)
+    assert not sem_7_2.aprovado  # 7 x 30 usaria o 30 do 7.2, que não foi citado
+    com_7_2 = verificar(_resp("responder", "Você paga US$ 210.", TAXA, R72), res, pergunta, DIA)
+    assert com_7_2.aprovado  # citando o 7.2, o 30 entra no conjunto
+
+
+def test_e_numeros_por_extenso_com_acento_e_sem_acento():
+    from app.verificador import _numeros_por_extenso
+
+    assert [int(x) for x in _numeros_por_extenso("Tenho três cotas, dez dias e duas contas. Um dia.")] == [3, 10, 2, 1]

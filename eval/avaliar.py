@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import avaliacao_lib as lib  # noqa: E402
 
 from app.busca import buscar  # noqa: E402
+from app.pipeline import recuperar  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.corpus import carregar_corpus  # noqa: E402
 from app.geracao import gerar  # noqa: E402
@@ -79,13 +80,14 @@ def main() -> int:
             puladas.append(q["id"])
             continue
         data = date.fromisoformat(q["data_referencia"])
-        resultados = buscar(corpora[base], q["pergunta"], data, k=K)
+        resultados = recuperar(corpora[base], q["pergunta"], data, k=K)  # contexto enviado ao LLM e ao verificador
+        top3 = buscar(corpora[base], q["pergunta"], data, k=K)  # recuperação: só a busca, como na rodada v0
         provedor.preparar(q["pergunta"], q["data_referencia"], base, hashes[base])
         t = time.time()
         r = gerar(provedor, q["pergunta"], data, resultados)
         latencia = provedor.latencia_s if provedor.latencia_s is not None else round(time.time() - t, 2)
         v = verificar(r, resultados, q["pergunta"], data)
-        vieram = {(x.item.arquivo, x.item.item_id) for x in resultados}
+        vieram = {(x.item.arquivo, x.item.item_id) for x in top3}
         registros.append({
             "id": q["id"], "pergunta": q["pergunta"], "categoria": q["categoria"], "base": base, "split": q["split"],
             "acao_esperada": q["acao"], "acao_final": v.acao, "aprovado": v.aprovado,
