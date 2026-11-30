@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-11-30 — Retentativa para erros transitórios do provedor (M6)
+
+`ProvedorComRetentativa` (`backend/app/llm/retentativa.py`) embrulha Gemini e Groq: até 3 chamadas, com pausas de 2 s e 4 s. É transitório o erro com `code`/`status_code` em 429, 500, 502, 503 ou 504, ou de classe `ServerError`, `InternalServerError`, `RateLimitError`, `APIConnectionError` ou `APITimeoutError`; qualquer outro erro é relançado na hora, e esgotadas as tentativas relança-se a última (o `gerar` vira "falha no provedor"). O log registra só o tipo do erro, nunca a mensagem. O fake não é embrulhado. Motivo: no teste real o `gemini-4-hydrogen` devolveu `503 UNAVAILABLE` ("high demand") em picos; uma retentativa curta evita abster por falha passageira. Limite: se a demanda persistir, as 3 tentativas também falham (aconteceu com a Q01 uma vez) e a latência chega a ~20 s; observada também resposta lenta (25–28 s) mesmo com sucesso.
+
 ## 2026-11-30 — Geração: prompt versionado, escape e erro sem exceção (M6)
 
 Prompt de sistema em arquivo (`backend/prompts/sistema.md`) para ser revisado e versionado como texto, não como string em código. Dados do usuário e dos documentos entram escapados (`html.escape`) dentro de tags, reduzindo o risco de um dado fechar uma tag; isso não elimina injection e não substitui o verificador. `interpretar` e `gerar` nunca levantam exceção, para o pipeline poder transformar qualquer falha em abstenção (M7). Novo `LLM_THINKING` (padrão `low`) no Gemini: respostas curtas em JSON não precisam de raciocínio longo e isso reduz a latência.

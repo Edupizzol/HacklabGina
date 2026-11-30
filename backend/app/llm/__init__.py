@@ -1,6 +1,7 @@
 from app.config import Settings
 from app.llm.base import LLMProvider
 from app.llm.fake import FakeProvider
+from app.llm.retentativa import ProvedorComRetentativa
 
 PROVEDORES = ("gemini", "groq", "fake")
 
@@ -27,10 +28,12 @@ def create_provider(settings: Settings) -> LLMProvider:
     if nome == "gemini":
         from app.llm.gemini import GeminiProvider
 
-        return GeminiProvider(chave, settings.llm_model, settings.llm_temperature, settings.llm_thinking)
+        return ProvedorComRetentativa(
+            GeminiProvider(chave, settings.llm_model, settings.llm_temperature, settings.llm_thinking)
+        )
     from app.llm.groq import GroqProvider
 
-    return GroqProvider(chave, settings.llm_model, settings.llm_temperature)
+    return ProvedorComRetentativa(GroqProvider(chave, settings.llm_model, settings.llm_temperature))
 
 
-__all__ = ["LLMProvider", "FakeProvider", "create_provider", "PROVEDORES"]
+__all__ = ["LLMProvider", "FakeProvider", "ProvedorComRetentativa", "create_provider", "PROVEDORES"]

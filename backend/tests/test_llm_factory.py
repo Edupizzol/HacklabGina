@@ -1,7 +1,7 @@
 import pytest
 
 from app.config import Settings
-from app.llm import FakeProvider, create_provider
+from app.llm import FakeProvider, ProvedorComRetentativa, create_provider
 
 CHAVE = "chave-secreta-de-teste-123"
 
@@ -53,7 +53,8 @@ def test_mensagem_de_erro_nao_contem_a_chave(settings):
 
 def test_gemini_recebe_o_nivel_de_raciocinio():
     provedor = create_provider(Settings(llm_provider="gemini", llm_model="m", gemini_api_key=CHAVE, llm_thinking="medium"))
-    assert provedor._thinking == "medium"
+    assert isinstance(provedor, ProvedorComRetentativa)
+    assert provedor.provider._thinking == "medium"
     assert Settings().llm_thinking == "low"
 
 
@@ -63,3 +64,9 @@ def test_llm_thinking_invalido_na_configuracao(monkeypatch):
     monkeypatch.setenv("LLM_THINKING", "altissimo")
     with pytest.raises(ValueError, match="LLM_THINKING"):
         load_settings()
+
+
+def test_gemini_e_groq_vem_embrulhados_e_o_fake_nao():
+    assert isinstance(create_provider(Settings(llm_provider="gemini", llm_model="m", gemini_api_key=CHAVE)), ProvedorComRetentativa)
+    assert isinstance(create_provider(Settings(llm_provider="groq", llm_model="m", groq_api_key=CHAVE)), ProvedorComRetentativa)
+    assert type(create_provider(Settings(llm_provider="fake"))) is FakeProvider
