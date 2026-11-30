@@ -45,9 +45,11 @@ Decidido:
 - RAG sem treino; LLM via API. Gemini como principal, Groq como reserva, provedor configurável (`LLM_PROVIDER`).
 - Rate limit nos endpoints públicos é obrigatório (a chave da API é paga).
 
-Proposta, a confirmar na issue de setup do backend (registrar a decisão em `decisoes.md`):
-- Backend: Python 3.12 + FastAPI.
-- Busca: `rank-bm25`.
-- LLM: SDK oficial do Gemini; Groq pela API compatível com OpenAI.
+Confirmado em 30/11 (M3), detalhes em `decisoes.md`:
+- Backend: Python 3.12 + FastAPI + uvicorn, em `backend/app/` (testes em `backend/tests/`).
+- Busca: `rank-bm25` (entra na M5).
+- LLM: interface `LLMProvider.generate_json(system, user) -> str` em `backend/app/llm/`, com `gemini` (SDK oficial `google-genai`, JSON por `response_mime_type`), `groq` (cliente `openai` com `base_url` do Groq e `response_format` JSON) e `fake` (testes, sem rede), escolhidos por `LLM_PROVIDER`.
+
+Proposta, ainda a confirmar:
 - Frontend: página estática (HTML/JS ou Vite) servida pelo próprio backend, para ter um único deploy.
 - Deploy: a definir (ex.: Cloud Run com os créditos do Google Cloud, ou Render/Railway).
