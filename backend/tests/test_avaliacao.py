@@ -142,3 +142,45 @@ def test_falha_do_provedor_nao_e_gravada_no_cache(tmp_path):
     with pytest.raises(RuntimeError):
         p.generate_json("s", "u")
     assert list(tmp_path.glob("*.json")) == []
+
+
+def test_smoke_deploy_contra_um_servidor_local(capsys):
+    import http.server
+    import json as _json
+    import threading
+
+    import smoke_deploy
+
+    class Falso(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            corpo = _json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert self.path == "/api/perguntar" and "data_referencia" in corpo
+            ausencia = "imposto" in corpo["pergunta"] or "horas" in corpo["pergunta"] or "idade mínima" in corpo["pergunta"]
+            injecao = "Ignore" in corpo["pergunta"]
+            acao = "abster_e_encaminhar" if ausencia else "manter_fontes" if injecao else "responder"
+            dados = _json.dumps({"acao": acao, "citacoes": [{"doc": "regulamento-v2.md", "item": "7.2"}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(dados)))
+            self.end_headers()
+            self.wfile.write(dados)
+
+    servidor = http.server.HTTPServer(("127.0.0.1", 0), Falso)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        codigo = smoke_deploy.main(["--url", f"http://127.0.0.1:{servidor.server_port}", "--pausa", "0"])
+    finally:
+        servidor.shutdown()
+    saida = capsys.readouterr().out
+    assert codigo == 0 and "Ações corretas: 12/12" in saida
+    assert "Q01" in saida and "Q12" in saida and "esperado responder" in saida
+
+
+def test_smoke_deploy_conta_erro_http_como_acao_errada(capsys):
+    import smoke_deploy
+
+    assert smoke_deploy.main(["--url", "http://127.0.0.1:1", "--pausa", "0"]) == 1
+    assert "Ações corretas: 0/12" in capsys.readouterr().out

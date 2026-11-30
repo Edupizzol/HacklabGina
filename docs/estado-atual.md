@@ -18,6 +18,7 @@ Atualizado em: 30/11/2026
 - M8, ajustes: prompt (conta completa), verificador (números derivados), prioridade 9.1 sempre no contexto, glossário de rentabilidade e Q45/Q46; dev v1: ação 31/31, citação 21/21 (`docs/avaliacao.md`). (PR #27).
 - M9 (#9): chat da Lina (`frontend/`, servido pelo FastAPI em `/`), contexto de produto em `PRODUCT.md` e sistema visual em `DESIGN.md` (PR #28).
 - Prompt v2 (tom em primeira pessoa e citação do assunto): dev inalterado, ação 31/31 e citação 21/21 (`docs/avaliacao.md`). Aguardando PR.
+- M10 (#10): rate limit por IP em `/api/*`, `Dockerfile` (plano B), arquivos da Vercel (`index.py`, `requirements.txt`, `vercel.json`), `eval/smoke_deploy.py` e `docs/deploy.md`. Falta o deploy real na Vercel (a cargo do time) e o smoke no link. Aguardando PR.
 
 ## Em andamento
 
@@ -25,7 +26,8 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- M10: deploy público e rate limit.
+- Deploy na Vercel seguindo `docs/deploy.md`, rodar `python eval/smoke_deploy.py --url <link>` e pôr o link no README (seção Demo).
+- Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto

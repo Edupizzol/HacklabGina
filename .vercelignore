@@ -1,0 +1,20 @@
+# Nada disto vai para a Vercel (segredos, avaliação, gabarito, bases de teste e arquivos de trabalho).
+# Sintaxe do gitignore: um nome solto (ex.: "docs/") casa com QUALQUER pasta com esse nome, inclusive data/docs/
+# (que o app precisa). Por isso as pastas da raiz levam "/" no começo. Um teste confere o resultado.
+.git
+.env*
+.venv
+venv
+/eval/
+/docs/
+/data/gabarito/
+/data/cenarios/
+/data/adversarial/
+/backend/tests/
+/.impeccable/
+__pycache__
+*.pyc
+.pytest_cache
+*.egg-info
+/Dockerfile
+/.dockerignore

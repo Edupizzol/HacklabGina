@@ -11,11 +11,33 @@ from pydantic import BaseModel
 from app.config import get_settings
 from app.llm import create_provider
 from app.pipeline import responder
+from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
 
 MAX_PERGUNTA = 500
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 app = FastAPI(title="Lina Responde")
+
+# Limite por IP nas rotas /api/*; "/", o frontend e /health ficam de fora. Criado na primeira chamada
+# (para ler RATE_LIMIT_PER_MINUTE da configuração); os testes colocam um limitador próprio aqui.
+limitador: LimitadorJanela | None = None
+
+
+def obter_limitador() -> LimitadorJanela:
+    global limitador
+    if limitador is None:
+        limitador = LimitadorJanela(get_settings().rate_limit_per_minute)
+    return limitador
+
+
+@app.middleware("http")
+async def limitar_requisicoes(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        ip = ip_do_cliente(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
+        permitido, espera = obter_limitador().verificar(ip)
+        if not permitido:
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_LIMITE}, headers={"Retry-After": str(espera)})
+    return await call_next(request)
 
 
 class PerguntaIn(BaseModel):

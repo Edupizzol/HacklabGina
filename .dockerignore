@@ -1,0 +1,21 @@
+# Segredos e ambiente local
+.git
+.env*
+.venv
+venv
+
+# Fora do deploy: avaliação, gabarito (nunca vai para a imagem) e bases de teste
+eval/
+data/gabarito
+data/cenarios
+data/adversarial
+
+# Lixo e arquivos de trabalho
+__pycache__
+*.pyc
+.pytest_cache
+*.egg-info
+.impeccable
+docs/
+backend/tests
+node_modules
