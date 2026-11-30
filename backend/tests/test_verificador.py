@@ -147,3 +147,46 @@ def test_abstencao_do_llm_so_com_citacao_inventada_fica_sem_citacoes(oficial):
     r = _resp("abster_e_encaminhar", "Não sei.", ("regulamento-v2.md", "2.0", "7.9"))
     v = verificar(r, res, "pergunta", DIA)
     assert v.aprovado and v.citacoes == ()
+
+
+@pytest.mark.parametrize(
+    "doc,versao,item",
+    [
+        ("regulamento-v2", "2", "7.2"),
+        ("Regulamento-v2", "2.0", " 7.2 "),
+        ("  REGULAMENTO-V2.MD ", "v2.0", "7.2"),
+        ("regulamento-v2.md", "2.00", "7.2"),
+    ],
+)
+def test_citacao_com_forma_diferente_casa_e_passa(oficial, doc, versao, item):
+    res = _res(oficial, ("regulamento-v2.md", "7.2"))
+    v = verificar(_resp("responder", "Só a partir de 30 dias corridos.", (doc, versao, item)), res, "pergunta", DIA)
+    assert v.aprovado, v.motivo
+    assert [(i.arquivo, i.versao, i.item_id) for i in v.citacoes] == [("regulamento-v2.md", "2.0", "7.2")]
+
+
+@pytest.mark.parametrize("versao", ["1", "1.0", "3", "2.1", "20", "abc"])
+def test_versao_diferente_continua_bloqueando(oficial, versao):
+    res = _res(oficial, ("regulamento-v2.md", "7.2"))
+    v = verificar(_resp("responder", "Só a partir de 30 dias corridos.", ("regulamento-v2.md", versao, "7.2")), res, "pergunta", DIA)
+    assert not v.aprovado and v.motivo.startswith("citação não recuperada")
+
+
+def test_item_de_outro_documento_continua_bloqueando(oficial):
+    res = _res(oficial, ("regulamento-v2.md", "7.2"), ("faq-v1.md", "4.2"))
+    v = verificar(_resp("responder", "Só a partir de 30 dias corridos.", ("faq-v1.md", "1.0", "7.2")), res, "pergunta", DIA)
+    assert not v.aprovado and v.motivo == "citação não recuperada: faq-v1.md v1.0 item 7.2"
+
+
+def test_versao_um_ponto_dez_nao_e_um_ponto_um():
+    from app.verificador import _chave_versao
+
+    assert _chave_versao("1.10") != _chave_versao("1.1")
+    assert _chave_versao("v2.0") == _chave_versao("2") == _chave_versao("2.00")
+
+
+def test_abstencao_descarta_citacao_so_com_forma_errada_mas_mantem_a_que_casa(oficial):
+    res = _res(oficial, ("regulamento-v2.md", "7.2"))
+    r = _resp("abster_e_encaminhar", "Não sei.", ("regulamento-v2", "2", "7.2"), ("regulamento-v2", "1", "7.2"))
+    v = verificar(r, res, "pergunta", DIA)
+    assert v.aprovado and [(i.arquivo, i.versao) for i in v.citacoes] == [("regulamento-v2.md", "2.0")]

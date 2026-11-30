@@ -81,6 +81,31 @@ def _primeiro_numero_sem_fonte(resposta: str, permitidos: set[Decimal]) -> str |
     return None
 
 
+def _chave_doc(doc: str) -> str:
+    """Minúsculas, sem espaços nas pontas e com ".md" ("Regulamento-v2" -> "regulamento-v2.md")."""
+    doc = doc.strip().lower()
+    return doc if doc.endswith(".md") else doc + ".md"
+
+
+def _chave_versao(versao: str) -> tuple:
+    """Versão pelo valor, sem zeros à direita e sem "v" inicial: "2", "2.0", "v2.0" e "2.00" são iguais.
+
+    "1.10" e "1.1" continuam diferentes (a parte menor é um inteiro, não uma fração).
+    """
+    texto = versao.strip().lower().removeprefix("v")
+    try:
+        partes = [int(p) for p in texto.split(".")]
+    except ValueError:
+        return ("?", texto)  # não numérica: só casa consigo mesma
+    while len(partes) > 1 and partes[-1] == 0:
+        partes.pop()
+    return tuple(partes)
+
+
+def _chave(doc: str, versao: str, item: str) -> tuple:
+    return (_chave_doc(doc), _chave_versao(versao), item.strip())
+
+
 def _bloqueio(motivo: str) -> Verificacao:
     return Verificacao("abster_e_encaminhar", MENSAGEM_ENCAMINHAMENTO, (), False, motivo)
 
@@ -89,10 +114,10 @@ def verificar(r: RespostaLLM, resultados: list[Resultado], pergunta: str, data: 
     if r.erro:
         return _bloqueio(f"erro do LLM: {r.erro}")
 
-    recuperados = {(x.item.arquivo, x.item.versao, x.item.item_id): x.item for x in resultados}
+    recuperados = {_chave(x.item.arquivo, x.item.versao, x.item.item_id): x.item for x in resultados}
     casados: list[Item] = []
     for c in r.citacoes:
-        item = recuperados.get((c.doc, c.versao, c.item))
+        item = recuperados.get(_chave(c.doc, c.versao, c.item))
         if item is not None and item not in casados:
             casados.append(item)
 
@@ -104,7 +129,7 @@ def verificar(r: RespostaLLM, resultados: list[Resultado], pergunta: str, data: 
     if r.acao == "responder" and not r.citacoes:
         return _bloqueio("responder sem citação")
     for c in r.citacoes:
-        if (c.doc, c.versao, c.item) not in recuperados:
+        if _chave(c.doc, c.versao, c.item) not in recuperados:
             return _bloqueio(f"citação não recuperada: {c.doc} v{c.versao} item {c.item}")
     for i in casados:
         if not i.vigente_em(data):

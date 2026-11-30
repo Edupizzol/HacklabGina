@@ -54,7 +54,7 @@ Cada provedor real é embrulhado em `ProvedorComRetentativa` (3 chamadas; pausas
 
 1. **Erro do LLM** (JSON inválido, campo faltando, falha do provedor): bloqueia (`erro do LLM: ...`).
 2. **`responder` sem citação:** bloqueia (`responder sem citação`).
-3. **Citação não recuperada:** cada `{doc, versao, item}` precisa casar com um trecho recuperado (`arquivo`, `versao`, `item_id`); senão bloqueia.
+3. **Citação não recuperada:** cada `{doc, versao, item}` precisa casar com um trecho recuperado (`arquivo`, `versao`, `item_id`); senão bloqueia. A comparação normaliza só a forma, não o conteúdo: `doc` em minúsculas e com `.md` implícito, `versao` pelo valor (`2`, `2.0`, `v2.0` e `2.00` são iguais; `1.10` ≠ `1.1`) e `item` sem espaços nas pontas. Documento, versão e item continuam todos obrigatórios.
 4. **Citação não vigente:** o item citado precisa estar vigente na data de referência; senão bloqueia.
 5. **Número sem fonte** (só `responder` e `manter_fontes`): todo número da resposta (`1.980` = `1980`; vírgula é decimal) precisa vir do texto, título, id ou versão dos itens citados, das datas de vigência deles, da pergunta ou da data de referência (mais 0 e 1). Um número novo só passa se estiver numa frase com operador entre números (`+ - − × x * / ÷ =`, fora de datas) e ao menos um número permitido, isto é, uma conta mostrada.
 
