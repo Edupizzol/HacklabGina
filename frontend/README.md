@@ -33,6 +33,10 @@ Com `LLM_PROVIDER=fake` a tela abre e responde sem chave (resposta de teste). Os
 - **Envio:** Enter envia, Shift+Enter quebra a linha, contador de 500 caracteres, timeout de 30 s no cliente.
 - **Erros em português:** 422 mostra o `detail` do servidor; 429 tem mensagem própria; qualquer 5xx mostra a mensagem do servidor (`erro` ou `detail`) ou, sem corpo, "A Lina está indisponível no momento. Tente de novo em instantes."; "Sem conexão" só para falha de rede ou timeout (vermelho só para esses dois).
 
+## Painel do humano (V2)
+
+`frontend/painel.html`, `painel.js` e `painel.css`, servidos em `/painel` (rota explícita no backend). A página pede o token (`PAINEL_TOKEN`), guarda só em `sessionStorage` e chama `/api/painel/*` com `Authorization: Bearer`. Abas: **Pendentes** (pergunta, data de referência, motivo, protocolo, horário, campo "Nota" e "Marcar como respondido"), **Respondidos** (com a nota) e **Últimas respostas** (log: ação, citações, modelo, latência). Com `LLM_PROVIDER=fake`, `PAINEL_TOKEN=<qualquer valor>` e sem Redis, dá para ver tudo localmente (log e fila em memória). Em respostas encaminhadas o chat mostra "Protocolo: <id>".
+
 ## Segurança
 
 Todo texto vindo da API entra na página com `textContent`, nunca como HTML (`innerHTML` e similares não aparecem em `app.js`; um teste garante isso). Nada é carregado de fora do próprio servidor, exceto o link para o repositório.

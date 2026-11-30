@@ -13,7 +13,7 @@ JSON_Q01 = (
     '{"acao":"responder","resposta":"Não. O pedido só pode ser feito a partir de 30 dias corridos.",'
     '"citacoes":[{"doc":"regulamento-v2.md","versao":"2.0","item":"7.2"}]}'
 )
-CAMPOS = {"acao", "resposta", "citacoes", "data_referencia", "encaminhado", "motivo_verificador", "modelo"}
+CAMPOS = {"acao", "resposta", "citacoes", "data_referencia", "encaminhado", "protocolo", "motivo_verificador", "modelo"}
 
 
 def test_pipeline_enriquece_a_citacao():

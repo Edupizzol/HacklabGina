@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light">
+  <title>Painel do humano · Lina Responde</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/painel.css">
+</head>
+<body class="pagina-painel">
+  <div class="rolagem painel-rolagem">
+    <header class="topo">
+      <div class="topo-conteudo topo-painel">
+        <div>
+          <h1>Painel do humano</h1>
+          <p>Dúvidas que a Lina encaminhou para a equipe e as últimas respostas.</p>
+        </div>
+        <div class="topo-acoes" id="acoes-sessao" hidden>
+          <button type="button" class="botao-claro" id="atualizar">Atualizar</button>
+          <button type="button" class="botao-claro" id="sair">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="painel-conteudo" id="conteudo">
+      <section class="acesso" id="acesso" aria-labelledby="titulo-acesso">
+        <h2 id="titulo-acesso">Acesso restrito</h2>
+        <form id="form-acesso" novalidate>
+          <label for="token">Token de acesso</label>
+          <div class="linha-acesso">
+            <input type="password" id="token" name="token" autocomplete="off" aria-describedby="ajuda-token">
+            <button type="submit" class="enviar" id="entrar"><span>Entrar</span></button>
+          </div>
+          <p class="ajuda" id="ajuda-token">O token fica só nesta aba do navegador (sessionStorage) e é apagado ao sair.</p>
+        </form>
+      </section>
+
+      <section class="painel" id="painel" hidden>
+        <div class="abas" role="tablist" aria-label="Seções do painel">
+          <button type="button" role="tab" class="aba" id="aba-pendentes" aria-controls="lista-pendentes" aria-selected="true">Pendentes <span class="contagem" id="n-pendentes">0</span></button>
+          <button type="button" role="tab" class="aba" id="aba-respondidos" aria-controls="lista-respondidos" aria-selected="false" tabindex="-1">Respondidos <span class="contagem" id="n-respondidos">0</span></button>
+          <button type="button" role="tab" class="aba" id="aba-log" aria-controls="lista-log" aria-selected="false" tabindex="-1">Últimas respostas</button>
+        </div>
+        <div id="lista-pendentes" role="tabpanel" aria-labelledby="aba-pendentes"></div>
+        <div id="lista-respondidos" role="tabpanel" aria-labelledby="aba-respondidos" hidden></div>
+        <div id="lista-log" role="tabpanel" aria-labelledby="aba-log" hidden></div>
+      </section>
+
+      <p class="estado-painel" id="estado-painel" role="status"></p>
+    </main>
+  </div>
+
+  <footer class="rodape">
+    <div class="rodape-conteudo">
+      <p>Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. O painel não guarda IP nem dados de acesso das pessoas que perguntam.</p>
+    </div>
+  </footer>
+
+  <script src="/painel.js" defer></script>
+</body>
+</html>

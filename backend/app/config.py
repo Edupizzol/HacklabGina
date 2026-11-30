@@ -28,6 +28,9 @@ class Settings:
     groq_api_key: str | None = field(default=None, repr=False)
     rate_limit_per_minute: int = 10
     data_referencia_padrao: str | None = None
+    redis_rest_url: str | None = field(default=None, repr=False)  # Upstash (log e fila do painel)
+    redis_rest_token: str | None = field(default=None, repr=False)
+    painel_token: str | None = field(default=None, repr=False)  # acesso ao painel do humano
 
 
 NIVEIS_THINKING = ("low", "medium", "high")
@@ -51,6 +54,9 @@ def load_settings() -> Settings:
         groq_api_key=_texto("GROQ_API_KEY"),
         rate_limit_per_minute=int(_texto("RATE_LIMIT_PER_MINUTE") or 10),
         data_referencia_padrao=_texto("DATA_REFERENCIA_PADRAO"),
+        redis_rest_url=_texto("KV_REST_API_URL") or _texto("UPSTASH_REDIS_REST_URL"),
+        redis_rest_token=_texto("KV_REST_API_TOKEN") or _texto("UPSTASH_REDIS_REST_TOKEN"),
+        painel_token=_texto("PAINEL_TOKEN"),
     )
 
 

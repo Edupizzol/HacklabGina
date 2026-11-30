@@ -75,12 +75,13 @@ Abstenção do próprio LLM nunca é bloqueada: citações que não casam ou nã
   }],
   "data_referencia": "2026-10-28",
   "encaminhado": false,
+  "protocolo": null,
   "motivo_verificador": null,
   "modelo": "groq:openai/gpt-oss-120b"
 }
 ```
 
-`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `motivo_verificador` só vem preenchido quando o verificador bloqueou.
+`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `protocolo` é o id do item criado na fila do humano (ex.: `L-3fa91c`) e vem `null` nas demais ações ou se o armazenamento falhou (o chat mostra "Protocolo: <id>" junto do aviso de encaminhamento); `motivo_verificador` só vem preenchido quando o verificador bloqueou.
 
 **`mudanca` (aviso de regra alterada, V1)** é um campo de cada citação, com o objeto acima ou `null`. Vem preenchido só quando a ação final é `responder` ou `manter_fontes`, o item citado existe na versão imediatamente anterior do mesmo documento (`Corpus.versao_anterior`, nunca uma versão futura) e o texto mudou (comparado depois de normalizar espaços). `desde` é o início de vigência da versão citada; `vigencia_anterior` usa o fim efetivo da versão anterior (fim implícito do corpus). Abstenção não tem aviso, e item que não existia antes também não.
 
@@ -89,6 +90,24 @@ Erros:
 - `429` com `{"detail": "Muitas perguntas em pouco tempo. ..."}` e `Retry-After`: rate limit por IP.
 - `503` com `{"detail": "Assistente indisponível no momento."}`: erro de configuração do provedor, sem detalhes.
 - `503` com `{"erro": "A Lina está indisponível no momento. Tente de novo em instantes."}`: qualquer exceção não tratada no endpoint. O traceback vai para o log (`logging.exception`) e nada dele chega à resposta. O frontend mostra a mensagem de `erro` (ou `detail`) em qualquer 5xx e, sem corpo, a frase padrão; "Sem conexão" fica só para falha de rede ou timeout.
+
+## Armazenamento, log e fila do humano (V2)
+
+Na Vercel (serverless) arquivo local não persiste, então log e fila ficam no **Redis da Upstash** pela API REST (`backend/app/armazenamento.py`, só biblioteca padrão, `urllib` com timeout de 3 s). A URL e o token vêm de `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`). Sem Redis configurado, e nos testes, cai para a **memória do processo** (`Memoria`, com aviso no log), que não é compartilhada entre instâncias.
+
+- **Log** (`lina:log`, lista): `LPUSH` + `LTRIM 0 499`, os 500 registros mais recentes. Cada registro: `quando` (UTC), `pergunta` (truncada em 500 caracteres), `data_referencia`, `trechos` (ids `arquivo item` recuperados), `acao`, `citacoes` (`doc`, `versao`, `item`), `motivo_verificador`, `modelo`, `latencia_s` e `protocolo`. Sem IP, sem chave e sem o texto da resposta.
+- **Fila** (`lina:fila`, hash id → JSON): toda ação final `abster_e_encaminhar` cria um item `pendente` com o protocolo (`L-` + 6 hex, criado com `HSETNX`). O painel o marca como `respondido` e guarda a `nota` e `respondido_em`.
+- **Falha do armazenamento nunca derruba a resposta ao usuário:** `registrar_interacao` captura o erro, avisa no log só o tipo da exceção (nunca URL, token ou mensagem) e segue sem protocolo.
+
+**Painel do humano** (`/painel`, `frontend/painel.html` + `painel.js` + `painel.css`; `backend/app/painel.py`). A página é pública e só pede o token, que fica em `sessionStorage` (apagado ao sair). Os endpoints exigem `Authorization: Bearer <PAINEL_TOKEN>`, comparado com `hmac.compare_digest`: sem `PAINEL_TOKEN` configurado, `503`; token ausente ou errado, `401`. O rate limit por IP também vale para `/api/painel/*`.
+
+| Endpoint | O que faz |
+| --- | --- |
+| `GET /api/painel/fila` | `{"pendentes": [...], "respondidos": [...]}` (pendentes do mais antigo ao mais novo; respondidos do mais recente ao mais antigo) |
+| `POST /api/painel/fila/{id}/responder` | corpo `{"nota": "..."}` (1 a 1000 caracteres); marca como respondido. `404` se o protocolo não existe, `409` se já foi respondido, `422` se a nota é inválida |
+| `GET /api/painel/log?limite=50` | `{"limite": n, "registros": [...]}` do mais recente ao mais antigo; o limite padrão é 50 e o máximo 200 |
+
+Falha do armazenamento no painel responde `503` sem detalhes.
 
 ## Defesa contra prompt injection (em camadas, sem prometer imunidade)
 

@@ -76,3 +76,9 @@ docs/referencia/    enunciado e guia oficiais do desafio (não editar)
 3. `docs/uso-de-ia.md`: registre ferramenta, tarefa e o que a pessoa revisou. Alimenta a declaração obrigatória de uso de IA.
 4. Se mudou arquitetura, formato de dados ou métricas, atualize o doc correspondente (`arquitetura.md`, `dominio.md`, `avaliacao.md`).
 5. Edite só o trecho afetado; não reescreva o resto dos docs. Nunca edite `docs/referencia/`.
+
+## Armadilhas conhecidas
+
+- **`vercel build` local deixa `.pyc` velhos:** ele gera bytecode sem validação em `backend/app/__pycache__`, e o Python passa a importar versões antigas do código (`ImportError` ou comportamento de código já alterado). Depois de um build local, apague os `__pycache__` antes de rodar os testes: `find backend -name __pycache__ -exec rm -rf {} +`.
+- **`.vercelignore` usa a sintaxe do gitignore:** pasta da raiz leva `/` no começo (`/docs/`, não `docs/`, que também ignoraria `data/docs/`). O `vercel build` local não aplica esse arquivo; `backend/tests/test_deploy_config.py` cobre.
+- **Log e fila vão para o Redis da Upstash em produção:** a Vercel é serverless e arquivo local não persiste. Sem `KV_REST_API_URL`/`KV_REST_API_TOKEN` o armazenamento cai para a memória do processo (aviso no log): serve para testes e para rodar local, não para produção.

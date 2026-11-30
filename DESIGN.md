@@ -276,6 +276,9 @@ Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em
 ### Notas e antes/agora
 Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O aviso "Esta regra mudou" (V1) aparece por citação, abaixo da linha de fonte: bloco azul informativo discreto, título em 700 com o item em peso normal e uma linha "Antes (v…, vigência): trecho · Agora (desde data): trecho" com os rótulos em 700. Só existe quando a citação traz `mudanca`.
 
+### Painel do humano
+Página própria (`/painel`) no mesmo sistema do chat, em Operate: cabeçalho petróleo com "Atualizar" e "Sair" (contorno claro, só depois de entrar), conteúdo mais largo (72rem) porque o log é uma tabela de 8 colunas. Antes do token, um cartão de acesso com um campo de senha. Abas em pílula como os chips (ativa em `--petroleo-suave`, contagem em pílula branca), cartões brancos com filete e a sombra do balão: protocolo em 700, selo "Pendente" (âmbar, a mesma família do encaminhamento) ou "Respondido" (verde), horário à direita, pergunta, linha de data e motivo, e o campo "Nota" com o botão primário "Marcar como respondido". A nota registrada aparece em verde. O log é tabela com cabeçalho em 700, selos de ação nas mesmas cores do chat (verde, âmbar, ardósia-violeta), sem quebra de linha nos selos e rolagem horizontal só se faltar largura. Vermelho só para erro de token ou de rede.
+
 ### Campos
 Data: 44px, 6px de raio, borda `--filete-forte`, `accent-color` e cursor petróleo. Pergunta: textarea de 1 a 9rem, 8px de raio, limite de 500 caracteres com contador "x/500" (âmbar escuro em negrito no limite). Foco: anel `--foco` global.
 

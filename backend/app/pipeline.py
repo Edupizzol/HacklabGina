@@ -1,8 +1,10 @@
 """Pipeline completo: busca -> LLM -> verificador. Devolve o contrato da API."""
+import time
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.armazenamento import MAX_PERGUNTA_REGISTRADA, agora_iso, registrar_interacao
 from app.busca import Resultado, buscar
 from app.config import get_settings
 from app.corpus import Corpus, Item, carregar_corpus
@@ -81,12 +83,30 @@ def data_padrao() -> date:
 
 
 def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base: str = "oficial") -> dict:
+    inicio = time.monotonic()
     data = data_ref or data_padrao()
     corpus = corpus_da_base(base)
     resultados = recuperar(corpus, pergunta, data, k=K)
     resposta_llm = gerar(provider, pergunta, data, resultados)
     v = verificar(resposta_llm, resultados, pergunta, data)
     com_aviso = v.acao in ("responder", "manter_fontes")  # abstenção não tem aviso de mudança
+    encaminhado = v.acao == "abster_e_encaminhar"
+    # Log da resposta (sem IP, sem chave, pergunta truncada). Toda abstenção também entra na fila do humano.
+    # Falha do armazenamento nunca derruba a resposta: registrar_interacao captura e devolve None.
+    protocolo = registrar_interacao(
+        {
+            "quando": agora_iso(),
+            "pergunta": pergunta[:MAX_PERGUNTA_REGISTRADA],
+            "data_referencia": data.isoformat(),
+            "trechos": [f"{r.item.arquivo} {r.item.item_id}" for r in resultados],
+            "acao": v.acao,
+            "citacoes": [{"doc": i.arquivo, "versao": i.versao, "item": i.item_id} for i in v.citacoes],
+            "motivo_verificador": v.motivo,
+            "modelo": resposta_llm.modelo,
+            "latencia_s": round(time.monotonic() - inicio, 2),
+        },
+        encaminhar=encaminhado,
+    )
     return {
         "acao": v.acao,
         "resposta": v.resposta,
@@ -103,7 +123,8 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
             for i in v.citacoes
         ],
         "data_referencia": data.isoformat(),
-        "encaminhado": v.acao == "abster_e_encaminhar",
+        "encaminhado": encaminhado,
+        "protocolo": protocolo,  # id do item na fila do humano (só nas abstenções, e só se o armazenamento respondeu)
         "motivo_verificador": v.motivo,
         "modelo": resposta_llm.modelo,
     }

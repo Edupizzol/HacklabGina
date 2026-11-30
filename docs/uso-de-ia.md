@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-11-30 | Claude Code (skill impeccable para a conferência visual) | V2: armazenamento (Redis Upstash/memória), log e fila, endpoints e página do painel, testes e docs | Pendente: revisão no PR; abrir `/painel` na Preview com o token, perguntar algo fora da base e conferir o item na fila |
 | 2026-11-30 | Claude Code | V1: aviso de regra alterada por citação, 503 para erro inesperado, bloco no chat e testes; conferência visual com capturas de tela | Pendente: revisão no PR; abrir a Preview e conferir o aviso com a data 10/01/2027 |
 | 2026-11-30 | Claude Code | M10: rate limit, Dockerfile, configuração da Vercel, smoke test e guia de deploy; docs oficiais da Vercel lidas por um agente de leitura de páginas | Pendente: revisão no PR; o deploy real e o alerta de orçamento são do time (o login do CLI da Vercel foi autorizado nesta máquina para um teste que não pôde ser concluído) |
 | 2026-11-30 | Claude Code | Prompt v2: ajuste de tom e citação (texto das três mudanças fornecido pelo time) e rodada v2 no dev | Pendente: revisão no PR; holdout não rodado |
