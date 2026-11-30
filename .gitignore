@@ -27,3 +27,6 @@ logs/
 .idea/
 .vscode/
 .DS_Store
+
+# Cache das respostas do LLM na avaliação (eval/avaliar.py)
+eval/cache/

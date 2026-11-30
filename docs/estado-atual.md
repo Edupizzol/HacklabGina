@@ -13,7 +13,8 @@ Atualizado em: 30/11/2026
 - M5 (#5): busca BM25 por item (`backend/app/busca.py`) e `eval/medir_recuperacao.py`; dev: responder 18/18 (PR #22).
 - M6 (#6): geração com LLM (`backend/app/geracao.py`, prompt da Lina em `backend/prompts/sistema.md`, `LLM_THINKING`, retentativa para erros transitórios do provedor) (PR #23).
 - M6, resiliência: modelo reserva automático, timeout por chamada e registro do modelo que respondeu (PR #24).
-- M7 (#7): verificador de citações (`backend/app/verificador.py`), `pipeline.py` e `POST /api/perguntar`. Aguardando PR.
+- M7 (#7): verificador de citações (`backend/app/verificador.py`), `pipeline.py` e `POST /api/perguntar` (PR #25).
+- M8 (#8): avaliação v0 (`eval/avaliar.py`, cache, métricas em n/N); dev com Groq: ação 28/31, citação 17/21, recuperação 27/29 (`docs/avaliacao.md`). Aguardando PR.
 
 ## Em andamento
 
@@ -21,7 +22,8 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- M8: script de avaliação v0 (ações, citações e abstenção sobre o gabarito, via pipeline).
+- M9: chat da Lina (frontend) sobre `POST /api/perguntar`.
+- Analisar os erros da v0 (número derivado bloqueado, prioridade 9.1 não recuperada) antes de rodar o holdout.
 
 ## Bloqueios e dúvidas em aberto
 
