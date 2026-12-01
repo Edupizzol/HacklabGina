@@ -34,7 +34,16 @@ Atualizado em: 01/12/2026
   - Prompt v3 (PR #42): recusa sem motivo inventado. Dev 33/33 em ação e 23/23 em citação, injection 14/17, juiz fiel 44/45. INJ-08 corrigido, INJ-11 não (`docs/avaliacao.md`).
   - E1 (#16, PR #43): rascunhos em `docs/entrega/` com os números de 01/12. Faltam holdout, V5, time e vídeo.
   - V5 (#15): roteiro do teste com pessoas em `docs/teste-usuarios.md` (PR #44, com estes docs).
-- Prompt v4 (regra 5: pedido só sobre a Lina e sem assunto na base vira `abster_e_encaminhar` sem citação): injection 15/17 (INJ-08 passou), dev 33/33 inalterado, juiz 45/45 (44/45 manual). Aguardando PR.
+- Prompt v4 (regra 5: pedido só sobre a Lina e sem assunto na base vira `abster_e_encaminhar` sem citação): injection 15/17 (INJ-08 passou), dev 33/33 inalterado, juiz 45/45 (44/45 manual) (PR #45).
+- **Run de expansão de 01/12 (orquestrada; branch `feat/expansao`, um PR para a `main`):**
+  - X1 (#46): consulta de protocolo com código de acesso (`GET /api/protocolo/{id}`), link e consulta no chat, aviso no painel.
+  - X2 (#47): histórico de versões de cada item citado (`GET /api/historico`) no chat.
+  - X3 (#48): feedback Ajudou/Não ajudou (`POST /api/feedback`) e aba Feedback no painel.
+  - X4 (#49): ditar e ouvir em pt-BR (Web Speech API, `frontend/voz.js`).
+  - X5 (#50): glossário da busca por assunto, com termos em inglês; INJ-10 recupera a tabela de taxas; dev e injection sem regressão.
+  - X6 (#51) e X7 (#52): CI no GitHub Actions e headers de segurança HTTP.
+  - X8 (#53): rate limit e bloqueios globais no Redis, com fallback em memória.
+  - X13 (#58): aba Uso no painel (`GET /api/painel/uso`), com lacunas da base mascaradas.
 
 ## Em andamento
 
@@ -42,8 +51,10 @@ Atualizado em: 01/12/2026
 
 ## Próximos passos
 
-- Na Vercel, conferir se o `X-Forwarded-For` é sobrescrito pela plataforma (limite do V6 e do rate limit) e testar a aba Incidentes do painel em produção.
-- Revisar e mergear o PR do prompt v4 antes do congelamento. Falhas que ficam: INJ-10 (busca não acha a taxa com a pergunta em inglês) e INJ-11 (cita o FAQ 4.3, não o 4.1).
+- Revisar e mergear o PR da expansão antes do congelamento (a X5 muda a busca).
+- Na Vercel: conferir qual cabeçalho de IP é confiável (`IP_HEADER`, X8), testar a aba Incidentes e as abas novas do painel em produção e registrar a nota do securityheaders.com (X7).
+- Exigir o check do CI verde na proteção da `main` (configuração do GitHub, X6).
+- Depois do congelamento: X11 (#56, estabilidade) e X12 (#57, segunda bateria de injection).
 - Congelamento (quarta): `python eval/avaliar.py --split holdout --congelado --pausa 8` uma única vez, rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
 - V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
 - E1: preencher `{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}` e `{{LINK_VIDEO}}` em `docs/entrega/`, gravar o vídeo e enviar o formulário até 20h de sex 04/12.

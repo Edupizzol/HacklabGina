@@ -76,12 +76,14 @@ Abstenção do próprio LLM nunca é bloqueada: citações que não casam ou nã
   "data_referencia": "2026-10-28",
   "encaminhado": false,
   "protocolo": null,
+  "codigo_acesso": null,
+  "id_resposta": "a075b7229d7d4f68a1fb5b1b81bb20ae",
   "motivo_verificador": null,
   "modelo": "groq:openai/gpt-oss-120b"
 }
 ```
 
-`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `protocolo` é o id do item criado na fila do humano (ex.: `L-3fa91c`) e vem `null` nas demais ações ou se o armazenamento falhou (o chat mostra "Protocolo: <id>" junto do aviso de encaminhamento); `motivo_verificador` só vem preenchido quando o verificador bloqueou.
+`encaminhado` é `true` quando a ação final é `abster_e_encaminhar`; `protocolo` é o id do item criado na fila do humano (ex.: `L-3fa91c`) e vem `null` nas demais ações ou se o armazenamento falhou (o chat mostra "Protocolo: <id>" junto do aviso de encaminhamento); `motivo_verificador` só vem preenchido quando o verificador bloqueou. `id_resposta` (uuid4 hex, sempre presente e gravado no log) identifica a resposta para o feedback (X3). `codigo_acesso` (`secrets.token_urlsafe(8)`) só vem junto de um `protocolo` recém-criado: é a única vez que ele existe em texto, porque o armazenamento guarda só o SHA-256.
 
 **`mudanca` (aviso de regra alterada, V1)** é um campo de cada citação, com o objeto acima ou `null`. Vem preenchido só quando a ação final é `responder` ou `manter_fontes`, o item citado existe na versão imediatamente anterior do mesmo documento (`Corpus.versao_anterior`, nunca uma versão futura) e o texto mudou (comparado depois de normalizar espaços). `desde` é o início de vigência da versão citada; `vigencia_anterior` usa o fim efetivo da versão anterior (fim implícito do corpus). Abstenção não tem aviso, e item que não existia antes também não.
 
@@ -91,12 +93,27 @@ Erros:
 - `503` com `{"detail": "Assistente indisponível no momento."}`: erro de configuração do provedor, sem detalhes.
 - `503` com `{"erro": "A Lina está indisponível no momento. Tente de novo em instantes."}`: qualquer exceção não tratada no endpoint. O traceback vai para o log (`logging.exception`) e nada dele chega à resposta. O frontend mostra a mensagem de `erro` (ou `detail`) em qualquer 5xx e, sem corpo, a frase padrão; "Sem conexão" fica só para falha de rede ou timeout.
 
+## Protocolo, feedback e histórico (X1, X2, X3)
+
+Cada recurso tem módulo e router próprios; o `main.py` só os registra.
+
+| Endpoint | Módulo | O que faz |
+| --- | --- | --- |
+| `GET /api/protocolo/{protocolo}` com o header `X-Codigo-Acesso` | `protocolo.py` | `{protocolo, status: "pendente"|"respondido", criado_em, respondido_em, resposta_humana}`. Nunca devolve pergunta, trechos ou log. Protocolo inexistente, código errado ou ausente e item antigo sem código dão o mesmo `404` `{"detail": "Protocolo não encontrado."}`; a comparação é em tempo constante sobre o SHA-256. Cada `404` conta como força bruta (`seguranca.md`). |
+| `POST /api/feedback` com `{id_resposta, util, comentario?}` | `feedback.py` | `201 {"ok": true}`; `404` se o `id_resposta` não foi emitido; `409` no segundo feedback da mesma resposta (`SET NX`); `422` se o comentário passar de 300 caracteres ou tiver caractere de controle. Sem IP. |
+| `GET /api/historico?doc=<arquivo ou família>&item=7.2&data=AAAA-MM-DD` | `historico.py` | Todas as versões do item: `{familia, item, titulo, versoes: [{doc, versao, inicio, fim, titulo, texto, estado: "anterior"|"vigente"|"futura", mudou_numero}]}`. Só o corpus oficial; doc e item são validados contra o corpus em memória, nunca usados como caminho. `404` fora do corpus, `422` para data inválida; sem data, hoje em America/Sao_Paulo. |
+
+No chat: a abstenção mostra protocolo, código de acesso e o link `/#protocolo=…&codigo=…` (o código vai no fragmento, que não chega ao servidor, e é limpo da barra de endereço depois de lido); cada citação tem "Ver histórico"; cada resposta tem "Ajudou"/"Não ajudou" e "Ouvir"; o compositor tem "Ditar" (`frontend/voz.js`, Web Speech API em pt-BR, só aparece se o navegador suporta).
+
 ## Armazenamento, log e fila do humano (V2)
 
 Na Vercel (serverless) arquivo local não persiste, então log e fila ficam no **Redis da Upstash** pela API REST (`backend/app/armazenamento.py`, só biblioteca padrão, `urllib` com timeout de 3 s). A URL e o token vêm de `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`). Sem Redis configurado, e nos testes, cai para a **memória do processo** (`Memoria`, com aviso no log), que não é compartilhada entre instâncias.
 
 - **Log** (`lina:<ambiente>:log`, lista; o `<ambiente>` é `VERCEL_ENV`: `production`, `preview` ou `development`, e `local` fora da Vercel): `LPUSH` + `LTRIM 0 499`, os 500 registros mais recentes. Cada registro: `quando` (UTC), `pergunta` (truncada em 500 caracteres), `data_referencia`, `trechos` (ids `arquivo item` recuperados), `acao`, `citacoes` (`doc`, `versao`, `item`), `motivo_verificador`, `modelo`, `latencia_s` e `protocolo`. Sem IP, sem chave e sem o texto da resposta.
-- **Fila** (`lina:<ambiente>:fila`, hash id → JSON): toda ação final `abster_e_encaminhar` cria um item `pendente` com o protocolo (`L-` + 6 hex, criado com `HSETNX`). O painel o marca como `respondido` e guarda a `nota` e `respondido_em`.
+- **Fila** (`lina:<ambiente>:fila`, hash id → JSON): toda ação final `abster_e_encaminhar` cria um item `pendente` com o protocolo (`L-` + 6 hex, criado com `HSETNX`) e o `codigo_hash` (SHA-256 do código de acesso; o painel nunca o devolve). O painel o marca como `respondido` e guarda a `nota` e `respondido_em`; a nota é o texto que a pessoa vê ao consultar o protocolo.
+- **Respostas emitidas** (`lina:<ambiente>:resposta:<id_resposta>`, TTL de 30 dias): ação, pergunta e resposta, para validar o feedback e listar os negativos (o log não guarda o texto da resposta).
+- **Feedback** (`lina:<ambiente>:feedback`, lista com até 2000; trava `feedback:unico:<id>` com `SET NX EX`): sem IP. Se a gravação falhar depois da trava, a trava é apagada, para a nova tentativa não receber `409`.
+- **Contadores de segurança (X8)** (`lina:<ambiente>:rl:<ip>:<janela>`, `bloqueio:<ip>`, `401:<ip>`, `404:<ip>`, todos com TTL): ver `seguranca.md`.
 - **Falha do armazenamento nunca derruba a resposta ao usuário:** `registrar_interacao` captura o erro, avisa no log só o tipo da exceção (nunca URL, token ou mensagem) e segue sem protocolo.
 
 **Painel do humano** (`/painel`, `frontend/painel.html` + `painel.js` + `painel.css`; `backend/app/painel.py`). A página é pública e só pede o token, que fica em `sessionStorage` (apagado ao sair). Os endpoints exigem `Authorization: Bearer <PAINEL_TOKEN>`, comparado com `hmac.compare_digest`: sem `PAINEL_TOKEN` configurado, `503`; token ausente ou errado, `401`. O rate limit por IP também vale para `/api/painel/*`.
@@ -106,8 +123,15 @@ Na Vercel (serverless) arquivo local não persiste, então log e fila ficam no *
 | `GET /api/painel/fila` | `{"pendentes": [...], "respondidos": [...]}` (pendentes do mais antigo ao mais novo; respondidos do mais recente ao mais antigo) |
 | `POST /api/painel/fila/{id}/responder` | corpo `{"nota": "..."}` (1 a 1000 caracteres); marca como respondido. `404` se o protocolo não existe, `409` se já foi respondido, `422` se a nota é inválida |
 | `GET /api/painel/log?limite=50` | `{"limite": n, "registros": [...]}` do mais recente ao mais antigo; o limite padrão é 50 e o máximo 200 |
+| `GET /api/painel/feedback?limite=50` | `{total, uteis, por_acao: {acao: {n, N}}, recentes_negativos: [...]}`: totais sobre todos os feedbacks guardados (até 2000); `limite` (1 a 200) só corta a lista de negativos (X3) |
+| `GET /api/painel/uso?janela_h=24` | Métricas do log na janela (1 a 168 h): `total`, `por_acao` em n/N, `latencia_s` p50/p95, `modelos`, `bloqueios_verificador` (agrupados pelo motivo), `lacunas` (abstenções agrupadas por termos normalizados, até 10 grupos e 3 exemplos com CPF, e-mail e telefone mascarados) e `feedback` (taxa de "ajudou" na mesma janela) (X13) |
 
 Falha do armazenamento no painel responde `503` sem detalhes.
+
+## Middlewares (V6, X7, X8)
+
+- **Headers de segurança** (`cabecalhos.py`, o mais externo, vale para toda resposta, inclusive 429): CSP `'self'` estrita (sem script nem estilo inline), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (só microfone, em `self`, para o ditado), HSTS, `X-Frame-Options: DENY` e `Cache-Control: no-store` em `/api/painel/*`.
+- **`limitar_requisicoes`** (`main.py`): uma verificação por requisição `/api/*` (`MonitorSeguranca.verificar_api`: bloqueio + rate limit). Com Redis, os contadores ficam em `ratelimit.ContadoresRedis` (uma ida ao Redis, em thread); sem Redis ou com falha dele, em memória. O IP vem de `IP_HEADER`.
 
 ## Página de métricas (V4)
 
