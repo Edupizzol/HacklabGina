@@ -17,6 +17,7 @@ O MVP publicado até segunda é o marco que mais importa: com ele no ar, tudo de
 | Dia | Foco | Tarefas |
 | --- | --- | --- |
 | Ter 01/12 | Robustez | Aviso de regra alterada, painel do humano, log, base adversarial + testes |
+| Ter 01/12 (madrugada) | Nível Difícil | V6 segurança da API (#38), V7 triagem de incidentes com IA (#39), prompt v3 e rodada nova do dev e do juiz |
 | Qua 02/12 | Validação | Avaliação completa no dev, correções, teste com 2 a 3 pessoas de fora |
 
 **Gate V1:** holdout rodado uma vez e métricas publicadas.
