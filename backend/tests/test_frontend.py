@@ -165,3 +165,16 @@ def test_painel_html_tem_rotulos_abas_e_nao_e_indexado():
     assert "Pendentes" in html and "Respondidos" in html and "Últimas respostas" in html
     assert 'name="robots" content="noindex, nofollow"' in html
     assert 'aria-live' in html or 'role="status"' in html
+
+
+def test_chat_tem_o_link_discreto_para_a_area_da_equipe_ao_lado_do_repositorio():
+    html = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    rodape = html.split('<footer class="rodape">')[1].split("</footer>")[0]
+    assert '<a href="/painel">Área da equipe</a>' in rodape
+    assert "Repositório no GitHub</a> · <a href=\"/painel\">" in rodape  # um ao lado do outro, no mesmo parágrafo e estilo
+
+
+def test_painel_tem_o_link_voltar_ao_chat():
+    html = (FRONTEND / "painel.html").read_text(encoding="utf-8")
+    assert '<a class="voltar" href="/">Voltar ao chat</a>' in html
+    assert html.index("Voltar ao chat") < html.index("<h1>")  # visível já na tela de acesso, antes do título

@@ -37,6 +37,8 @@ Com `LLM_PROVIDER=fake` a tela abre e responde sem chave (resposta de teste). Os
 
 `frontend/painel.html`, `painel.js` e `painel.css`, servidos em `/painel` (rota explícita no backend). A página pede o token (`PAINEL_TOKEN`), guarda só em `sessionStorage` e chama `/api/painel/*` com `Authorization: Bearer`. Abas: **Pendentes** (pergunta, data de referência, motivo, protocolo, horário, campo "Nota" e "Marcar como respondido"), **Respondidos** (com a nota) e **Últimas respostas** (log: ação, citações, modelo, latência). Com `LLM_PROVIDER=fake`, `PAINEL_TOKEN=<qualquer valor>` e sem Redis, dá para ver tudo localmente (log e fila em memória). Em respostas encaminhadas o chat mostra "Protocolo: <id>".
 
+O rodapé do chat tem o link discreto "Área da equipe" (para `/painel`), ao lado de "Repositório no GitHub", e o painel tem "Voltar ao chat" (para `/`) no cabeçalho, visível já na tela de acesso.
+
 ## Segurança
 
 Todo texto vindo da API entra na página com `textContent`, nunca como HTML (`innerHTML` e similares não aparecem em `app.js`; um teste garante isso). Nada é carregado de fora do próprio servidor, exceto o link para o repositório.
