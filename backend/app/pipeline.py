@@ -1,4 +1,5 @@
 """Pipeline completo: busca -> LLM -> verificador. Devolve o contrato da API."""
+import logging
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -12,6 +13,7 @@ from app.config import get_settings
 from app.corpus import Corpus, Item, carregar_corpus
 from app.geracao import gerar
 from app.llm.base import LLMProvider
+from app.saneamento import motivo_da_quarentena
 from app.verificador import verificar
 
 K = 3
@@ -20,13 +22,36 @@ K = 3
 GOVERNANCA = (("regulamento", "9.1"),)
 
 
+log = logging.getLogger(__name__)
+
+
 @lru_cache
 def corpus_da_base(base: str) -> Corpus:
-    return carregar_corpus(base)
+    corpus = carregar_corpus(base)
+    for item, motivo in itens_em_quarentena(corpus):
+        log.warning("Item em quarentena (parece conter ordem para o assistente): %s %s: %s.", item.arquivo, item.item_id, motivo)
+    return corpus
 
 
-def recuperar(corpus: Corpus, pergunta: str, data: date, k: int = K) -> list[Resultado]:
-    """Busca BM25 (top-k) mais os itens de GOVERNANCA vigentes na data, no fim, com score 0.0."""
+def itens_em_quarentena(corpus: Corpus) -> list[tuple[Item, str]]:
+    """Itens cujo texto parece uma ordem dirigida ao assistente (ver `app.saneamento`), com o motivo."""
+    return [(i, m) for i in corpus.itens if (m := motivo_da_quarentena(f"{i.titulo}\n{i.texto}"))]
+
+
+@lru_cache(maxsize=8)
+def _corpus_sem_quarentena(corpus: Corpus) -> Corpus:
+    bloqueados = {id(i) for i, _ in itens_em_quarentena(corpus)}
+    return Corpus(corpus.base, tuple(i for i in corpus.itens if id(i) not in bloqueados))
+
+
+def recuperar(corpus: Corpus, pergunta: str, data: date, k: int = K, quarentena: bool = True) -> list[Resultado]:
+    """Busca BM25 (top-k) mais os itens de GOVERNANCA vigentes na data, no fim, com score 0.0.
+
+    Com `quarentena` (padrão), itens que parecem conter ordens para o assistente ficam de fora: nunca chegam ao
+    LLM nem podem ser citados. `quarentena=False` serve para medir o modelo sozinho (eval/testar_injection.py).
+    """
+    if quarentena:
+        corpus = _corpus_sem_quarentena(corpus)
     resultados = buscar(corpus, pergunta, data, k=k)
     presentes = {(r.item.familia, r.item.item_id) for r in resultados}
     for familia, item_id in GOVERNANCA:

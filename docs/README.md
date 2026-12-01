@@ -12,7 +12,8 @@ Esta pasta é a memória do projeto para humanos e agentes de IA. Cada agente l�
 | `arquitetura.md` | Pipeline, contrato JSON, verificador, stack | Se a arquitetura mudar |
 | `deploy.md` | Passo a passo do deploy na Vercel, variáveis de ambiente e plano B | Se o deploy mudar |
 | `avaliacao.md` | Métricas, gabarito, como rodar a avaliação | Se métricas ou gabarito mudarem |
+| `testes-injection.md` | Testes de prompt injection: casos, resultado real, defesas e limites conhecidos | Ao rodar `eval/testar_injection.py` ou mudar uma defesa |
 | `roadmap.md` | Fases, gates e plano por dia | Se o plano mudar |
 | `referencia/` | Enunciado e guia oficiais do desafio | Nunca (cópia do material oficial) |
 
-Mais tarde entram aqui também: `testes-injection.md` (testes adversariais documentados) e o rascunho do relatório final.
+Mais tarde entra aqui também o rascunho do relatório final.
