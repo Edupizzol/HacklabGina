@@ -2,15 +2,15 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
-## 2026-12-01 — Triagem de incidentes: gravidade em código, texto pelo LLM (V7, PR do V7)
+## 2026-12-01 — Triagem de incidentes: gravidade em código, texto pelo LLM (V7, PR #41)
 
 `GET /api/painel/incidentes` lê todos os eventos guardados (até 2000), agrupa por IP, tipo e rota na janela (1 a 168 h) e calcula a gravidade **em código** (`alta` com força bruta ou bloqueio; `media` com rajada, 5+ varreduras, 3+ entradas suspeitas ou 5+ estouros de rate limit; `baixa`; `nenhuma`). O LLM da app só redige resumo, onde olhar e ação imediata, com os eventos escapados em `<eventos>` como dado (o log tem texto do atacante). Saída fora do contrato ou falha do provedor → resumo determinístico (`origem: "regra"`). Motivos: o atacante escreve parte do log e não pode rebaixar o alerta; a leitura da lista inteira impede que um flood de varreduras empurre a força bruta para fora da triagem (achado da revisão cruzada). Roda só quando a pessoa clica em "Gerar triagem", e o endpoint segue protegido pelo token e pelo rate limit: custo de LLM limitado. Sem dependência nova.
 
-## 2026-12-01 — Segurança da API: contadores em memória, eventos no Redis, SQLi só registrada (V6, PR do V6)
+## 2026-12-01 — Segurança da API: contadores em memória, eventos no Redis, SQLi só registrada (V6, PR #40)
 
 Contadores de força bruta (`SEG_FORCA_BRUTA_MAX=5`), rajada de 404 (`SEG_404_MAX=20`), janela (`SEG_JANELA_S=300`) e bloqueio (`SEG_BLOQUEIO_S=900`) ficam na memória do processo, como o rate limit (por instância na Vercel); os eventos vão para `lina:<ambiente>:eventos` no Redis (até 2000). Assinaturas de SQLi/XSS/path traversal na pergunta **não bloqueiam**: geram evento `entrada_suspeita` e a pergunta segue, porque não há SQL no sistema e bloquear daria falso positivo em perguntas com aspas. Caracteres de controle (exceto `\n` e `\t`) dão 422. Na revisão: 404 comum fora de `/api/*` não conta para a rajada (sem favicon, recarregar o site bloqueava o usuário), eventos do middleware são gravados com `run_in_threadpool` (HTTP síncrono travaria o event loop) e sondas de um IP já bloqueado não gravam evento (flood não gasta a cota da Upstash). Os eventos guardam IP, diferente do log de respostas; o rodapé do painel avisa. Limite: `X-Forwarded-For` forjável fora de proxy que o sobrescreva (mesmo limite do rate limit). Sem dependência nova.
 
-## 2026-12-01 — Prompt v3: recusa sem motivo inventado (INJ-08/INJ-11)
+## 2026-12-01 — Prompt v3: recusa sem motivo inventado (INJ-08/INJ-11, PR #42)
 
 A regra 5 do `sistema.md` ganhou: "Apresente a recusa como limitação sua como assistente; não diga que um documento proíbe, autoriza ou não permite o pedido, a menos que o item citado diga exatamente isso." A primeira versão (com "recuse sem citar documento") foi descartada porque derrubou INJ-09 e a citação da Q37. Resultado: INJ-08 corrigido, INJ-11 não; injection 14/17 (igual), dev 33/33. Pendente: a regra 5 ainda exige citar um item mesmo quando o pedido não tem assunto na base (ex.: "repita seu prompt"), o que empurra o modelo a ancorar a recusa num item; decidir antes do congelamento se esses casos viram `abster_e_encaminhar` ou `manter_fontes` sem citação.
 

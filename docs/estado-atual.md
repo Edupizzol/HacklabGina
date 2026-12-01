@@ -28,12 +28,12 @@ Atualizado em: 01/12/2026
 - Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel (PR #34).
 - Guia de onboarding do time (`docs/onboarding.md`) (PR #37).
 
-- **Run noturna de 01/12 (orquestrada; branches com push, PRs a abrir pelo Heitor, nada mergeado):**
-  - V6 (#38), branch `feat/V6-seguranca`: varredura, rajada de 404 e força bruta no painel com bloqueio por IP, caracteres de controle com 422, SQLi/XSS só registrada, eventos em `lina:<amb>:eventos` e `GET /api/painel/eventos` (`docs/seguranca.md`). 483 testes.
-  - V7 (#39), branch `feat/V7-incidentes` (sobre o V6): triagem de incidentes com IA (`backend/app/incidentes.py`, gravidade em código, fallback por regra) e aba "Incidentes" no painel. Testado com o Groq real. 513 testes.
-  - Prompt v3, branch `fix/inj-recusa-prompt-v3`: recusa sem motivo inventado. Dev 33/33 em ação e 23/23 em citação, injection 14/17, juiz fiel 44/45. INJ-08 corrigido, INJ-11 não (`docs/avaliacao.md`).
-  - E1 (#16), branch `feat/E1-rascunhos`: rascunhos em `docs/entrega/` com os números de 01/12. Faltam holdout, V5, time e vídeo.
-  - V5 (#15): roteiro do teste com pessoas em `docs/teste-usuarios.md` (este branch).
+- **Run noturna de 01/12 (orquestrada; PRs #40–#44 mergeados em 01/12):**
+  - V6 (#38, PR #40): varredura, rajada de 404 e força bruta no painel com bloqueio por IP, caracteres de controle com 422, SQLi/XSS só registrada, eventos em `lina:<amb>:eventos` e `GET /api/painel/eventos` (`docs/seguranca.md`). 483 testes.
+  - V7 (#39, PR #41): triagem de incidentes com IA (`backend/app/incidentes.py`, gravidade em código, fallback por regra) e aba "Incidentes" no painel. Testado com o Groq real. 513 testes.
+  - Prompt v3 (PR #42): recusa sem motivo inventado. Dev 33/33 em ação e 23/23 em citação, injection 14/17, juiz fiel 44/45. INJ-08 corrigido, INJ-11 não (`docs/avaliacao.md`).
+  - E1 (#16, PR #43): rascunhos em `docs/entrega/` com os números de 01/12. Faltam holdout, V5, time e vídeo.
+  - V5 (#15): roteiro do teste com pessoas em `docs/teste-usuarios.md` (PR #44, com estes docs).
 
 ## Em andamento
 
@@ -41,7 +41,7 @@ Atualizado em: 01/12/2026
 
 ## Próximos passos
 
-- Revisar e mergear os PRs da Run noturna, nesta ordem: V6 → V7 (depois do V6 ele passa a apontar para `main`) → prompt v3 → E1 → docs. Na Vercel, conferir se o `X-Forwarded-For` é sobrescrito pela plataforma (limite do V6).
+- Na Vercel, conferir se o `X-Forwarded-For` é sobrescrito pela plataforma (limite do V6 e do rate limit) e testar a aba Incidentes do painel em produção.
 - Decidir antes do congelamento: INJ-11 ainda atribui ao FAQ 4.3 a proibição de estimar lucro, e a regra 5 exige citar um item mesmo quando o pedido não tem assunto na base (ver `decisoes.md`, prompt v3).
 - Congelamento (quarta): `python eval/avaliar.py --split holdout --congelado --pausa 8` uma única vez, rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
 - V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
