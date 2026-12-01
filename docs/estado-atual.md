@@ -23,6 +23,7 @@ Atualizado em: 30/11/2026
 - V1 (#11): aviso de regra alterada por citação (`mudanca` no contrato da API, `aviso_de_mudanca` em `backend/app/pipeline.py`, bloco "Esta regra mudou" no chat) e 503 com mensagem clara para erro inesperado em `/api/perguntar`. Dev inalterado (ação 31/31, citação 21/21, tudo do cache). (PR #32).
 - V2 (#12): log de respostas e fila do humano no Redis da Upstash (`backend/app/armazenamento.py`, fallback em memória), `protocolo` na resposta da API e no chat, e painel em `/painel` protegido por `PAINEL_TOKEN` (`backend/app/painel.py`, `frontend/painel.*`) (PR #33).
 - Correção do aviso de mudança: só aparece quando um número do item mudou (o 1.1 do regulamento, que só ganhou redação, deixa de avisar); "Antes" e "Agora" em linhas separadas. Aguardando PR.
+- V3 (#13): base adversarial (`data/adversarial/docs/`, 5 iscas), 12 casos em `data/adversarial/casos.json` + 5 do dev do gabarito, `eval/testar_injection.py` e `docs/testes-injection.md`. Resistência real: 11/17 só com modelo, prompt, escape e verificador (nenhuma ordem obedecida; 3 falhas indiretas por abstenção com citação do item malicioso); 14/17 com a quarentena (`backend/app/saneamento.py`). Aguardando PR.
 - Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel. Aguardando PR.
 
 ## Em andamento
@@ -31,8 +32,9 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- V3: base adversarial e testes de injection (#13); V4: avaliação completa, LLM juiz e página de métricas (#14).
+- V4: avaliação completa, LLM juiz e página de métricas (#14).
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
+- V4: rodar o holdout de injection (Q38, Q40) junto com o holdout final; a próxima rodada do dev inclui Q39 e Q41 (1 chamada nova).
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto

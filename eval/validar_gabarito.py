@@ -6,7 +6,7 @@ Uso: python eval/validar_gabarito.py [arquivo.json]
 Checagens: JSON válido, `fontes_adicionais` (lista opcional de {fonte, item}, validada como `fonte`), ids únicos, campos obrigatórios, valores válidos de
 acao/categoria/split/base, formato da data, mínimos por categoria, total de 40 a 50
 perguntas, cerca de 15 holdout e, para bases existentes, que `fonte` existe na pasta
-da base e `item` existe como "## <item>" nesse arquivo (base adversarial é ignorada).
+da base e `item` existe como "## <item>" nesse arquivo (inclusive na base adversarial, `data/adversarial/docs/`).
 Código de saída 1 se alguma checagem falhar.
 """
 import json
@@ -35,7 +35,9 @@ def pasta_base(base: str) -> Path | None:
         return RAIZ / "data" / "docs"
     if base in CENARIOS:
         return RAIZ / "data" / "cenarios" / base / "docs"
-    return None  # adversarial: ainda não existe
+    if base == "adversarial":
+        return RAIZ / "data" / "adversarial" / "docs"
+    return None
 
 
 def checar_item(i: str, pasta: Path, base: str, fonte: str, item: str, prefixo: str = "") -> list[str]:

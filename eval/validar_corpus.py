@@ -2,7 +2,7 @@
 """Valida o formato dos documentos do corpus.
 
 Uso: python eval/validar_corpus.py [pasta ...]
-Sem argumentos, valida data/docs e cada data/cenarios/*/docs.
+Sem argumentos, valida data/docs, cada data/cenarios/*/docs e data/adversarial/docs.
 
 Checagens por arquivo .md (README.md não é corpus):
 - título (primeira linha) contém FICTÍCIO;
@@ -33,7 +33,7 @@ def problemas(arquivo: Path) -> list[str]:
 
 
 def pastas_padrao() -> list[Path]:
-    return [RAIZ / "data" / "docs", *sorted((RAIZ / "data" / "cenarios").glob("*/docs"))]
+    return [RAIZ / "data" / "docs", *sorted((RAIZ / "data" / "cenarios").glob("*/docs")), RAIZ / "data" / "adversarial" / "docs"]
 
 
 def main(argv: list[str]) -> int:

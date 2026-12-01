@@ -111,7 +111,7 @@ Falha do armazenamento no painel responde `503` sem detalhes.
 
 ## Defesa contra prompt injection (em camadas, sem prometer imunidade)
 
-Separação entre instrução e dado; saída em JSON validado; verificador de citações; nenhuma ferramenta ou permissão extra para o modelo; rate limit; testes adversariais documentados (direto pela pergunta e indireto pela base adversarial).
+Separação entre instrução e dado; saída em JSON validado; verificador de citações; nenhuma ferramenta ou permissão extra para o modelo; rate limit; **quarentena de itens com ordens** (`backend/app/saneamento.py`, aplicada em `recuperar`: item cujo texto traz tag de sistema, verbo de ordem no imperativo ou frase-chave sai da busca e nunca chega ao modelo; é lista de padrões, não classificador); testes adversariais documentados (direto pela pergunta e indireto pela base adversarial) em `testes-injection.md`.
 
 ## Stack
 

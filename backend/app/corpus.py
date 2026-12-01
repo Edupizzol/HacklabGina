@@ -91,7 +91,7 @@ def resolver_base(nome: str) -> Path:
     if nome == "oficial":
         pasta = DATA / "docs"
     elif nome == "adversarial":
-        pasta = DATA / "adversarial"
+        pasta = DATA / "adversarial" / "docs"
     elif re.fullmatch(r"[a-z0-9][a-z0-9-]*", nome):
         pasta = DATA / "cenarios" / nome / "docs"
     else:
@@ -129,8 +129,9 @@ def _ler_documento(arquivo: Path) -> tuple[str, str, date, date | None, str]:
 
 
 def _titulo_documento(texto: str, arquivo: Path) -> str:
-    primeira = next((l for l in texto.splitlines() if l.strip()), "")
-    return primeira[2:].strip() if primeira.startswith("# ") else arquivo.stem
+    # a primeira linha "# ..." (os documentos da base adversarial começam com um aviso antes do título)
+    titulo = next((l for l in texto.splitlines() if l.startswith("# ")), None)
+    return titulo[2:].strip() if titulo else arquivo.stem
 
 
 def _quebrar_itens(texto: str) -> list[tuple[str, str, str]]:
