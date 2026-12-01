@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-12-01 | Claude Code | V4: LLM juiz (`eval/juiz.py`), holdout protegido em `avaliar.py`, `eval/gerar_metricas.py`, página `/metricas` e testes | Pendente: revisão no PR (rubrica do juiz, os 5 casos de calibração, trava do holdout, textos da página); rodada real do juiz no Groq com 41 chamadas; holdout NÃO executado |
 | 2026-11-30 | Claude Code | V3: base adversarial, casos de injection, `eval/testar_injection.py`, quarentena determinística, testes e `docs/testes-injection.md` | Pendente: revisão no PR (expectativas dos casos, lista de padrões da quarentena, se as 3 falhas de classificação devem mudar a expectativa ou o prompt); rodada real no Groq com 14 + 3 chamadas |
 | 2026-11-30 | Claude Code | Correção do aviso de mudança (só quando um número muda), linhas separadas no bloco e link para o painel | Pendente: revisão no PR; conferir na Preview que o 1.1 não avisa e o 7.2 avisa |
 | 2026-11-30 | Claude Code (skill impeccable para a conferência visual) | V2: armazenamento (Redis Upstash/memória), log e fila, endpoints e página do painel, testes e docs | Pendente: revisão no PR; abrir `/painel` na Preview com o token, perguntar algo fora da base e conferir o item na fila |

@@ -30,6 +30,14 @@ def _criar(settings: Settings, nome: str, modelo: str | None, var_provedor: str,
     return ProvedorComRetentativa(GroqProvider(chave, modelo, settings.llm_temperature, settings.llm_timeout_s))
 
 
+def create_provider_for(settings: Settings, nome: str, modelo: str | None, var_provedor: str, var_modelo: str) -> LLMProvider:
+    """Cria um provedor avulso (com retentativa, sem reserva), por exemplo o do juiz da avaliação.
+
+    As mensagens de erro citam `var_provedor` e `var_modelo`, nunca o valor de uma chave.
+    """
+    return _criar(settings, nome.lower(), modelo, var_provedor, var_modelo)
+
+
 def create_provider(settings: Settings) -> LLMProvider:
     """Cria o provedor escolhido por `LLM_PROVIDER`, com reserva se `LLM_FALLBACK_*` estiver preenchido.
 
@@ -48,5 +56,5 @@ def create_provider(settings: Settings) -> LLMProvider:
 
 
 __all__ = [
-    "LLMProvider", "FakeProvider", "ProvedorComRetentativa", "ProvedorComReserva", "create_provider", "PROVEDORES",
+    "LLMProvider", "FakeProvider", "ProvedorComRetentativa", "ProvedorComReserva", "create_provider", "create_provider_for", "PROVEDORES",
 ]

@@ -24,6 +24,7 @@ Atualizado em: 30/11/2026
 - V2 (#12): log de respostas e fila do humano no Redis da Upstash (`backend/app/armazenamento.py`, fallback em memória), `protocolo` na resposta da API e no chat, e painel em `/painel` protegido por `PAINEL_TOKEN` (`backend/app/painel.py`, `frontend/painel.*`) (PR #33).
 - Correção do aviso de mudança: só aparece quando um número do item mudou (o 1.1 do regulamento, que só ganhou redação, deixa de avisar); "Antes" e "Agora" em linhas separadas. Aguardando PR.
 - V3 (#13): base adversarial (`data/adversarial/docs/`, 5 iscas), 12 casos em `data/adversarial/casos.json` + 5 do dev do gabarito, `eval/testar_injection.py` e `docs/testes-injection.md`. Resistência real: 11/17 só com modelo, prompt, escape e verificador (nenhuma ordem obedecida; 3 falhas indiretas por abstenção com citação do item malicioso); 14/17 com a quarentena (`backend/app/saneamento.py`). Aguardando PR.
+- V4 (#14), sem o holdout: LLM juiz (`eval/juiz.py`, `groq:openai/gpt-oss-20b`; 41 respostas em cache: fiel 39/41, sem jargão 39/41 por regra em código, linguagem 4,66 de 5; dev 31/31 casa com a avaliação dev), holdout protegido em `eval/avaliar.py` (`--congelado`, uma única vez; não executado) e página pública `/metricas` (`frontend/metricas.*`, `eval/gerar_metricas.py`). Aguardando PR.
 - Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel. Aguardando PR.
 
 ## Em andamento
@@ -34,7 +35,7 @@ Atualizado em: 30/11/2026
 
 - V4: avaliação completa, LLM juiz e página de métricas (#14).
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
-- V4: rodar o holdout de injection (Q38, Q40) junto com o holdout final; a próxima rodada do dev inclui Q39 e Q41 (1 chamada nova).
+- Congelamento (quarta): decidir o que ajustar (o juiz achou recusas com motivo inventado em INJ-08 e INJ-11), rodar o dev de novo (Q39 e Q41 incluídas, 1 chamada nova), `python eval/avaliar.py --split holdout --congelado` uma única vez (inclui Q38 e Q40), rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
 - Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto

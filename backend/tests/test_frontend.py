@@ -88,7 +88,7 @@ def test_js_trata_os_estados_e_erros_pedidos():
 
 
 def test_sem_recursos_externos():
-    for nome in ("index.html", "styles.css", "app.js", "painel.html", "painel.css", "painel.js"):
+    for nome in ("index.html", "styles.css", "app.js", "painel.html", "painel.css", "painel.js", "metricas.html", "metricas.css", "metricas.js"):
         texto = (FRONTEND / nome).read_text(encoding="utf-8")
         externos = re.findall(r"""(?:src|href)=["'](https?://[^"']+)""", texto) + re.findall(r"""url\(\s*['"]?https?://""", texto)
         assert externos in ([], ["https://github.com/Edupizzol/HacklabGina"]), (nome, externos)
@@ -171,7 +171,8 @@ def test_chat_tem_o_link_discreto_para_a_area_da_equipe_ao_lado_do_repositorio()
     html = (FRONTEND / "index.html").read_text(encoding="utf-8")
     rodape = html.split('<footer class="rodape">')[1].split("</footer>")[0]
     assert '<a href="/painel">Área da equipe</a>' in rodape
-    assert "Repositório no GitHub</a> · <a href=\"/painel\">" in rodape  # um ao lado do outro, no mesmo parágrafo e estilo
+    assert '<a href="/metricas">Como a Lina é avaliada</a> · <a href="/painel">Área da equipe</a>' in rodape  # lado a lado
+    assert "Repositório no GitHub</a> · <a href=\"/metricas\">" in rodape  # no mesmo parágrafo e estilo
 
 
 def test_painel_tem_o_link_voltar_ao_chat():
