@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from app.cabecalhos import CabecalhosSegurancaMiddleware
 from app.config import get_settings
 from app.llm import create_provider
 from app.painel import router as painel_router
@@ -254,3 +255,5 @@ def pagina_de_metricas() -> FileResponse:
 # O frontend (HTML/CSS/JS puros, sem build) é servido em "/". Fica por último para não encobrir /api/* nem /health.
 if FRONTEND.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
+
+app.add_middleware(CabecalhosSegurancaMiddleware)
