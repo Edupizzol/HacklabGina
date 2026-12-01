@@ -152,6 +152,10 @@ class RedisRest:
             resultados.append(item["result"])
         return resultados
 
+    def executar_pipeline(self, comandos: list[list[str]]) -> list:
+        """Envia vários comandos numa só ida ao Redis (usado pelos contadores globais do X8)."""
+        return self._pipeline(comandos)
+
     def registrar_resposta(self, registro: dict) -> None:
         texto = json.dumps(registro, ensure_ascii=False)
         self._pipeline([["LPUSH", self._chave_log, texto], ["LTRIM", self._chave_log, "0", str(LIMITE_LOG - 1)]])
