@@ -52,6 +52,15 @@
 .cartao-nota { margin: 0; padding: 8px 12px; background: var(--ok-fundo); border: 1px solid var(--ok-borda); border-radius: 8px; color: var(--ok-tinta); font-size: 0.875rem; overflow-wrap: anywhere; }
 .cartao-nota strong { font-weight: 700; }
 .form-nota label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.ajuda-nota-publica {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  background: var(--info-fundo);
+  border: 1px solid var(--info-borda);
+  border-radius: 6px;
+  color: var(--info-tinta);
+  font-size: 0.8125rem;
+}
 .form-nota textarea { width: 100%; min-height: 56px; max-height: 9rem; }
 .form-nota .enviar { margin-top: 8px; }
 
@@ -68,7 +77,8 @@
 .tabela-log .celula-detalhe { min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere; }
 .evento-amostra { margin-top: 4px; font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
 
-.triagem-painel select {
+.triagem-painel select,
+.uso-cabecalho select {
   font: inherit;
   color: inherit;
   min-height: 44px;
@@ -81,6 +91,72 @@
 .triagem-titulo { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
 .triagem-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .triagem-controles label { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+
+.secao-subtitulo { margin: 16px 0 10px; font-size: 1rem; font-weight: 700; color: var(--tinta); }
+
+.uso-grade,
+.feedback-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.metrica-cartao {
+  background: var(--superficie);
+  border: 1px solid var(--filete);
+  border-radius: var(--raio);
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.metrica-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.metrica-rotulo { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.metrica-valor { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: var(--tinta); }
+.metrica-frase { margin: 0; font-size: 0.875rem; color: var(--tinta-2); }
+.metrica-latencia { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.metrica-latencia-item { display: flex; flex-direction: column; gap: 2px; }
+.metrica-latencia-label { font-size: 0.75rem; font-weight: 600; color: var(--tinta-3); }
+
+.uso-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.uso-bloco { margin-bottom: 0; }
+.lista-contagem { list-style: none; margin: 10px 0 0; padding: 0; }
+.lista-contagem li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--filete);
+  font-size: 0.875rem;
+}
+.lista-contagem li:first-child { border-top: 0; padding-top: 0; }
+.lista-contagem-chave { color: var(--tinta); overflow-wrap: anywhere; }
+.lista-contagem-valor { font-weight: 700; color: var(--petroleo-escuro); white-space: nowrap; }
+
+.lacunas-cabecalho { margin-bottom: 10px; }
+.lacuna-exemplos { margin: 0; padding-left: 18px; }
+.lacuna-exemplos li { margin-bottom: 4px; overflow-wrap: anywhere; }
+.lacuna-exemplos li:last-child { margin-bottom: 0; }
+.tabela-log .celula-termos { min-width: 10rem; max-width: 16rem; font-weight: 600; overflow-wrap: anywhere; }
+.tabela-log .celula-exemplos { min-width: 16rem; max-width: 34rem; overflow-wrap: anywhere; }
+
+.feedback-resumo-geral { margin-bottom: 12px; }
+.feedback-bloco { margin: 8px 0 0; }
+.feedback-bloco-rotulo { margin: 0 0 2px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.feedback-bloco-texto { margin: 0; max-width: 65ch; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.feedback-comentario {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: var(--ground);
+  border: 1px solid var(--filete);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.feedback-comentario strong { font-weight: 700; color: var(--tinta-2); }
 
 .resultado-triagem { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--filete); }
 .alerta-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
@@ -97,7 +173,8 @@
 .estado-painel.erro { color: var(--erro-tinta); font-weight: 600; }
 
 @media (max-width: 720px) {
-  .alerta-colunas { grid-template-columns: 1fr; }
+  .alerta-colunas,
+  .uso-colunas { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px) {

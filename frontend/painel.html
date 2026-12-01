@@ -43,11 +43,33 @@
           <button type="button" role="tab" class="aba" id="aba-pendentes" aria-controls="lista-pendentes" aria-selected="true">Pendentes <span class="contagem" id="n-pendentes">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-respondidos" aria-controls="lista-respondidos" aria-selected="false" tabindex="-1">Respondidos <span class="contagem" id="n-respondidos">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-log" aria-controls="lista-log" aria-selected="false" tabindex="-1">Últimas respostas</button>
+          <button type="button" role="tab" class="aba" id="aba-feedback" aria-controls="lista-feedback" aria-selected="false" tabindex="-1">Feedback <span class="contagem" id="n-feedback">0</span></button>
+          <button type="button" role="tab" class="aba" id="aba-uso" aria-controls="lista-uso" aria-selected="false" tabindex="-1">Uso</button>
           <button type="button" role="tab" class="aba" id="aba-incidentes" aria-controls="lista-incidentes" aria-selected="false" tabindex="-1">Incidentes <span class="contagem" id="n-incidentes">0</span></button>
         </div>
         <div id="lista-pendentes" role="tabpanel" aria-labelledby="aba-pendentes"></div>
         <div id="lista-respondidos" role="tabpanel" aria-labelledby="aba-respondidos" hidden></div>
         <div id="lista-log" role="tabpanel" aria-labelledby="aba-log" hidden></div>
+        <div id="lista-feedback" role="tabpanel" aria-labelledby="aba-feedback" hidden></div>
+        <div id="lista-uso" role="tabpanel" aria-labelledby="aba-uso" hidden>
+          <section class="cartao uso-cabecalho" aria-labelledby="titulo-uso">
+            <div class="triagem-topo">
+              <div>
+                <h2 class="triagem-titulo" id="titulo-uso">Métricas de uso</h2>
+                <p class="ajuda">Sinais de uso real na janela selecionada (não substitui a avaliação do gabarito).</p>
+              </div>
+              <div class="triagem-controles">
+                <label for="janela-uso">Janela</label>
+                <select id="janela-uso" name="janela_h">
+                  <option value="24" selected>Últimas 24 horas</option>
+                  <option value="72">Últimas 72 horas</option>
+                  <option value="168">Últimos 7 dias</option>
+                </select>
+              </div>
+            </div>
+          </section>
+          <div id="conteudo-uso" aria-live="polite"></div>
+        </div>
         <div id="lista-incidentes" role="tabpanel" aria-labelledby="aba-incidentes" hidden>
           <section class="cartao triagem-painel" aria-labelledby="titulo-triagem">
             <div class="triagem-topo">

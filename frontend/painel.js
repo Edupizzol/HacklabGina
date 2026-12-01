@@ -19,14 +19,18 @@
     { aba: $('aba-pendentes'), lista: $('lista-pendentes') },
     { aba: $('aba-respondidos'), lista: $('lista-respondidos') },
     { aba: $('aba-log'), lista: $('lista-log') },
+    { aba: $('aba-feedback'), lista: $('lista-feedback') },
+    { aba: $('aba-uso'), lista: $('lista-uso') },
     { aba: $('aba-incidentes'), lista: $('lista-incidentes') },
   ];
+  const seletorJanelaUso = $('janela-uso');
+  const conteudoUso = $('conteudo-uso');
   const seletorJanela = $('janela-incidentes');
   const botaoTriagem = $('gerar-triagem');
   const resultadoTriagem = $('resultado-triagem');
   const tabelaEventos = $('tabela-eventos');
 
-  let dados = { pendentes: [], respondidos: [], log: [], eventos: [], incidente: null };
+  let dados = { pendentes: [], respondidos: [], log: [], feedback: null, uso: null, eventos: [], incidente: null };
 
   /* ---------- utilidades ---------- */
 
@@ -67,6 +71,15 @@
 
   function formatarLatencia(s) {
     return typeof s === 'number' ? `${s.toFixed(1).replace('.', ',')} s` : '—';
+  }
+
+  function plural(n, singular, pluralForma) {
+    return n === 1 ? singular : pluralForma;
+  }
+
+  function rotuloJanela(janelaH) {
+    if (janelaH === 168) return 'últimos 7 dias';
+    return `últimas ${janelaH} h`;
   }
 
   function mostrar(texto, erro = false) {
@@ -170,10 +183,25 @@
 
   function formularioDeNota(item) {
     const idCampo = `nota-${item.id}`;
-    const campo = el('textarea', { attrs: { id: idCampo, rows: '2', maxlength: '1000', placeholder: 'O que foi respondido à pessoa' } });
+    const idAjuda = `ajuda-nota-${item.id}`;
+    const aviso = el('p', {
+      classe: 'ajuda-nota-publica',
+      attrs: { id: idAjuda },
+      texto: 'Esta nota será mostrada à pessoa que consultar o protocolo. Escreva para ela, em linguagem simples.',
+    });
+    const campo = el('textarea', {
+      attrs: {
+        id: idCampo,
+        rows: '2',
+        maxlength: '1000',
+        placeholder: 'O que foi respondido à pessoa',
+        'aria-describedby': idAjuda,
+      },
+    });
     const botao = el('button', { classe: 'enviar', attrs: { type: 'submit' } }, [el('span', { texto: 'Marcar como respondido' })]);
     const form = el('form', { classe: 'form-nota', attrs: { novalidate: '' } }, [
       el('label', { texto: 'Nota', attrs: { for: idCampo } }),
+      aviso,
       campo,
       botao,
     ]);
@@ -300,15 +328,270 @@
     );
   }
 
+  function cartaoDeMetrica(rotulo, valor, frase, seloExtra) {
+    const topo = el('div', { classe: 'metrica-topo' }, [
+      el('span', { classe: 'metrica-rotulo', texto: rotulo }),
+      seloExtra || null,
+    ]);
+    return el('article', { classe: 'metrica-cartao' }, [
+      topo,
+      el('p', { classe: 'metrica-valor', texto: valor }),
+      el('p', { classe: 'metrica-frase', texto: frase }),
+    ]);
+  }
+
+  function secaoFeedback(feedback) {
+    if (!feedback || !feedback.total) {
+      return el('p', {
+        classe: 'vazio',
+        texto: 'Nenhum feedback registrado ainda. Quando alguém avaliar uma resposta no chat, o resumo aparece aqui.',
+      });
+    }
+
+    const total = Number(feedback.total || 0);
+    const uteis = Number(feedback.uteis || 0);
+    const porAcao = feedback.por_acao || {};
+    const negativos = Array.isArray(feedback.recentes_negativos) ? feedback.recentes_negativos : [];
+
+    const resumoGeral = el('section', { classe: 'cartao feedback-resumo-geral', attrs: { 'aria-label': 'Resumo geral de feedback' } }, [
+      el('h2', { classe: 'triagem-titulo', texto: 'Feedback das respostas' }),
+      el('p', { classe: 'metrica-valor', texto: `${uteis}/${total}` }),
+      el('p', {
+        classe: 'metrica-frase',
+        texto: `${uteis} de ${total} ${plural(total, 'resposta foi marcada como útil', 'respostas foram marcadas como úteis')}.`,
+      }),
+    ]);
+
+    const ordemAcoes = ['responder', 'abster_e_encaminhar', 'manter_fontes'];
+    const extras = Object.keys(porAcao).filter((a) => !ordemAcoes.includes(a) && porAcao[a] && porAcao[a].N > 0);
+    const cartoesAcao = [...ordemAcoes, ...extras].map((chave) => {
+      const bucket = porAcao[chave] || { n: 0, N: 0 };
+      const n = Number(bucket.n || 0);
+      const N = Number(bucket.N || 0);
+      const acao = ACOES[chave] || { classe: 'info', rotulo: chave };
+      const frase = N === 0
+        ? 'Nenhuma avaliação nesta ação.'
+        : `${n} de ${N} ${plural(N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`;
+      return cartaoDeMetrica('Taxa de "ajudou"', `${n}/${N}`, frase, selo(acao.classe, acao.rotulo));
+    });
+
+    const tituloNegativos = el('h2', {
+      classe: 'secao-subtitulo',
+      texto: `Respostas marcadas como "não ajudou" (${negativos.length})`,
+    });
+
+    let listaNegativos;
+    if (!negativos.length) {
+      listaNegativos = el('p', { classe: 'vazio', texto: 'Nenhuma avaliação negativa registrada.' });
+    } else {
+      listaNegativos = el('div', {}, negativos.map((item) => {
+        const acao = ACOES[item.acao] || { classe: 'info', rotulo: item.acao || '—' };
+        const topo = el('div', { classe: 'cartao-topo' }, [
+          selo(acao.classe, acao.rotulo),
+          item.id_resposta ? el('span', { classe: 'cartao-protocolo', texto: item.id_resposta }) : null,
+          el('span', { classe: 'cartao-hora', texto: formatarHora(item.criado_em) }),
+        ]);
+        const blocoPergunta = el('div', { classe: 'feedback-bloco' }, [
+          el('p', { classe: 'feedback-bloco-rotulo', texto: 'Pergunta' }),
+          el('p', { classe: 'feedback-bloco-texto', texto: item.pergunta || '—' }),
+        ]);
+        const blocoResposta = el('div', { classe: 'feedback-bloco' }, [
+          el('p', { classe: 'feedback-bloco-rotulo', texto: 'Resposta da Lina' }),
+          el('p', { classe: 'feedback-bloco-texto', texto: item.resposta || '—' }),
+        ]);
+        const blocoComentario = item.comentario
+          ? el('p', { classe: 'feedback-comentario' }, [
+              el('strong', { texto: 'Comentário da pessoa: ' }),
+              el('span', { texto: item.comentario }),
+            ])
+          : el('p', { classe: 'ajuda feedback-bloco', texto: 'Sem comentário.' });
+        return el('article', { classe: 'cartao', attrs: { 'aria-label': `Feedback negativo ${item.id_resposta || ''}`.trim() } }, [
+          topo,
+          blocoPergunta,
+          blocoResposta,
+          blocoComentario,
+        ]);
+      }));
+    }
+
+    return el('div', {}, [
+      resumoGeral,
+      el('div', { classe: 'feedback-grade' }, cartoesAcao),
+      tituloNegativos,
+      listaNegativos,
+    ]);
+  }
+
+  function blocoContagem(titulo, mapa, vazio, formatarValor) {
+    const entradas = Object.entries(mapa || {});
+    const filhos = [el('h3', { classe: 'triagem-titulo', texto: titulo })];
+    if (!entradas.length) {
+      filhos.push(el('p', { classe: 'ajuda', texto: vazio }));
+    } else {
+      filhos.push(
+        el('ul', { classe: 'lista-contagem' }, entradas.map(([chave, n]) => el('li', {}, [
+          el('span', { classe: 'lista-contagem-chave', texto: chave }),
+          el('span', { classe: 'lista-contagem-valor', texto: formatarValor(Number(n || 0)) }),
+        ])))
+      );
+    }
+    return el('section', { classe: 'cartao uso-bloco' }, filhos);
+  }
+
+  function tabelaDasLacunas(lacunas) {
+    const cabecalhoBloco = el('div', { classe: 'lacunas-cabecalho' }, [
+      el('h3', { classe: 'triagem-titulo', texto: 'Lacunas da base' }),
+      el('p', { classe: 'ajuda', texto: 'Perguntas encaminhadas agrupadas por termos parecidos, com CPF, e-mail e telefone já mascarados.' }),
+    ]);
+    if (!lacunas || !lacunas.length) {
+      return el('section', {}, [
+        cabecalhoBloco,
+        el('p', { classe: 'vazio', texto: 'Nenhuma lacuna identificada nesta janela.' }),
+      ]);
+    }
+    const colunas = ['Termos', 'Perguntas', 'Exemplos (mascarados)'];
+    const cab = el('tr', {}, colunas.map((c) => el('th', { texto: c, attrs: { scope: 'col' } })));
+    const linhas = lacunas.map((item) => {
+      const termos = Array.isArray(item.termos) && item.termos.length ? item.termos.join(', ') : '—';
+      const exemplos = Array.isArray(item.exemplos) ? item.exemplos : [];
+      const celulaExemplos = el('td', { classe: 'celula-exemplos' }, [
+        exemplos.length
+          ? el('ul', { classe: 'lacuna-exemplos' }, exemplos.map((ex) => el('li', { texto: ex })))
+          : el('span', { texto: '—' }),
+      ]);
+      return el('tr', {}, [
+        el('td', { classe: 'celula-termos', texto: termos }),
+        el('td', { classe: 'nowrap', texto: String(item.n || 0) }),
+        celulaExemplos,
+      ]);
+    });
+    const tabela = el('table', { classe: 'tabela-log' }, [
+      el('caption', { texto: 'Lacunas da base na janela selecionada, da mais frequente para a menos frequente' }),
+      el('thead', {}, [cab]),
+      el('tbody', {}, linhas),
+    ]);
+    const rolavel = el('div', {
+      classe: 'tabela-rolavel',
+      attrs: { tabindex: '0', role: 'region', 'aria-label': 'Lacunas da base (role a tabela na horizontal)' },
+    }, [tabela]);
+    return el('section', {}, [cabecalhoBloco, rolavel]);
+  }
+
+  function desenharUso(uso) {
+    conteudoUso.textContent = '';
+    if (!uso) {
+      conteudoUso.appendChild(el('p', { classe: 'vazio', texto: 'Selecione uma janela para ver as métricas de uso.' }));
+      return;
+    }
+
+    const total = Number(uso.total || 0);
+    const janelaTexto = rotuloJanela(Number(uso.janela_h || 24));
+
+    if (total === 0) {
+      conteudoUso.appendChild(el('p', { classe: 'vazio', texto: `Nenhuma pergunta registrada (${janelaTexto}).` }));
+      if (uso.feedback && uso.feedback.N > 0) {
+        const fb = uso.feedback;
+        conteudoUso.appendChild(
+          el('div', { classe: 'uso-grade' }, [
+            cartaoDeMetrica(
+              'Feedback na janela',
+              `${fb.n}/${fb.N}`,
+              `${fb.n} de ${fb.N} ${plural(fb.N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`
+            ),
+          ])
+        );
+      }
+      return;
+    }
+
+    const porAcao = uso.por_acao || {};
+    const resp = porAcao.responder || { n: 0, N: total };
+    const enc = porAcao.abster_e_encaminhar || { n: 0, N: total };
+    const fora = porAcao.manter_fontes || { n: 0, N: total };
+    const lat = uso.latencia_s || {};
+
+    const cartaoLatencia = el('article', { classe: 'metrica-cartao' }, [
+      el('div', { classe: 'metrica-topo' }, [el('span', { classe: 'metrica-rotulo', texto: 'Latência das respostas' })]),
+      el('div', { classe: 'metrica-latencia' }, [
+        el('div', { classe: 'metrica-latencia-item' }, [
+          el('span', { classe: 'metrica-latencia-label', texto: 'p50 (mediana)' }),
+          el('span', { classe: 'metrica-valor', texto: formatarLatencia(lat.p50) }),
+        ]),
+        el('div', { classe: 'metrica-latencia-item' }, [
+          el('span', { classe: 'metrica-latencia-label', texto: 'p95' }),
+          el('span', { classe: 'metrica-valor', texto: formatarLatencia(lat.p95) }),
+        ]),
+      ]),
+      el('p', { classe: 'metrica-frase', texto: 'Tempo entre receber a pergunta e devolver a resposta.' }),
+    ]);
+
+    const cartoes = [
+      cartaoDeMetrica(
+        'Total de perguntas',
+        String(total),
+        `${total} ${plural(total, 'pergunta registrada', 'perguntas registradas')} (${janelaTexto}).`
+      ),
+      cartaoDeMetrica(
+        'Com fonte',
+        `${resp.n}/${resp.N}`,
+        `${resp.n} de ${resp.N} ${plural(resp.N, 'pergunta teve resposta com fonte', 'perguntas tiveram resposta com fonte')}.`,
+        selo('ok', ACOES.responder.rotulo)
+      ),
+      cartaoDeMetrica(
+        'Encaminhamentos',
+        `${enc.n}/${enc.N}`,
+        `${enc.n} de ${enc.N} ${plural(enc.N, 'pergunta virou encaminhamento', 'perguntas viraram encaminhamento')}.`,
+        selo('enc', ACOES.abster_e_encaminhar.rotulo)
+      ),
+      cartaoDeMetrica(
+        'Fora das regras',
+        `${fora.n}/${fora.N}`,
+        `${fora.n} de ${fora.N} ${plural(fora.N, 'pergunta foi pedido fora das regras', 'perguntas foram pedidos fora das regras')}.`,
+        selo('fora', ACOES.manter_fontes.rotulo)
+      ),
+      cartaoLatencia,
+    ];
+
+    if (uso.feedback !== null && uso.feedback !== undefined) {
+      const fb = uso.feedback;
+      const fraseFb = fb.N === 0
+        ? 'Nenhuma avaliação de feedback nesta janela.'
+        : `${fb.n} de ${fb.N} ${plural(fb.N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`;
+      cartoes.push(cartaoDeMetrica('Feedback na janela', `${fb.n}/${fb.N}`, fraseFb));
+    }
+
+    conteudoUso.appendChild(el('div', { classe: 'uso-grade' }, cartoes));
+    conteudoUso.appendChild(
+      el('div', { classe: 'uso-colunas' }, [
+        blocoContagem(
+          'Modelos usados',
+          uso.modelos,
+          'Nenhum modelo registrado nesta janela.',
+          (n) => `${n} de ${total}`
+        ),
+        blocoContagem(
+          'Bloqueios do verificador',
+          uso.bloqueios_verificador,
+          'Nenhum bloqueio do verificador nesta janela.',
+          (n) => `${n} ${plural(n, 'bloqueio', 'bloqueios')}`
+        ),
+      ])
+    );
+    conteudoUso.appendChild(tabelaDasLacunas(uso.lacunas));
+  }
+
   function desenhar() {
     $('n-pendentes').textContent = String(dados.pendentes.length);
     $('n-respondidos').textContent = String(dados.respondidos.length);
+    $('n-feedback').textContent = String(dados.feedback ? Number(dados.feedback.total || 0) : 0);
     $('n-incidentes').textContent = String(dados.eventos.length);
-    const [pend, resp, log] = abas.map((a) => a.lista);
-    for (const lista of [pend, resp, log]) lista.textContent = '';
+    const [pend, resp, log, fb] = abas.map((a) => a.lista);
+    for (const lista of [pend, resp, log, fb]) lista.textContent = '';
     pend.appendChild(listaDeCartoes(dados.pendentes, 'Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.'));
     resp.appendChild(listaDeCartoes(dados.respondidos, 'Nenhum encaminhamento respondido ainda.'));
     log.appendChild(tabelaDoLog(dados.log));
+    fb.appendChild(secaoFeedback(dados.feedback));
+    desenharUso(dados.uso);
     tabelaEventos.textContent = '';
     tabelaEventos.appendChild(tabelaDosEventos(dados.eventos));
   }
@@ -345,16 +628,28 @@
     mostrar((erro && erro.texto) || 'Algo deu errado. Tente de novo.', true);
   }
 
+  // Cada "Sair" invalida as respostas ainda pendentes: sem isso, um "Atualizar" em voo reabria o painel.
+  let sessao = 0;
+
   async function carregar() {
-    const [fila, log, eventos] = await Promise.all([
-      api('/api/painel/fila'),
+    const minhaSessao = sessao;
+    const janelaUso = Number(seletorJanelaUso.value) || 24;
+    // Valida o token primeiro com uma única chamada: evita que um erro de digitação dispare 5 respostas 401 de uma vez
+    // e acione o bloqueio de força bruta (SEG_FORCA_BRUTA_MAX=5) na primeira tentativa.
+    const fila = await api('/api/painel/fila');
+    const [log, eventos, feedback, uso] = await Promise.all([
       api('/api/painel/log?limite=50'),
       api('/api/painel/eventos?limite=50'),
+      api('/api/painel/feedback?limite=50'),
+      api(`/api/painel/uso?janela_h=${encodeURIComponent(janelaUso)}`),
     ]);
+    if (minhaSessao !== sessao) return;
     dados = {
       pendentes: fila.pendentes || [],
       respondidos: fila.respondidos || [],
       log: log.registros || [],
+      feedback,
+      uso,
       eventos: eventos.eventos || [],
       incidente: dados.incidente,
     };
@@ -368,7 +663,9 @@
     resultadoTriagem.textContent = '';
     resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Analisando os eventos de segurança...' }));
     try {
+      const minhaSessao = sessao;
       const alerta = await api(`/api/painel/incidentes?janela_h=${encodeURIComponent(janela)}`);
+      if (minhaSessao !== sessao) return;
       dados.incidente = alerta;
       desenharTriagem(alerta);
       mostrar('');
@@ -380,8 +677,29 @@
     }
   }
 
+  async function carregarUso() {
+    const janela = Number(seletorJanelaUso.value) || 24;
+    seletorJanelaUso.disabled = true;
+    conteudoUso.textContent = '';
+    conteudoUso.appendChild(el('p', { classe: 'ajuda', texto: 'Carregando métricas de uso...' }));
+    try {
+      const minhaSessao = sessao;
+      const uso = await api(`/api/painel/uso?janela_h=${encodeURIComponent(janela)}`);
+      if (minhaSessao !== sessao) return;
+      dados.uso = uso;
+      desenharUso(uso);
+      mostrar('');
+    } catch (erro) {
+      tratarErro(erro);
+      desenharUso(dados.uso);
+    } finally {
+      seletorJanelaUso.disabled = false;
+    }
+  }
+
   async function entrar(token) {
     guardarToken(token);
+    mostrar('Carregando painel...');
     try {
       await carregar();
       mostrar('');
@@ -407,6 +725,7 @@
     entrar(token);
   });
 
+  seletorJanelaUso.addEventListener('change', carregarUso);
   botaoTriagem.addEventListener('click', gerarTriagem);
 
   $('atualizar').addEventListener('click', async () => {
@@ -415,9 +734,12 @@
   });
 
   $('sair').addEventListener('click', () => {
+    sessao += 1;
     apagarToken();
-    dados = { pendentes: [], respondidos: [], log: [], eventos: [], incidente: null };
+    dados = { pendentes: [], respondidos: [], log: [], feedback: null, uso: null, eventos: [], incidente: null };
+    $('n-feedback').textContent = '0';
     desenharTriagem(null);
+    desenharUso(null);
     tabelaEventos.textContent = '';
     mostrarAcesso('Você saiu. O token foi apagado desta aba.', false);
   });
