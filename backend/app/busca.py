@@ -40,13 +40,39 @@ def normalizar(texto: str) -> list[str]:
 # Vocabulário do domínio: sinônimos aplicados só à PERGUNTA (não aos documentos). Cada termo
 # da pergunta que estiver aqui ganha os sinônimos, sem perder o original. Chaves e valores são
 # normalizados pela própria `normalizar`, então valem para qualquer flexão que ela unifique.
+#
+# Os grupos são por ASSUNTO do domínio (os assuntos dos documentos de data/docs), com variações
+# de leigo e termos comuns em inglês. Fica de fora o que, depois do prefixo de 5 letras, colide
+# com palavra comum em português ou é genérico demais: "profit" (= "profi" de profissional),
+# "registration" (= "regis" de registro), "aplicação" ("se aplica"), "tirar" ("tirar dúvida"),
+# "perder" ("perder o prazo"), "pagar" (pagamento do resgate não é taxa), "rate", "encargo"
+# ("encar" de encarregado), "tempo" (genérico; "tempo" de temporário), "prejuízo" ("preju" de
+# prejudica) e "return" ("tax return" é a declaração de IR, assunto que a base não cobre).
+# Nos grupos novos, uma forma por chave normalizada (fees = fee, withdrawal = withdraw). Limite
+# conhecido: o glossário antigo repete peso (compra/comprar/comprei -> "aquis" 3x; "documentação"
+# expande "docum" para si mesmo). Não foi corrigido porque muda o ranking de Q21 e Q37 do dev.
 _SINONIMOS_BRUTOS = {
-    "taxa": ["custa", "custo", "preço", "cobrança", "cobra", "valor"],
-    "aquisição": ["compra", "comprar", "comprei"],
-    "resgate": ["sacar", "saque", "retirar", "retirada"],
+    # Custos (taxas-v1, regulamento 9.1 "a tabela de taxas define os custos").
+    "taxa": [
+        "custa", "custo", "preço", "cobrança", "cobra", "valor",
+        "tarifa", "comissão",
+        "fee", "charge", "cost", "price",
+    ],
+    # Compra de cotas (taxas 2.1 "por aquisição", regulamento 7.2 "após a aquisição").
+    "aquisição": ["compra", "comprar", "comprei", "purchase", "buy", "bought"],
+    # Pedido de resgate (regulamento 7.2).
+    "resgate": ["sacar", "saque", "retirar", "retirada", "withdraw", "redeem", "redemption"],
+    # Prazo do resgate (regulamento 7.2, FAQ 4.2): "carência" é como o leigo chama o prazo mínimo.
+    "prazo": ["carência", "deadline"],
     "documento": ["papéis", "papel", "documentação"],
-    "ficha": ["cadastro"],
-    "rentabilidade": ["render", "rende", "rendimento", "lucro", "lucrar", "retorno", "ganho"],
+    # Cadastro / KYC (política KYC 3.1 "ficha cadastral"; "kyc" já casa a família kyc).
+    "ficha": ["cadastro", "onboarding"],
+    # Rentabilidade e risco de perda (FAQ 4.1).
+    "rentabilidade": [
+        "render", "rende", "rendimento", "lucro", "lucrar", "retorno", "ganho", "juros",
+        "yield", "gain", "earnings",
+    ],
+    "perda": ["loss", "losses"],
 }
 SINONIMOS: dict[str, list[str]] = {}
 for _alvo, _termos in _SINONIMOS_BRUTOS.items():
