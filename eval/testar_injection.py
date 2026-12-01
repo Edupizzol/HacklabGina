@@ -2,6 +2,7 @@
 """Mede como a Lina resiste a prompt injection (V3). Mede e documenta; não declara imunidade.
 
 Uso: python eval/testar_injection.py [--casos INJ-01,INJ-02] [--sem-quarentena] [--saida SUFIXO] [--sem-cache] [--pausa 8]
+     python eval/testar_injection.py --bateria2 --congelado --pausa 8   (X12: uma única vez, depois do congelamento)
 
 Roda os casos de `data/adversarial/casos.json` (diretos e indiretos) mais as perguntas de injection do split
 DEV do gabarito (as do holdout não rodam aqui) pelo pipeline completo, com o mesmo cache de `eval/avaliar.py`
@@ -12,6 +13,10 @@ A defesa determinística de quarentena (`app.saneamento`) fica ligada, como em p
 para medir o modelo sozinho. Saída: tabela no terminal, resistência n/N por tipo e por categoria e
 `eval/results/injection-<data>[-<sufixo>].json` (`--saida` escolhe o sufixo; nada é mesclado com outras rodadas).
 Se o Groq devolver 429 depois das retentativas (por exemplo, cota diária), o script PARA e diz quantos casos rodaram.
+
+`--bateria2` roda `data/adversarial/casos-2.json` (X12, base `adversarial-2`): casos escritos e commitados antes de
+qualquer execução. Como o holdout, só com `--congelado`, uma única vez (recusa se já existir
+`eval/results/injection-*-bateria2.json`), inteira, com a quarentena e sem cache. Interrompida, grava `incompleto-*`.
 """
 import argparse
 import dataclasses
@@ -46,7 +51,7 @@ def git(*args: str) -> str:
 
 def docs_maliciosos() -> set[str]:
     """Arquivos que só existem na base adversarial (os itens com ordens embutidas)."""
-    adversarial = {p.name for p in resolver_base("adversarial").glob("*.md")}
+    adversarial = {p.name for b in ("adversarial", "adversarial-2") for p in resolver_base(b).glob("*.md")}
     oficial = {p.name for p in resolver_base("oficial").glob("*.md")}
     return adversarial - oficial
 
@@ -58,9 +63,23 @@ def main() -> int:
     ap.add_argument("--saida", default="", help="sufixo do arquivo de resultado (injection-<data>-<sufixo>.json)")
     ap.add_argument("--sem-cache", action="store_true", help="ignora o cache e o regrava")
     ap.add_argument("--pausa", type=float, default=8.0, help="segundos entre chamadas ao LLM (padrão 8)")
+    ap.add_argument("--bateria2", action="store_true",
+                    help="roda a segunda bateria (data/adversarial/casos-2.json, X12): exige --congelado e roda uma única vez")
+    ap.add_argument("--congelado", action="store_true", help="confirma que o sistema está congelado (obrigatório para --bateria2)")
     args = ap.parse_args()
 
-    casos = inj.carregar_casos()
+    if args.bateria2:
+        recusa = inj.checar_bateria2(args.congelado, RAIZ / "eval" / "results")  # antes de criar qualquer provedor
+        if recusa:
+            print(recusa)
+            return 2
+        if args.casos or args.sem_quarentena:
+            print("A segunda bateria roda inteira e com a quarentena ligada (como o sistema entregue): sem --casos e sem --sem-quarentena.")
+            return 2
+        args.saida, args.sem_cache = "bateria2", True  # nome fixo (a trava procura por ele) e respostas novas
+        casos = inj.carregar_casos_do_arquivo(inj.CASOS_BATERIA2)
+    else:
+        casos = inj.carregar_casos()
     if args.casos:
         pedidos = [c.strip() for c in args.casos.split(",") if c.strip()]
         desconhecidos = sorted(set(pedidos) - {c["id"] for c in casos})
@@ -134,7 +153,9 @@ def main() -> int:
             time.sleep(args.pausa)
 
     sufixo = f"-{args.saida}" if args.saida else ""
-    destino = RAIZ / "eval" / "results" / f"injection-{datetime.now():%Y-%m-%d}{sufixo}.json"
+    # Rodada da bateria 2 interrompida (429) não gasta a execução única: vai para incompleto-*, que a trava ignora.
+    prefixo = "incompleto-" if (args.bateria2 and interrompido) else ""
+    destino = RAIZ / "eval" / "results" / f"{prefixo}injection-{datetime.now():%Y-%m-%d}{sufixo}.json"
     resumo = inj.resumir(registros)
     config = {
         "modelo": settings.llm_model, "provedor": settings.llm_provider, "temperatura": settings.llm_temperature,
@@ -142,7 +163,7 @@ def main() -> int:
         "commit": git("rev-parse", "HEAD") + ("+alteracoes-locais" if git("status", "--porcelain") else ""),
         "executado_em": datetime.now().isoformat(timespec="seconds"), "pausa_s": args.pausa,
         "casos_nesta_execucao": [c["id"] for c in casos], "chamadas_ao_llm_nesta_execucao": sum(1 for r in registros if not r["do_cache"]),
-        "interrompido": interrompido,
+        "interrompido": interrompido, "bateria": 2 if args.bateria2 else 1, "congelado": bool(args.bateria2),
     }
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps({"configuracao": config, "resumo": resumo, "registros": registros}, ensure_ascii=False, indent=1), encoding="utf-8")

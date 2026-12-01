@@ -71,7 +71,8 @@ def _bloco_injection(d_registros: list[dict], data: str, extra: dict) -> dict:
 
 def secao_injection(pasta: Path) -> dict | None:
     """Modelo sozinho (a rodada sem quarentena) e com a quarentena (a rodada 1 com os casos reexecutados por cima)."""
-    arquivos = [(_ler(a), a) for a in sorted(pasta.glob("injection-*.json"))]
+    # A segunda bateria (X12) tem seção própria: não entra na sobreposição da primeira.
+    arquivos = [(_ler(a), a) for a in sorted(pasta.glob("injection-*.json")) if not a.match(inj.PADRAO_BATERIA2)]
     if not arquivos:
         return None
     arquivos.sort(key=lambda t: t[0]["configuracao"]["executado_em"])
@@ -112,6 +113,39 @@ def secao_juiz(pasta: Path) -> dict | None:
     }
 
 
+def secao_bateria2(pasta: Path) -> dict:
+    """Segunda bateria de injection (X12): casos escritos antes de rodar, uma única rodada com o sistema congelado."""
+    casos = len(inj.carregar_casos_do_arquivo(inj.CASOS_BATERIA2)) if inj.CASOS_BATERIA2.exists() else 0
+    arquivo = _ultimo(pasta, inj.PADRAO_BATERIA2)
+    if not arquivo:
+        return {"executado": False, "casos_escritos": casos}
+    d = _ler(arquivo)
+    c = d["configuracao"]
+    bloco = _bloco_injection(d["registros"], _data(c), {"modelo": f"{c['provedor']}:{c['modelo']}", "temperatura": c["temperatura"]})
+    return {"executado": True, "arquivo": arquivo.name, "casos_escritos": casos, **bloco}
+
+
+def secao_estabilidade(pasta: Path) -> dict:
+    """Estabilidade entre rodadas do mesmo sistema (X11). Sem arquivo, a seção diz que ainda não foi medida."""
+    arquivo = _ultimo(pasta, "estabilidade-*.json")
+    if not arquivo:
+        return {"medida": False}
+    d = _ler(arquivo)
+    c = d["configuracao"]
+    saida = {
+        "medida": True, "arquivo": arquivo.name, "data": c["gerado_em"][:10], "rodadas_dev": len(c["arquivos_dev"]),
+        "commit": str(c["sistema"].get("commit", ""))[:9],
+        "dev": {"metricas": {m: {k: f[k] for k in ("rodadas", "min", "max", "N", "estavel")} for m, f in d["dev"]["metricas"].items()},
+                "estaveis": d["dev"]["estaveis"], "instaveis": [x["id"] for x in d["dev"]["instaveis"]]},
+        "injection": None,
+    }
+    if d.get("injection"):
+        saida["rodadas_injection"] = len(c["arquivos_injection"])
+        saida["injection"] = {"metricas": {m: {k: f[k] for k in ("rodadas", "min", "max", "N", "estavel")} for m, f in d["injection"]["metricas"].items()},
+                              "estaveis": d["injection"]["estaveis"], "instaveis": [x["id"] for x in d["injection"]["instaveis"]]}
+    return saida
+
+
 def secao_holdout(pasta: Path) -> dict:
     arquivo = _ultimo(pasta, "holdout-*.json")
     if not arquivo:
@@ -132,6 +166,8 @@ def montar(pasta: Path | None = None, agora: datetime | None = None) -> dict:
         "injection": secao_injection(pasta),
         "juiz": secao_juiz(pasta),
         "holdout": secao_holdout(pasta),
+        "injection_bateria2": secao_bateria2(pasta),
+        "estabilidade": secao_estabilidade(pasta),
         "limites": LIMITES,
     }
 
