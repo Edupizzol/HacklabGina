@@ -46,3 +46,29 @@ jobs:
           python eval/validar_gabarito.py
           python eval/validar_corpus.py
           python eval/medir_recuperacao.py --split dev
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -e "backend[dev,e2e]"
+
+      - name: Install Playwright Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        env:
+          LLM_PROVIDER: fake
+        run: python -m pytest e2e -q
