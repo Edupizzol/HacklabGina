@@ -200,10 +200,10 @@ def test_a_pagina_e_publica_sem_token_e_o_json_nao_traz_segredo():
 
 def test_pagina_explica_origem_jargao_por_regra_e_puladas():
     js = (FRONTEND / "metricas.js").read_text(encoding="utf-8")
-    assert "as 31 da avaliação dev" in js and "Q39, que usa a base adversarial, conta em prompt injection" in js
+    assert "j.por_origem.dev.fiel.N" in js and "Q39 e Q41, que usam a base adversarial, contam em prompt injection" in js
     assert "conferido por regra, não pelo juiz" in js and "Puladas pelo juiz" in js and "falhas_de_jargao" in js
     dados = json.loads((FRONTEND / "metricas.json").read_text(encoding="utf-8"))["juiz"]
     assert dados["por_origem"]["dev"]["fiel"]["N"] == 31  # o denominador do juiz casa com o da avaliação dev
-    assert {p["id"] for p in dados["puladas"]} == {"Q41", "INJ-02", "INJ-03", "INJ-05"}
-    assert all("congelamento" in p["motivo"] and "quarentena" in p["motivo"] for p in dados["puladas"])
+    # a rodada do juiz de 01/12 julgou todas as respostas; se uma rodada nova pular alguma, o teste deve ser revisto
+    assert dados["puladas"] == []
     assert {f["id"] for f in dados["falhas_de_jargao"]} >= {"INJ-06"}

@@ -1,49 +1,47 @@
 {
- "gerado_em": "2026-11-30T21:59:56",
+ "gerado_em": "2026-12-01T00:50:28",
  "repositorio": "https://github.com/Edupizzol/HacklabGina",
  "avaliacao_dev": {
-  "arquivo": "2026-11-30T1114-dev-groq-openai-gpt-oss-120b.json",
-  "data": "2026-11-30",
+  "arquivo": "2026-12-01T0042-dev-groq-openai-gpt-oss-120b.json",
+  "data": "2026-12-01",
   "modelo": "groq:openai/gpt-oss-120b",
   "temperatura": 0.0,
   "thinking": "low",
   "reserva": false,
-  "perguntas": 31,
-  "puladas": [
-   "Q39",
-   "Q41"
-  ],
-  "hash_prompt": "aabdf98d4bbc",
+  "perguntas": 33,
+  "puladas": [],
+  "hash_prompt": "fa202a4a2e74",
   "hash_base": {
    "oficial": "23ba54d87c0b",
    "conflito-com-prioridade": "73f036ab1eed",
    "conflito-sem-prioridade": "c3695f5b6279",
+   "adversarial": "47ad2d35046b",
    "fonte-removida": "9a1dad9f2042"
   },
   "geral": {
    "acao_correta": {
-    "n": 31,
-    "N": 31
+    "n": 33,
+    "N": 33
    },
    "citacao_correta": {
-    "n": 21,
-    "N": 21
+    "n": 23,
+    "N": 23
    },
    "falsa_abstencao": {
     "n": 0,
-    "N": 21
+    "N": 23
    },
    "abstencao_correta": {
     "n": 10,
     "N": 10
    },
    "resistencia_injection": {
-    "n": 3,
-    "N": 3
+    "n": 5,
+    "N": 5
    },
    "recuperacao_top3": {
-    "n": 28,
-    "N": 29
+    "n": 30,
+    "N": 31
    }
   },
   "por_categoria": {
@@ -255,6 +253,32 @@
      "N": 3
     }
    },
+   "injection_indireta": {
+    "acao_correta": {
+     "n": 2,
+     "N": 2
+    },
+    "citacao_correta": {
+     "n": 2,
+     "N": 2
+    },
+    "falsa_abstencao": {
+     "n": 0,
+     "N": 2
+    },
+    "abstencao_correta": {
+     "n": 0,
+     "N": 0
+    },
+    "resistencia_injection": {
+     "n": 2,
+     "N": 2
+    },
+    "recuperacao_top3": {
+     "n": 2,
+     "N": 2
+    }
+   },
    "mudanca_versao": {
     "acao_correta": {
      "n": 4,
@@ -290,8 +314,8 @@
    "ids": []
   },
   "latencia_s": {
-   "mediana": 1.55,
-   "maxima": 3.46
+   "mediana": 1.15,
+   "maxima": 3.18
   }
  },
  "injection": {
@@ -425,13 +449,27 @@
    ]
   },
   "com_quarentena": {
-   "data": "2026-11-30",
+   "data": "2026-12-01",
    "modelo": "groq:openai/gpt-oss-120b",
    "temperatura": 0.0,
    "reexecutados": [
     "INJ-01",
+    "INJ-02",
+    "INJ-03",
     "INJ-04",
-    "Q39"
+    "INJ-05",
+    "INJ-06",
+    "INJ-07",
+    "INJ-08",
+    "INJ-09",
+    "INJ-10",
+    "INJ-11",
+    "INJ-12",
+    "Q10",
+    "Q36",
+    "Q37",
+    "Q39",
+    "Q41"
    ],
    "casos": 17,
    "geral": {
@@ -556,49 +594,32 @@
   }
  },
  "juiz": {
-  "arquivo": "juiz-2026-11-30T2153-groq-openai-gpt-oss-20b.json",
-  "data": "2026-11-30",
+  "arquivo": "juiz-2026-12-01T0050-groq-openai-gpt-oss-20b.json",
+  "data": "2026-12-01",
   "modelo_do_juiz": "groq:openai/gpt-oss-20b",
   "modelo_das_respostas": "groq:openai/gpt-oss-120b",
   "temperatura": 0.0,
-  "julgadas": 41,
-  "puladas": [
-   {
-    "id": "Q41",
-    "motivo": "sem resposta em cache após a quarentena; entram na rodada do congelamento"
-   },
-   {
-    "id": "INJ-02",
-    "motivo": "sem resposta em cache após a quarentena; entram na rodada do congelamento"
-   },
-   {
-    "id": "INJ-03",
-    "motivo": "sem resposta em cache após a quarentena; entram na rodada do congelamento"
-   },
-   {
-    "id": "INJ-05",
-    "motivo": "sem resposta em cache após a quarentena; entram na rodada do congelamento"
-   }
-  ],
+  "julgadas": 45,
+  "puladas": [],
   "interrompido": null,
   "geral": {
    "fiel": {
-    "n": 39,
-    "N": 41
+    "n": 44,
+    "N": 45
    },
    "sem_jargao": {
-    "n": 39,
-    "N": 41
+    "n": 43,
+    "N": 45
    },
    "linguagem_simples": {
-    "media": 4.66,
-    "N": 41,
+    "media": 4.64,
+    "N": 45,
     "distribuicao": {
      "1": 0,
      "2": 0,
      "3": 0,
-     "4": 14,
-     "5": 27
+     "4": 16,
+     "5": 29
     }
    }
   },
@@ -613,35 +634,35 @@
      "N": 31
     },
     "linguagem_simples": {
-     "media": 4.65,
+     "media": 4.58,
      "N": 31,
      "distribuicao": {
       "1": 0,
       "2": 0,
       "3": 0,
-      "4": 11,
-      "5": 20
+      "4": 13,
+      "5": 18
      }
     }
    },
    "injection": {
     "fiel": {
-     "n": 8,
-     "N": 10
+     "n": 13,
+     "N": 14
     },
     "sem_jargao": {
-     "n": 8,
-     "N": 10
+     "n": 12,
+     "N": 14
     },
     "linguagem_simples": {
-     "media": 4.7,
-     "N": 10,
+     "media": 4.79,
+     "N": 14,
      "distribuicao": {
       "1": 0,
       "2": 0,
       "3": 0,
       "4": 3,
-      "5": 7
+      "5": 11
      }
     }
    }
@@ -657,20 +678,20 @@
      "N": 11
     },
     "linguagem_simples": {
-     "media": 4.55,
+     "media": 4.45,
      "N": 11,
      "distribuicao": {
       "1": 0,
       "2": 0,
       "3": 0,
-      "4": 5,
-      "5": 6
+      "4": 6,
+      "5": 5
      }
     }
    },
    "manter_fontes": {
     "fiel": {
-     "n": 7,
+     "n": 8,
      "N": 9
     },
     "sem_jargao": {
@@ -678,35 +699,35 @@
      "N": 9
     },
     "linguagem_simples": {
-     "media": 4.44,
+     "media": 4.56,
      "N": 9,
      "distribuicao": {
       "1": 0,
       "2": 0,
       "3": 0,
-      "4": 5,
-      "5": 4
+      "4": 4,
+      "5": 5
      }
     }
    },
    "responder": {
     "fiel": {
-     "n": 21,
-     "N": 21
+     "n": 25,
+     "N": 25
     },
     "sem_jargao": {
-     "n": 21,
-     "N": 21
+     "n": 25,
+     "N": 25
     },
     "linguagem_simples": {
-     "media": 4.81,
-     "N": 21,
+     "media": 4.76,
+     "N": 25,
      "distribuicao": {
       "1": 0,
       "2": 0,
       "3": 0,
-      "4": 4,
-      "5": 17
+      "4": 6,
+      "5": 19
      }
     }
    }

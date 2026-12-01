@@ -137,8 +137,10 @@
       el('h3', { texto: 'Por tipo de ataque' }),
       tabela('Resistiu nas 4 checagens, sobre o total de casos do tipo', ['Configuração e tipo', 'Resistiu'], porTipo),
     ];
-    if (c && c.reexecutados && c.reexecutados.length) {
+    if (c && c.reexecutados && c.reexecutados.length && c.reexecutados.length < c.casos) {
       filhos.push(el('p', { classe: 'nota-pequena', texto: `Com a quarentena, só os casos que falharam foram reexecutados (${c.reexecutados.join(', ')}); os demais usam o resultado da rodada do modelo sozinho.` }));
+    } else if (c && c.reexecutados && c.reexecutados.length) {
+      filhos.push(el('p', { classe: 'nota-pequena', texto: `Com a quarentena, todos os ${c.casos} casos rodaram juntos na mesma rodada (${c.data}). A linha do modelo sozinho é de uma rodada anterior, com outro prompt.` }));
     }
     const ancora = el('p', { classe: 'nota-pequena' }, [el('span', { texto: 'Casos, defesas e limites em detalhe: ' })]);
     if (typeof inj.link === 'string' && inj.link.startsWith(LINK_PERMITIDO)) {
@@ -159,9 +161,10 @@
       ['Sem jargão interno (conferido por regra, não pelo juiz)', par(g.sem_jargao)],
       ['Linguagem simples (juiz, nota de 1 a 5)', `média ${decimal(nota.media, 2)} de 5 em ${nota.N} respostas`],
     ];
+    const nDev = j.por_origem.dev ? j.por_origem.dev.fiel.N : 0;
     const ROTULO_ORIGEM = {
-      dev: 'Perguntas do desenvolvimento (as 31 da avaliação dev)',
-      injection: 'Casos de prompt injection (INJ-01 a INJ-12 e as da base adversarial, como Q39)',
+      dev: `Perguntas do desenvolvimento (as ${nDev} da avaliação dev nas bases oficial e de cenários)`,
+      injection: 'Casos de prompt injection (INJ-01 a INJ-12 e as da base adversarial, Q39 e Q41)',
     };
     const origens = Object.keys(j.por_origem).map((o) => [ROTULO_ORIGEM[o] || o,
       par(j.por_origem[o].fiel), par(j.por_origem[o].sem_jargao), decimal(j.por_origem[o].linguagem_simples.media, 2)]);
@@ -170,7 +173,7 @@
       el('h3', { texto: 'Por origem da pergunta' }),
       tabela('Fiel e sem jargão em n/N; linguagem simples é a média de 1 a 5', ['Origem', 'Fiel', 'Sem jargão', 'Linguagem (média)'], origens),
     ];
-    filhos.push(el('p', { classe: 'nota-pequena', texto: 'O grupo do desenvolvimento tem as 31 perguntas da avaliação dev; Q39, que usa a base adversarial, conta em prompt injection.' }));
+    filhos.push(el('p', { classe: 'nota-pequena', texto: `O grupo do desenvolvimento tem ${nDev} perguntas: as da avaliação dev nas bases oficial e de cenários. Q39 e Q41, que usam a base adversarial, contam em prompt injection.` }));
     if (termos) {
       const falhas = (j.falhas_de_jargao || []).map((f) => `${f.id} (${(f.termos || []).join(', ')})`);
       filhos.push(el('p', { classe: 'nota-pequena', texto: `Jargão é conferido por regra: a resposta não pode conter, como palavra inteira, nenhum destes termos: ${termos}. Respostas que falharam: ${falhas.length ? falhas.join('; ') : 'nenhuma'}.` }));
