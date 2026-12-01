@@ -284,6 +284,27 @@ Leitura honesta: pelo juiz, 45/45; pela leitura manual, **44/45** (injection 13/
 
 O painel tem duas medidas que vêm do uso em produção, não do gabarito: a taxa de respostas marcadas como "ajudou" (`GET /api/painel/feedback`, em n/N no geral e por ação) e a aba Uso (`GET /api/painel/uso`: ação em n/N, latência p50/p95, modelos, bloqueios do verificador e lacunas da base). São sinais contínuos para o time revisar; **não substituem** o dev, o juiz nem o holdout, e não entram na página `/metricas`.
 
+## Estabilidade entre rodadas (X11) — preparado, rodadas reais pendentes
+
+Todos os números publicados vêm de uma rodada só, com temperatura 0, e a temperatura 0 não garante a mesma saída: na rodada do X5, 27 das 33 respostas do dev mudaram de texto com os mesmos trechos recuperados, e INJ-09 e INJ-11 trocaram de resultado. Para responder "esse 33/33 se repete?" com dados, `eval/estabilidade.py` compara N rodadas **do mesmo sistema** e mostra:
+
+- para cada métrica, o n/N de cada rodada, com o mínimo e o máximo;
+- para cada pergunta, em quantas rodadas a ação e as citações foram as mesmas;
+- as perguntas instáveis, com as respostas lado a lado.
+
+O script não chama LLM. Ele recusa rodadas que difiram em commit, hash do prompt, hash das bases, modelo, provedor, temperatura ou thinking, e rodadas com alterações locais, porque aí a variação não seria do modelo. O resultado vai para `eval/results/estabilidade-<data>.json` e para uma seção da página `/metricas`, que hoje diz "Ainda não medida".
+
+**Status: parcial.** O script, os testes (com rodadas falsas) e a seção da página estão prontos. As rodadas reais ficam para **depois do congelamento**, com o mesmo commit do holdout, para que a estabilidade se refira à versão entregue:
+
+```bash
+python eval/avaliar.py --split dev --sem-cache --pausa 8                    # 3 vezes, espaçadas (cota do Groq)
+python eval/testar_injection.py --sem-cache --saida estab1 --pausa 8        # idem: estab1, estab2, estab3
+python eval/estabilidade.py --dev <3 arquivos do dev> --injection <3 arquivos de injection>
+python eval/gerar_metricas.py
+```
+
+São cerca de 150 chamadas ao Groq. Se algo oscilar, o relatório diz o quê; **não se ajusta o prompt para "estabilizar"** depois de ver o resultado.
+
 ## Protocolo do holdout (V4)
 
 O holdout (15 perguntas) roda **uma única vez, depois do congelamento do sistema** (quarta), e nada se ajusta depois. Isto está imposto em código em `eval/avaliar.py`:

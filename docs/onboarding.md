@@ -221,6 +221,7 @@ python eval/testar_injection.py --sem-quarentena                 # mede o modelo
 python eval/juiz.py                                              # juiz (20b) sobre respostas já em cache
 python eval/juiz.py --recalcular eval/results/<arquivo-do-juiz>.json   # reaplica a regra de jargão, sem LLM
 python eval/gerar_metricas.py                                    # recria frontend/metricas.json
+python eval/estabilidade.py --dev A.json B.json C.json           # X11, sem LLM: variação entre rodadas do mesmo sistema
 python eval/smoke_deploy.py --url https://lina-responde.vercel.app --pausa 7   # Q01–Q12 num deploy
 ```
 
@@ -230,6 +231,7 @@ Depois de qualquer rodada: `python eval/gerar_metricas.py` e commitar o `fronten
 
 ```bash
 python eval/avaliar.py --split holdout --congelado --pausa 8
+python eval/testar_injection.py --bateria2 --congelado --pausa 8   # X12: segunda bateria, também uma vez só
 ```
 
 Por quê: o dev já está sobreajustado (ajustamos prompt e verificador olhando essas perguntas). O holdout é o único número honesto, e só vale se rodar uma vez, com o sistema congelado, sem ajustar nada depois. O código impõe isso: recusa sem `--congelado`, recusa se já existir `eval/results/holdout-*.json`, não aceita `--limite`, desliga o modelo reserva e grava o hash do `sistema.md`, o modelo e o commit. Se houver falha do provedor no meio, o resultado vai para `incompleto-holdout-*.json` e não gasta a execução. **Não foi executado ainda.** Só rode quando o Edu e o time decidirem que o sistema está congelado.
