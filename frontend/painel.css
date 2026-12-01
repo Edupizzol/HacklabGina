@@ -1,0 +1,75 @@
+/* Painel do humano: reutiliza os tokens de styles.css (DESIGN.md). Operate: densidade e clareza, sem ornamento. */
+.pagina-painel { grid-template-rows: minmax(0, 1fr) auto; }
+
+.topo-painel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.topo-acoes { display: flex; gap: 8px; }
+.topo-acoes[hidden] { display: none; }  /* o display:flex acima anularia o atributo hidden */
+.botao-claro {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 150ms ease-out;
+}
+.botao-claro:hover { background: rgba(255, 255, 255, 0.14); }
+.botao-claro:focus-visible { outline-color: #ffffff; }
+
+.pagina-painel .topo-conteudo, .painel-conteudo { max-width: 72rem; }  /* mais larga que o chat: a tabela do log tem 8 colunas */
+.painel-conteudo { margin: 0 auto; padding: 20px var(--espaco) 28px; }
+
+.acesso { max-width: 28rem; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
+.acesso h2 { margin: 0 0 10px; font-size: 1rem; }
+.acesso label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.linha-acesso { display: flex; gap: 10px; }
+.linha-acesso input { flex: 1 1 auto; min-height: 44px; padding: 0 12px; background: var(--superficie); border: 1px solid var(--filete-forte); border-radius: 8px; caret-color: var(--petroleo); }
+.acesso .ajuda { margin-top: 8px; }
+
+.abas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.aba {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--superficie);
+  border: 1px solid var(--filete-forte);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--petroleo-escuro);
+  transition: background-color 150ms ease-out;
+}
+.aba:hover { background: var(--petroleo-suave); }
+.aba[aria-selected="true"] { background: var(--petroleo-suave); border-color: var(--petroleo); }
+.contagem { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 6px; background: var(--superficie); border: 1px solid var(--filete-forte); border-radius: 999px; font-size: 0.75rem; text-align: center; }
+
+.cartao { background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
+.cartao-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.cartao-protocolo { font-weight: 700; }
+.cartao-hora { margin-left: auto; font-size: 0.8125rem; color: var(--tinta-3); }
+.cartao-pergunta { margin: 0 0 8px; max-width: 65ch; overflow-wrap: anywhere; }
+.cartao-meta { margin: 0 0 10px; font-size: 0.8125rem; color: var(--tinta-2); }
+.cartao-nota { margin: 0; padding: 8px 12px; background: var(--ok-fundo); border: 1px solid var(--ok-borda); border-radius: 8px; color: var(--ok-tinta); font-size: 0.875rem; overflow-wrap: anywhere; }
+.cartao-nota strong { font-weight: 700; }
+.form-nota label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+.form-nota textarea { width: 100%; min-height: 56px; max-height: 9rem; }
+.form-nota .enviar { margin-top: 8px; }
+
+.vazio { padding: 16px; background: var(--superficie); border: 1px dashed var(--filete-forte); border-radius: var(--raio); color: var(--tinta-2); }
+
+.tabela-rolavel { overflow-x: auto; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); }
+.tabela-log { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.tabela-log caption { padding: 10px 12px; text-align: left; font-weight: 600; color: var(--tinta-2); }
+.tabela-log th, .tabela-log td { padding: 8px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--filete); }
+.tabela-log th { font-weight: 700; color: var(--tinta-2); white-space: nowrap; }
+.tabela-log td.nowrap, .tabela-log .selo { white-space: nowrap; }
+.tabela-log .celula-pergunta { min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere; }
+
+.estado-painel { min-height: 1.25rem; margin: 8px 0 0; font-size: 0.875rem; color: var(--tinta-2); }
+.estado-painel.erro { color: var(--erro-tinta); font-weight: 600; }
+
+@media (max-width: 520px) {
+  .linha-acesso { flex-direction: column; }
+  .cartao-hora { margin-left: 0; flex-basis: 100%; }
+}
+.pagina-painel .rodape-conteudo { max-width: 72rem; }

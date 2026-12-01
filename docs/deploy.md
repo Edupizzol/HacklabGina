@@ -33,8 +33,11 @@ Os caminhos do código (`data/docs`, `frontend`, `backend/prompts`) são relativ
 | `LLM_FALLBACK_MODEL` | `gemini-3.8-flash` | |
 | `GROQ_API_KEY` | (a chave) | **SEGREDO**: marcar como **Sensitive** |
 | `GEMINI_API_KEY` | (a chave) | **SEGREDO**: marcar como **Sensitive** |
+| `PAINEL_TOKEN` | (valor aleatório, ex.: `python -c "import secrets; print(secrets.token_urlsafe(32))"`) | **SEGREDO**: Sensitive; senha do painel em `/painel`. Production e Preview, todas as branches |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | criadas pela integração do Redis (abaixo) | não cadastre à mão; vêm do passo 4b |
 
    Nunca cole as chaves em arquivo do repositório, em issue, em PR ou em mensagem. Mudar uma variável só vale para os próximos deploys (faça um novo deploy depois de trocar).
+   **4b. Redis (Upstash) para o log e a fila do painel:** no projeto, Storage → Create Database → **Upstash for Redis**, plano **Free**, região **US East (iad1)**, nome `lina-redis`, conectado a Production e Preview (ou pelo CLI: `npx vercel@latest integration add upstash/upstash-kv --name lina-redis --billing-plan free --meta primaryRegion=iad1 --meta autoUpgrade=false --meta prodPack=false --environment production --environment preview`, depois de aceitar os termos da Upstash no navegador). A integração cria `KV_URL`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN` e `REDIS_URL`. O app usa `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Sem Redis, o log e a fila ficam só na memória de cada instância (o painel aparece vazio e perde tudo): é aceitável para testes, não para produção.
 5. **Deploy**.
 6. Abrir o link, fazer uma pergunta e rodar o smoke test no link público:
 
@@ -44,7 +47,8 @@ python eval/smoke_deploy.py --url https://<seu-projeto>.vercel.app --pausa 7
 
    Ele pergunta Q01–Q12 do gabarito (com a data de cada pergunta) e imprime id, ação esperada, ação obtida, citações e latência, e no fim "n/12" ações corretas. A pausa de 7 s respeita o limite de 10 requisições por minuto.
 
-7. Guardar o link no `README.md` (seção Demo) e o resultado do smoke no PR.
+7. Abrir `https://<seu-projeto>.vercel.app/painel` e entrar com o `PAINEL_TOKEN`: pergunte algo fora da base (ex.: "Quanto vou pagar de imposto de renda?") e confira que o item aparece em "Pendentes" com o mesmo protocolo que o chat mostrou.
+8. Guardar o link no `README.md` (seção Demo) e o resultado do smoke no PR.
 
 ## Limites e cuidados
 

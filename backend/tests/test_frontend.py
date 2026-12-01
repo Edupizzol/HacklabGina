@@ -88,7 +88,7 @@ def test_js_trata_os_estados_e_erros_pedidos():
 
 
 def test_sem_recursos_externos():
-    for nome in ("index.html", "styles.css", "app.js"):
+    for nome in ("index.html", "styles.css", "app.js", "painel.html", "painel.css", "painel.js"):
         texto = (FRONTEND / nome).read_text(encoding="utf-8")
         externos = re.findall(r"""(?:src|href)=["'](https?://[^"']+)""", texto) + re.findall(r"""url\(\s*['"]?https?://""", texto)
         assert externos in ([], ["https://github.com/Edupizzol/HacklabGina"]), (nome, externos)
@@ -139,3 +139,26 @@ def test_js_mostra_a_mensagem_do_servidor_nos_erros_5xx():
     assert "json.erro" in js and "json.detail" in js
     assert "A Lina está indisponível no momento. Tente de novo em instantes." in js  # frase padrão sem corpo
     assert "Sem conexão com o servidor" in js  # só para falha de rede ou timeout
+
+
+def test_chat_mostra_o_protocolo_junto_do_aviso_de_encaminhamento():
+    js = (FRONTEND / "app.js").read_text(encoding="utf-8")
+    assert "Protocolo: ${dados.protocolo}" in js and "if (dados.protocolo)" in js
+
+
+def test_painel_js_nunca_insere_html_e_guarda_o_token_so_em_sessionstorage():
+    js = (FRONTEND / "painel.js").read_text(encoding="utf-8")
+    for proibido in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "localStorage"):
+        assert proibido not in js, proibido
+    assert "sessionStorage" in js and "textContent" in js
+    assert "Authorization: `Bearer ${lerToken()}`" in js
+    assert "Marcar como respondido" in js and "Últimas respostas" in js
+
+
+def test_painel_html_tem_rotulos_abas_e_nao_e_indexado():
+    html = (FRONTEND / "painel.html").read_text(encoding="utf-8")
+    assert 'for="token"' in html and 'id="token"' in html and 'type="password"' in html
+    assert 'role="tablist"' in html and html.count('role="tab"') == 3 and html.count('role="tabpanel"') == 3
+    assert "Pendentes" in html and "Respondidos" in html and "Últimas respostas" in html
+    assert 'name="robots" content="noindex, nofollow"' in html
+    assert 'aria-live' in html or 'role="status"' in html

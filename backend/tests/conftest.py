@@ -1,6 +1,8 @@
 import pytest
 
+import app.armazenamento as armazenamento
 import app.main as main
+from app.armazenamento import Memoria
 from app.ratelimit import LimitadorJanela
 
 
@@ -11,3 +13,9 @@ def limitador_desligado(monkeypatch):
     Os testes de rate limit trocam por um limitador próprio.
     """
     monkeypatch.setattr(main, "limitador", LimitadorJanela(0))
+
+
+@pytest.fixture(autouse=True)
+def armazenamento_em_memoria(monkeypatch):
+    """Cada teste tem log e fila novos em memória: nada vaza entre testes e nunca se fala com o Redis de verdade."""
+    monkeypatch.setattr(armazenamento, "_instancia", Memoria())

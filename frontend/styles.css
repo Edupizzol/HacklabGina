@@ -199,6 +199,8 @@ input[type="date"] {
   line-height: 1.45;
 }
 .nota svg { flex: none; margin-top: 2px; }
+.nota-texto { display: flex; flex-direction: column; gap: 2px; }
+.protocolo { font-weight: 700; }
 .nota.enc { background: var(--enc-fundo); color: var(--enc-tinta); border-color: var(--enc-borda); }
 .nota.discreta { padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 0.8125rem; }
 

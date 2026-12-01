@@ -208,10 +208,9 @@
       el('p', { classe: 'texto', texto: dados.resposta }),
     ];
     if (dados.acao === 'abster_e_encaminhar') {
-      conteudo.push(el('p', { classe: 'nota enc' }, [
-        icone('encaminhar'),
-        el('span', { texto: 'Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.' }),
-      ]));
+      const textoNota = [el('span', { texto: 'Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.' })];
+      if (dados.protocolo) textoNota.push(el('span', { classe: 'protocolo', texto: `Protocolo: ${dados.protocolo}` }));
+      conteudo.push(el('p', { classe: 'nota enc' }, [icone('encaminhar'), el('span', { classe: 'nota-texto' }, textoNota)]));
     }
     if (dados.motivo_verificador) {
       conteudo.push(el('p', { classe: 'nota discreta' }, [

@@ -131,6 +131,9 @@ def test_o_que_o_app_le_em_tempo_de_execucao_chega_a_funcao_na_vercel():
     lidos = _lidos_em_tempo_de_execucao()
     assert any(c.startswith("data/docs/") for c in lidos) and any(c.startswith("frontend/") for c in lidos)
     assert "backend/prompts/sistema.md" in lidos
+    for arquivo in ("frontend/painel.html", "frontend/painel.js", "frontend/painel.css"):
+        assert arquivo in lidos, arquivo  # o painel precisa estar no pacote enviado
+    assert "backend/app/armazenamento.py" in lidos and "backend/app/painel.py" in lidos
     for caminho in lidos:
         assert not _ignorado_pelo_gitignore(caminho, padroes), f".vercelignore impede o envio de {caminho}"
         assert not _casa_algum(caminho, excluir), f"excludeFiles remove {caminho} da função"

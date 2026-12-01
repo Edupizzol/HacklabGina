@@ -5,12 +5,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.config import get_settings
 from app.llm import create_provider
+from app.painel import router as painel_router
 from app.pipeline import responder
 from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
 
@@ -93,6 +94,14 @@ def _perguntar(corpo: PerguntaIn) -> dict:
     except ValueError:
         raise HTTPException(503, "Assistente indisponível no momento.") from None
     return responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
+
+
+app.include_router(painel_router)  # /api/painel/*: protegido por PAINEL_TOKEN e também sujeito ao rate limit (/api/)
+
+
+@app.get("/painel", include_in_schema=False)
+def pagina_do_painel() -> FileResponse:
+    return FileResponse(FRONTEND / "painel.html")
 
 
 # O frontend (HTML/CSS/JS puros, sem build) é servido em "/". Fica por último para não encobrir /api/* nem /health.
