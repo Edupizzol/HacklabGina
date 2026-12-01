@@ -206,10 +206,12 @@ class PerguntaIn(BaseModel):
 
 @app.exception_handler(RequestValidationError)
 async def requisicao_invalida(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={"detail": 'Requisição inválida: envie {"pergunta": "texto", "data_referencia": "AAAA-MM-DD"} (a data é opcional).'},
-    )
+    # A mensagem com o formato da pergunta só vale para /api/perguntar; as outras rotas (feedback etc.) ganham uma genérica.
+    if request.url.path == "/api/perguntar":
+        detalhe = 'Requisição inválida: envie {"pergunta": "texto", "data_referencia": "AAAA-MM-DD"} (a data é opcional).'
+    else:
+        detalhe = "Requisição inválida: confira os campos enviados."
+    return JSONResponse(status_code=422, content={"detail": detalhe})
 
 
 @app.get("/health")

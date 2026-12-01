@@ -298,3 +298,9 @@ def test_upstash_libera_reserva_quando_a_gravacao_falha():
     falhar["pipeline"] = False
     assert arm.registrar_feedback(reg) is True
     assert arm.registrar_feedback(reg) is False  # agora sim, duplicado
+
+
+def test_corpo_invalido_no_feedback_tem_mensagem_propria(cliente):
+    r = cliente.post("/api/feedback", json={})
+    assert r.status_code == 422
+    assert "pergunta" not in r.json()["detail"]  # não repete o formato do /api/perguntar
