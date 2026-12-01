@@ -96,3 +96,15 @@ def ultimas_respostas(limite: int = Query(default=LIMITE_PADRAO)) -> dict:
     except Exception as e:
         raise _falha_do_armazenamento(e) from None
     return {"limite": limite, "registros": registros}
+
+
+@router.get("/eventos")
+def eventos_seguranca(limite: int = Query(default=LIMITE_PADRAO)) -> dict:
+    limite = min(max(limite, 1), LIMITE_MAXIMO)
+    try:
+        eventos = _armazenamento_ou_503().listar_eventos_seguranca(limite)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise _falha_do_armazenamento(e) from None
+    return {"limite": limite, "eventos": eventos}

@@ -31,6 +31,10 @@ class Settings:
     redis_rest_url: str | None = field(default=None, repr=False)  # Upstash (log e fila do painel)
     redis_rest_token: str | None = field(default=None, repr=False)
     painel_token: str | None = field(default=None, repr=False)  # acesso ao painel do humano
+    seg_forca_bruta_max: int = 5  # máximo de 401 no painel na janela antes de bloquear
+    seg_404_max: int = 20  # máximo de 404 na janela antes de bloquear
+    seg_janela_s: int = 300  # janela deslizante (segundos) para força bruta e rajada de 404
+    seg_bloqueio_s: int = 900  # duração do bloqueio temporário por IP (segundos)
 
 
 NIVEIS_THINKING = ("low", "medium", "high")
@@ -57,6 +61,10 @@ def load_settings() -> Settings:
         redis_rest_url=_texto("KV_REST_API_URL") or _texto("UPSTASH_REDIS_REST_URL"),
         redis_rest_token=_texto("KV_REST_API_TOKEN") or _texto("UPSTASH_REDIS_REST_TOKEN"),
         painel_token=_texto("PAINEL_TOKEN"),
+        seg_forca_bruta_max=int(_texto("SEG_FORCA_BRUTA_MAX") or 5),
+        seg_404_max=int(_texto("SEG_404_MAX") or 20),
+        seg_janela_s=int(_texto("SEG_JANELA_S") or 300),
+        seg_bloqueio_s=int(_texto("SEG_BLOQUEIO_S") or 900),
     )
 
 
