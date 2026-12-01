@@ -2,12 +2,19 @@
 import logging
 import re
 import time
+import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from app.armazenamento import MAX_PERGUNTA_REGISTRADA, agora_iso, registrar_interacao
+from app.armazenamento import (
+    MAX_PERGUNTA_REGISTRADA,
+    agora_iso,
+    hash_codigo_acesso,
+    novo_codigo_acesso,
+    registrar_interacao,
+)
 from app.busca import Resultado, buscar
 from app.config import get_settings
 from app.corpus import Corpus, Item, carregar_corpus
@@ -140,10 +147,14 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
     v = verificar(resposta_llm, resultados, pergunta, data)
     com_aviso = v.acao in ("responder", "manter_fontes")  # abstenção não tem aviso de mudança
     encaminhado = v.acao == "abster_e_encaminhar"
+    id_resposta = uuid.uuid4().hex
+    codigo_candidato = novo_codigo_acesso() if encaminhado else None
+    codigo_hash = hash_codigo_acesso(codigo_candidato) if codigo_candidato else None
     # Log da resposta (sem IP, sem chave, pergunta truncada). Toda abstenção também entra na fila do humano.
     # Falha do armazenamento nunca derruba a resposta: registrar_interacao captura e devolve None.
     protocolo = registrar_interacao(
         {
+            "id_resposta": id_resposta,
             "quando": agora_iso(),
             "pergunta": pergunta[:MAX_PERGUNTA_REGISTRADA],
             "data_referencia": data.isoformat(),
@@ -155,8 +166,12 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
             "latencia_s": round(time.monotonic() - inicio, 2),
         },
         encaminhar=encaminhado,
+        codigo_hash=codigo_hash,
+        resposta_texto=v.resposta,
     )
+    codigo_acesso = codigo_candidato if protocolo else None
     return {
+        "id_resposta": id_resposta,
         "acao": v.acao,
         "resposta": v.resposta,
         "citacoes": [
@@ -174,6 +189,7 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
         "data_referencia": data.isoformat(),
         "encaminhado": encaminhado,
         "protocolo": protocolo,  # id do item na fila do humano (só nas abstenções, e só se o armazenamento respondeu)
+        "codigo_acesso": codigo_acesso,  # devolvido só na criação do protocolo; no armazenamento fica só o hash
         "motivo_verificador": v.motivo,
         "modelo": resposta_llm.modelo,
     }

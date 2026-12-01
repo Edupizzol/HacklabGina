@@ -6,14 +6,21 @@
   <title>Lina Responde</title>
   <meta name="description" content="Dúvidas sobre as regras da Estrutura Horizonte, com fonte em cada resposta. Cenário fictício.">
   <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230e4a5a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23ffffff'%3EL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a class="pular-conteudo" href="#conversa">Pular para a conversa</a>
   <div class="rolagem" id="rolagem">
   <header class="topo">
-    <div class="topo-conteudo">
-      <h1>Lina Responde</h1>
-      <p>Dúvidas sobre as regras da Estrutura Horizonte, com fonte em cada resposta.</p>
+    <div class="topo-conteudo topo-linha">
+      <div>
+        <h1>Lina Responde</h1>
+        <p>Dúvidas sobre as regras da Estrutura Horizonte, com fonte em cada resposta.</p>
+      </div>
+      <div class="topo-acoes">
+        <button type="button" class="botao-topo" id="abrir-protocolo" aria-expanded="false" aria-controls="painel-protocolo">Acompanhar protocolo</button>
+      </div>
     </div>
   </header>
 
@@ -35,8 +42,32 @@
     </div>
   </section>
 
-  <main class="conversa" id="conversa" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa com a Lina" tabindex="-1">
-    <div class="conversa-conteudo" id="mensagens">
+  <section class="protocolo-secao" id="painel-protocolo" aria-labelledby="titulo-protocolo" hidden>
+    <div class="protocolo-conteudo">
+      <div class="protocolo-cartao">
+        <div class="protocolo-cabecalho">
+          <h2 id="titulo-protocolo">Acompanhar protocolo</h2>
+          <button type="button" class="botao-fechar" id="fechar-protocolo">Fechar</button>
+        </div>
+        <p class="ajuda">Digite o número do protocolo e o código de acesso recebidos no encaminhamento.</p>
+        <form class="protocolo-form" id="form-protocolo" novalidate>
+          <div class="protocolo-campo">
+            <label for="consulta-protocolo">Protocolo</label>
+            <input type="text" id="consulta-protocolo" name="protocolo" autocomplete="off" maxlength="64" placeholder="Ex.: L-3fa91c">
+          </div>
+          <div class="protocolo-campo">
+            <label for="consulta-codigo">Código de acesso</label>
+            <input type="text" id="consulta-codigo" name="codigo" autocomplete="off" maxlength="64" placeholder="Código recebido no encaminhamento">
+          </div>
+          <button type="submit" class="enviar" id="consultar-protocolo">Consultar</button>
+        </form>
+        <div class="protocolo-resultado" id="resultado-protocolo" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="conversa" id="conversa" tabindex="-1">
+    <div class="conversa-conteudo" id="mensagens" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa com a Lina">
       <article class="mensagem lina" id="boas-vindas" aria-label="Mensagem da Lina">
         <span class="avatar" aria-hidden="true">L</span>
         <div class="balao">
@@ -68,11 +99,17 @@
       </div>
       <div class="linha-envio">
         <textarea id="pergunta" name="pergunta" rows="1" maxlength="500" autocomplete="off" aria-describedby="dica-envio contador" placeholder="Escreva sua dúvida sobre as regras"></textarea>
+        <button type="button" class="botao-voz" id="botao-ditar" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="rotulo-ditar">Ditar</span>
+        </button>
         <button type="submit" class="enviar" id="enviar">
           <span>Perguntar</span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
+      <p class="voz-estado" id="voz-estado" aria-live="polite"></p>
+      <p class="voz-aviso" id="voz-aviso" aria-live="polite"></p>
       <p class="somente-leitor" id="estado" role="status"></p>
     </div>
   </form>
@@ -83,6 +120,7 @@
     </div>
   </footer>
 
+  <script src="/voz.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

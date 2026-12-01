@@ -4,8 +4,10 @@
   'use strict';
 
   const MAX_PERGUNTA = 500;
+  const MAX_COMENTARIO = 300;
   const TIMEOUT_MS = 30000;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const LinaVoz = window.LinaVoz || null;
 
   const $ = (id) => document.getElementById(id);
   const rolagem = $('rolagem');
@@ -20,10 +22,23 @@
   const listaExemplos = $('exemplos');
   const barraExemplos = $('exemplos-barra');
   const destinoExemplos = $('exemplos-destino');
+  const botaoAbrirProtocolo = $('abrir-protocolo');
+  const botaoFecharProtocolo = $('fechar-protocolo');
+  const painelProtocolo = $('painel-protocolo');
+  const formProtocolo = $('form-protocolo');
+  const campoProtocolo = $('consulta-protocolo');
+  const campoCodigo = $('consulta-codigo');
+  const botaoConsultarProtocolo = $('consultar-protocolo');
+  const resultadoProtocolo = $('resultado-protocolo');
+  const botaoDitar = $('botao-ditar');
+  const rotuloDitar = $('rotulo-ditar');
+  const vozEstado = $('voz-estado');
+  const vozAviso = $('voz-aviso');
   const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let enviando = false;
   let contadorCitacoes = 0;
+  let contadorFeedback = 0;
 
   /* ---------- utilidades ---------- */
 
@@ -44,6 +59,8 @@
     info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v5', 'M12 7.5v.01'],
     aviso: ['M12 8v5', 'M12 16.5v.01', 'M10.3 3.9L2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
     seta: ['M6 9l6 6 6-6'],
+    historico: ['M12 8v4l3 2', 'M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5'],
+    som: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M19 5a10 10 0 0 1 0 14'],
   };
 
   function icone(nome, tamanho = 16) {
@@ -69,6 +86,24 @@
   function formatarData(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+  }
+
+  function formatarDataHora(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    try {
+      return new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return d.toLocaleString('pt-BR');
+    }
   }
 
   function hojeEmSaoPaulo() {
@@ -164,6 +199,7 @@
     for (const c of citacoes) {
       contadorCitacoes += 1;
       const idPainel = `trecho-${contadorCitacoes}`;
+      const idHistorico = `historico-${contadorCitacoes}`;
       const documento = c.documento || c.doc || '';
       const botao = el('button', {
         classe: 'citacao',
@@ -172,10 +208,42 @@
         el('span', { texto: `${documento} · v${c.versao} · item ${c.item}` }),
         icone('seta', 14),
       ]);
+      const rotuloHistorico = el('span', { texto: 'Ver histórico' });
+      const botaoHistorico = el('button', {
+        classe: 'botao-historico',
+        attrs: {
+          type: 'button',
+          'aria-expanded': 'false',
+          'aria-controls': idHistorico,
+          'aria-label': `Ver histórico do item ${c.item}`,
+        },
+      }, [icone('historico', 14), rotuloHistorico]);
+      const caixaHistorico = el('div', {
+        classe: 'historico',
+        attrs: { id: idHistorico, hidden: '', 'aria-live': 'polite' },
+      });
+      let historicoCarregado = false;
+      let historicoCarregando = false;
+      botaoHistorico.addEventListener('click', async () => {
+        const aberto = botaoHistorico.getAttribute('aria-expanded') === 'true';
+        botaoHistorico.setAttribute('aria-expanded', String(!aberto));
+        botaoHistorico.setAttribute('aria-label', `${aberto ? 'Ver' : 'Ocultar'} histórico do item ${c.item}`);
+        caixaHistorico.hidden = aberto;
+        rotuloHistorico.textContent = aberto ? 'Ver histórico' : 'Ocultar histórico';
+        if (!aberto && !historicoCarregado && !historicoCarregando) {
+          historicoCarregando = true;
+          historicoCarregado = await carregarHistorico(c, dataReferencia, caixaHistorico);
+          historicoCarregando = false;
+        }
+      });
       const painel = el('div', { classe: 'trecho', attrs: { id: idPainel, hidden: '' } }, [
         el('p', { classe: 'trecho-titulo', texto: `Item ${c.item}${c.titulo ? ` · ${c.titulo}` : ''}` }),
         el('p', { classe: 'trecho-texto', texto: c.trecho || '' }),
-        el('p', { classe: 'trecho-origem', texto: `Trecho do documento, versão ${c.versao}.` }),
+        el('div', { classe: 'trecho-rodape' }, [
+          el('p', { classe: 'trecho-origem', texto: `Trecho do documento, versão ${c.versao}.` }),
+          botaoHistorico,
+        ]),
+        caixaHistorico,
       ]);
       botao.addEventListener('click', () => {
         const aberto = botao.getAttribute('aria-expanded') === 'true';
@@ -202,6 +270,291 @@
     ]);
   }
 
+  /* ---------- histórico de versões (X2) ---------- */
+
+  const ESTADOS_HISTORICO = {
+    vigente: { classe: 'ok', rotulo: 'Vigente na data da pergunta' },
+    futura: { classe: 'info', rotulo: 'Futura (ainda não vale)' },
+    anterior: { classe: 'neutro', rotulo: 'Versão anterior' },
+  };
+
+  function extrairNumeros(texto) {
+    const encontrados = String(texto || '').match(/\d+(?:[.,]\d+)*/g) || [];
+    return new Set(encontrados);
+  }
+
+  function construirTextoComNumerosDestacados(textoAtual, textoAnterior) {
+    const p = el('p', { classe: 'historico-texto' });
+    const anteriores = extrairNumeros(textoAnterior);
+    const regex = /\d+(?:[.,]\d+)*/g;
+    const str = String(textoAtual || '');
+    let ultimo = 0;
+    let m;
+    while ((m = regex.exec(str)) !== null) {
+      if (m.index > ultimo) p.appendChild(document.createTextNode(str.slice(ultimo, m.index)));
+      const token = m[0];
+      if (!anteriores.has(token)) {
+        p.appendChild(el('mark', { classe: 'numero-mudou', texto: token }));
+      } else {
+        p.appendChild(document.createTextNode(token));
+      }
+      ultimo = regex.lastIndex;
+    }
+    if (ultimo < str.length) p.appendChild(document.createTextNode(str.slice(ultimo)));
+    return p;
+  }
+
+  function formatarVigenciaHistorico(inicio, fim) {
+    if (inicio && fim) return `${formatarData(inicio)} a ${formatarData(fim)}`;
+    if (inicio) return `a partir de ${formatarData(inicio)}`;
+    return '';
+  }
+
+  async function carregarHistorico(citacao, dataReferencia, container) {
+    container.replaceChildren(el('p', { classe: 'historico-estado', texto: 'Carregando histórico...' }));
+    const params = new URLSearchParams({
+      doc: citacao.doc || '',
+      item: citacao.item || '',
+    });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(dataReferencia || ''))) {
+      params.set('data', dataReferencia);
+    }
+    try {
+      const resposta = await fetch(`/api/historico?${params.toString()}`);
+      if (!resposta.ok) {
+        let detalhe = 'Não foi possível carregar o histórico deste item.';
+        if (resposta.status === 429) detalhe = 'Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente.';
+        else if (resposta.status === 404) detalhe = 'Histórico não encontrado para este item.';
+        container.replaceChildren(el('p', { classe: 'historico-erro', texto: detalhe }));
+        return false;
+      }
+      const dados = await resposta.json();
+      const versoes = Array.isArray(dados.versoes) ? dados.versoes : [];
+      if (!versoes.length) {
+        container.replaceChildren(el('p', { classe: 'historico-estado', texto: 'Nenhuma versão encontrada.' }));
+        return true;
+      }
+      const algumMudouNumero = versoes.some((v) => Boolean(v.mudou_numero));
+      const filhos = [
+        el('p', {
+          classe: 'historico-cabecalho',
+          texto: `Histórico de versões · Item ${dados.item}${dados.titulo ? ` — ${dados.titulo}` : ''}`,
+        }),
+      ];
+      if (!algumMudouNumero) {
+        filhos.push(el('p', {
+          classe: 'historico-sem-mudanca',
+          texto: versoes.length > 1
+            ? 'Sem mudança de regra entre as versões.'
+            : 'Sem mudança de regra (versão única).',
+        }));
+      }
+      const lista = el('ol', { classe: 'historico-lista' });
+      let anterior = null;
+      for (const v of versoes) {
+        const estadoInfo = ESTADOS_HISTORICO[v.estado] || ESTADOS_HISTORICO.anterior;
+        const badges = [
+          el('span', { classe: `selo-mini ${estadoInfo.classe}`, texto: estadoInfo.rotulo }),
+        ];
+        if (v.mudou_numero) {
+          badges.push(el('span', { classe: 'selo-mini mudou', texto: 'Número alterado' }));
+        }
+        const meta = el('div', { classe: 'historico-meta' }, [
+          el('span', { classe: 'historico-versao', texto: `v${v.versao}` }),
+          el('span', { classe: 'historico-vigencia', texto: formatarVigenciaHistorico(v.inicio, v.fim) }),
+          el('span', { classe: 'historico-selos' }, badges),
+        ]);
+        const paragrafoTexto = (v.mudou_numero && anterior)
+          ? construirTextoComNumerosDestacados(v.texto, anterior.texto)
+          : el('p', { classe: 'historico-texto', texto: v.texto || '' });
+        const classesItem = `historico-item ${v.estado || 'anterior'}${v.mudou_numero ? ' mudou-numero' : ''}`;
+        lista.appendChild(el('li', { classe: classesItem }, [meta, paragrafoTexto]));
+        anterior = v;
+      }
+      filhos.push(lista);
+      container.replaceChildren(...filhos);
+      return true;
+    } catch (e) {
+      container.replaceChildren(el('p', { classe: 'historico-erro', texto: 'Sem conexão para carregar o histórico. Tente novamente.' }));
+      return false;
+    }
+  }
+
+  /* ---------- feedback por resposta (X3) ---------- */
+
+  function blocoFeedback(dados) {
+    contadorFeedback += 1;
+    const sufixo = contadorFeedback;
+    const idCampo = `feedback-comentario-${sufixo}`;
+    const idAviso = `feedback-aviso-${sufixo}`;
+    const idContador = `feedback-contador-${sufixo}`;
+    const idStatus = `feedback-estado-${sufixo}`;
+
+    let enviado = false;
+    let enviandoFeedback = false;
+
+    const botaoSim = el('button', {
+      classe: 'botao-feedback',
+      attrs: { type: 'button', 'aria-pressed': 'false' },
+    }, [
+      el('span', { classe: 'feedback-emoji', texto: '👍', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { texto: 'Ajudou' }),
+    ]);
+
+    const botaoNao = el('button', {
+      classe: 'botao-feedback',
+      attrs: { type: 'button', 'aria-pressed': 'false' },
+    }, [
+      el('span', { classe: 'feedback-emoji', texto: '👎', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { texto: 'Não ajudou' }),
+    ]);
+
+    const statusEl = el('p', { classe: 'feedback-estado', attrs: { id: idStatus, 'aria-live': 'polite' } });
+
+    const campoComentario = el('textarea', {
+      classe: 'feedback-textarea',
+      attrs: {
+        id: idCampo,
+        maxlength: String(MAX_COMENTARIO),
+        rows: '2',
+        'aria-describedby': `${idAviso} ${idContador}`,
+        placeholder: 'Conte em poucas palavras o que faltou',
+      },
+    });
+    const contadorComentario = el('span', {
+      classe: 'contador',
+      texto: `0/${MAX_COMENTARIO}`,
+      attrs: { id: idContador, 'aria-live': 'off' },
+    });
+    const botaoEnviarRetorno = el('button', {
+      classe: 'enviar botao-compacto',
+      texto: 'Enviar retorno',
+      attrs: { type: 'submit' },
+    });
+    const botaoCancelar = el('button', {
+      classe: 'botao-secundario',
+      texto: 'Cancelar',
+      attrs: { type: 'button' },
+    });
+
+    const formNegativo = el('form', { classe: 'feedback-form', attrs: { hidden: '', novalidate: '' } }, [
+      el('label', { classe: 'feedback-label', texto: 'O que faltou? (opcional)', attrs: { for: idCampo } }),
+      campoComentario,
+      el('div', { classe: 'feedback-rodape-campo' }, [
+        el('span', { classe: 'feedback-aviso', texto: 'Não escreva dados pessoais.', attrs: { id: idAviso } }),
+        contadorComentario,
+      ]),
+      el('div', { classe: 'feedback-acoes-form' }, [botaoEnviarRetorno, botaoCancelar]),
+    ]);
+
+    campoComentario.addEventListener('input', () => {
+      const tam = campoComentario.value.length;
+      contadorComentario.textContent = `${tam}/${MAX_COMENTARIO}`;
+      contadorComentario.classList.toggle('limite', tam >= MAX_COMENTARIO);
+      campoComentario.removeAttribute('aria-invalid');
+      campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador}`);
+    });
+
+    function mostrarStatus(texto, erro = false) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle('erro', erro);
+      if (erro && texto) {
+        campoComentario.setAttribute('aria-invalid', 'true');
+        campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador} ${idStatus}`);
+      } else {
+        campoComentario.removeAttribute('aria-invalid');
+        campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador}`);
+      }
+    }
+
+    async function enviarFeedback(util, comentario) {
+      if (enviado || enviandoFeedback) return;
+      enviandoFeedback = true;
+      botaoSim.disabled = true;
+      botaoNao.disabled = true;
+      botaoEnviarRetorno.disabled = true;
+      mostrarStatus('Enviando retorno...');
+
+      try {
+        const resposta = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_resposta: dados.id_resposta,
+            util,
+            comentario: comentario ? comentario.trim() : null,
+          }),
+        });
+        if (resposta.status === 201 || resposta.status === 409) {
+          enviado = true;
+          formNegativo.hidden = true;
+          botaoSim.setAttribute('aria-pressed', String(util));
+          botaoNao.setAttribute('aria-pressed', String(!util));
+          mostrarStatus('Obrigado pelo retorno');
+          return;
+        }
+        let mensagem = 'Não foi possível enviar seu retorno agora. Tente novamente.';
+        if (resposta.status === 422) {
+          try {
+            const json = await resposta.json();
+            if (typeof json.detail === 'string' && json.detail) mensagem = json.detail;
+          } catch (e) { /* mantém padrão */ }
+        } else if (resposta.status === 429) {
+          mensagem = 'Muitos envios em pouco tempo. Aguarde um minuto e tente novamente.';
+        }
+        mostrarStatus(mensagem, true);
+        botaoSim.disabled = false;
+        botaoNao.disabled = false;
+        botaoEnviarRetorno.disabled = false;
+      } catch (e) {
+        mostrarStatus('Sem conexão para enviar o retorno. Tente novamente.', true);
+        botaoSim.disabled = false;
+        botaoNao.disabled = false;
+        botaoEnviarRetorno.disabled = false;
+      } finally {
+        enviandoFeedback = false;
+      }
+    }
+
+    botaoSim.addEventListener('click', () => {
+      if (enviado || enviandoFeedback) return;
+      formNegativo.hidden = true;
+      botaoSim.setAttribute('aria-pressed', 'true');
+      botaoNao.setAttribute('aria-pressed', 'false');
+      enviarFeedback(true, null);
+    });
+
+    botaoNao.addEventListener('click', () => {
+      if (enviado || enviandoFeedback) return;
+      const abrindo = formNegativo.hidden;
+      formNegativo.hidden = !abrindo;
+      botaoNao.setAttribute('aria-pressed', String(abrindo));
+      botaoSim.setAttribute('aria-pressed', 'false');
+      mostrarStatus('');
+      if (abrindo) campoComentario.focus();
+    });
+
+    botaoCancelar.addEventListener('click', () => {
+      formNegativo.hidden = true;
+      botaoNao.setAttribute('aria-pressed', 'false');
+      mostrarStatus('');
+      botaoNao.focus();
+    });
+
+    formNegativo.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      enviarFeedback(false, campoComentario.value);
+    });
+
+    return {
+      botoes: el('div', { classe: 'feedback-botoes', attrs: { role: 'group', 'aria-label': 'Avaliar resposta' } }, [
+        botaoSim,
+        botaoNao,
+      ]),
+      complemento: el('div', { classe: 'feedback-complemento' }, [formNegativo, statusEl]),
+    };
+  }
+
   function mensagemResposta(dados) {
     const visual = ESTADOS[dados.acao] || ESTADO_PADRAO;
     const conteudo = [
@@ -211,6 +564,12 @@
     if (dados.acao === 'abster_e_encaminhar') {
       const textoNota = [el('span', { texto: 'Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.' })];
       if (dados.protocolo) textoNota.push(el('span', { classe: 'protocolo', texto: `Protocolo: ${dados.protocolo}` }));
+      if (dados.protocolo && dados.codigo_acesso) {
+        const href = `/#protocolo=${encodeURIComponent(dados.protocolo)}&codigo=${encodeURIComponent(dados.codigo_acesso)}`;
+        // O código só existe nesta resposta: mostrar em texto para a pessoa anotar (o link pode se perder).
+        textoNota.push(el('span', { classe: 'protocolo', texto: `Código de acesso: ${dados.codigo_acesso} (anote para consultar depois)` }));
+        textoNota.push(el('a', { classe: 'link-protocolo', texto: 'Acompanhar este protocolo', attrs: { href } }));
+      }
       conteudo.push(el('p', { classe: 'nota enc' }, [icone('encaminhar'), el('span', { classe: 'nota-texto' }, textoNota)]));
     }
     if (dados.motivo_verificador) {
@@ -221,6 +580,33 @@
     }
     // Toda resposta fecha com a linha de fonte e a data de referência, mesmo sem citações.
     conteudo.push(linhaDeFonte(Array.isArray(dados.citacoes) ? dados.citacoes : [], dados.data_referencia, dados.acao === 'abster_e_encaminhar'));
+
+    const itensAcoes = [];
+    let complementoFeedback = null;
+    if (dados.id_resposta) {
+      const fb = blocoFeedback(dados);
+      itensAcoes.push(fb.botoes);
+      complementoFeedback = fb.complemento;
+    }
+    if (LinaVoz && LinaVoz.suportaLeitura()) {
+      const botaoOuvir = el('button', {
+        classe: 'botao-ouvir',
+        attrs: { type: 'button', 'aria-pressed': 'false' },
+      }, [
+        icone('som', 16),
+        el('span', { classe: 'rotulo-ouvir', texto: 'Ouvir' }),
+      ]);
+      botaoOuvir.addEventListener('click', () => {
+        LinaVoz.falarOuParar(LinaVoz.montarTextoLeitura(dados), botaoOuvir);
+      });
+      itensAcoes.push(botaoOuvir);
+    }
+    if (itensAcoes.length) {
+      conteudo.push(el('div', { classe: 'acoes-resposta' }, [
+        el('div', { classe: 'acoes-resposta-linha' }, itensAcoes),
+        complementoFeedback,
+      ]));
+    }
     return mensagemLina(conteudo, `Resposta da Lina: ${visual.rotulo}`);
   }
 
@@ -301,6 +687,10 @@
   async function perguntar(texto) {
     const pergunta = texto.trim();
     if (enviando || !pergunta || pergunta.length > MAX_PERGUNTA) return;
+    if (LinaVoz) {
+      LinaVoz.pararLeitura();
+      LinaVoz.pararDitado();
+    }
     const corpo = { pergunta };
     if (/^\d{4}-\d{2}-\d{2}$/.test(campoData.value)) corpo.data_referencia = campoData.value;
 
@@ -334,6 +724,10 @@
     contador.textContent = `${tamanho}/${MAX_PERGUNTA}`;
     contador.classList.toggle('limite', tamanho >= MAX_PERGUNTA);
     botaoEnviar.disabled = enviando || campoPergunta.value.trim() === '';
+    if (tamanho === 0) {
+      campoPergunta.style.height = '';
+      return;
+    }
     campoPergunta.style.height = 'auto';
     campoPergunta.style.height = `${Math.min(campoPergunta.scrollHeight + 2, 144)}px`;
   }
@@ -380,7 +774,233 @@
   }
   campoData.addEventListener('input', marcarAtalhos);
 
+  /* ---------- consulta de protocolo (X1) ---------- */
+
+  function abrirPainelProtocolo(focarCampo = false) {
+    if (!painelProtocolo) return;
+    painelProtocolo.hidden = false;
+    if (botaoAbrirProtocolo) botaoAbrirProtocolo.setAttribute('aria-expanded', 'true');
+    rolarPara(painelProtocolo, 'start');
+    if (focarCampo && campoProtocolo) campoProtocolo.focus({ preventScroll: true });
+  }
+
+  function fecharPainelProtocolo() {
+    if (!painelProtocolo) return;
+    painelProtocolo.hidden = true;
+    if (botaoAbrirProtocolo) {
+      botaoAbrirProtocolo.setAttribute('aria-expanded', 'false');
+      botaoAbrirProtocolo.focus({ preventScroll: true });
+    }
+  }
+
+  function mostrarNotaProtocolo(classe, iconeNome, texto) {
+    if (!resultadoProtocolo) return;
+    resultadoProtocolo.replaceChildren(
+      el('p', { classe: `nota ${classe}` }, [
+        icone(iconeNome),
+        el('span', { texto }),
+      ]),
+    );
+  }
+
+  function renderizarResultadoProtocolo(dados, codigoAtual) {
+    if (!resultadoProtocolo) return;
+    const respondido = dados.status === 'respondido';
+    const seloStatus = respondido
+      ? selo({ classe: 'ok', rotulo: 'Respondido pela equipe', icone: 'fonte' })
+      : selo({ classe: 'enc', rotulo: 'Aguardando resposta', icone: 'encaminhar' });
+
+    const botaoAtualizar = el('button', {
+      classe: 'botao-secundario',
+      texto: 'Atualizar status',
+      attrs: { type: 'button' },
+    });
+    botaoAtualizar.addEventListener('click', () => {
+      consultarProtocolo(dados.protocolo, codigoAtual);
+    });
+
+    const linhasMeta = [];
+    if (dados.criado_em) linhasMeta.push(`Aberto em ${formatarDataHora(dados.criado_em)}`);
+    if (respondido && dados.respondido_em) linhasMeta.push(`Respondido em ${formatarDataHora(dados.respondido_em)}`);
+
+    const corpo = [
+      el('div', { classe: 'protocolo-resultado-topo' }, [
+        el('span', { classe: 'protocolo', texto: `Protocolo ${dados.protocolo}` }),
+        seloStatus,
+        botaoAtualizar,
+      ]),
+    ];
+    if (linhasMeta.length) {
+      corpo.push(el('p', { classe: 'protocolo-datas', texto: linhasMeta.join(' · ') }));
+    }
+    if (respondido && dados.resposta_humana) {
+      corpo.push(el('div', { classe: 'protocolo-resposta-equipe' }, [
+        el('p', { classe: 'protocolo-resposta-rotulo', texto: 'Resposta da equipe' }),
+        el('p', { classe: 'protocolo-resposta-texto', texto: dados.resposta_humana }),
+      ]));
+    } else {
+      corpo.push(el('p', {
+        classe: 'protocolo-aguardando',
+        texto: 'Sua dúvida ainda está aguardando resposta da equipe.',
+      }));
+    }
+    resultadoProtocolo.replaceChildren(el('div', { classe: 'protocolo-status-card' }, corpo));
+  }
+
+  function limparErroProtocolo() {
+    for (const campo of [campoProtocolo, campoCodigo]) {
+      if (!campo) continue;
+      campo.removeAttribute('aria-invalid');
+      campo.removeAttribute('aria-describedby');
+    }
+  }
+
+  async function consultarProtocolo(protocoloBruto, codigoBruto) {
+    const protocolo = String(protocoloBruto || '').trim();
+    const codigo = String(codigoBruto || '').trim();
+    limparErroProtocolo();
+    if (!protocolo || !codigo) {
+      mostrarNotaProtocolo('info', 'info', 'Informe o número do protocolo e o código de acesso.');
+      if (!protocolo && campoProtocolo) {
+        campoProtocolo.setAttribute('aria-invalid', 'true');
+        campoProtocolo.setAttribute('aria-describedby', 'resultado-protocolo');
+      }
+      if (!codigo && campoCodigo) {
+        campoCodigo.setAttribute('aria-invalid', 'true');
+        campoCodigo.setAttribute('aria-describedby', 'resultado-protocolo');
+      }
+      if (!protocolo && campoProtocolo) campoProtocolo.focus();
+      else if (!codigo && campoCodigo) campoCodigo.focus();
+      return;
+    }
+    if (botaoConsultarProtocolo) botaoConsultarProtocolo.disabled = true;
+    resultadoProtocolo.replaceChildren(el('p', { classe: 'protocolo-carregando', texto: 'Consultando protocolo...' }));
+    try {
+      const resposta = await fetch(`/api/protocolo/${encodeURIComponent(protocolo)}`, {
+        method: 'GET',
+        headers: { 'X-Codigo-Acesso': codigo },
+      });
+      if (resposta.ok) {
+        const dados = await resposta.json();
+        renderizarResultadoProtocolo(dados, codigo);
+        return;
+      }
+      let detalhe = '';
+      try {
+        const json = await resposta.json();
+        if (typeof json.detail === 'string') detalhe = json.detail;
+      } catch (e) { /* sem corpo JSON */ }
+
+      if (resposta.status === 404) {
+        mostrarNotaProtocolo('info', 'info', 'Protocolo não encontrado. Confira o número do protocolo e o código de acesso.');
+      } else if (resposta.status === 429) {
+        mostrarNotaProtocolo('info', 'info', detalhe || 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.');
+      } else {
+        mostrarNotaProtocolo('erro', 'aviso', detalhe || 'Não foi possível consultar o protocolo agora. Tente de novo em instantes.');
+      }
+    } catch (e) {
+      mostrarNotaProtocolo('erro', 'aviso', 'Não consegui falar com o servidor para consultar o protocolo. Tente de novo.');
+    } finally {
+      if (botaoConsultarProtocolo) botaoConsultarProtocolo.disabled = false;
+    }
+  }
+
+  function lerFragmentoProtocolo() {
+    const hash = window.location.hash || '';
+    if (!hash || hash.length <= 1) return;
+    const params = new URLSearchParams(hash.slice(1));
+    if (!params.has('protocolo') && !params.has('codigo')) return;
+    const protocolo = (params.get('protocolo') || '').trim();
+    const codigo = (params.get('codigo') || '').trim();
+    // Limpa o fragmento da barra de endereço logo após ler para não expor o código no histórico visual.
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) { /* ambiente sem history */ }
+    if (campoProtocolo) campoProtocolo.value = protocolo;
+    if (campoCodigo) campoCodigo.value = codigo;
+    abrirPainelProtocolo(!protocolo || !codigo);
+    if (protocolo && codigo) {
+      consultarProtocolo(protocolo, codigo);
+    }
+  }
+
+  if (botaoAbrirProtocolo) {
+    botaoAbrirProtocolo.addEventListener('click', () => {
+      if (painelProtocolo.hidden) abrirPainelProtocolo(true);
+      else fecharPainelProtocolo();
+    });
+  }
+  if (botaoFecharProtocolo) {
+    botaoFecharProtocolo.addEventListener('click', fecharPainelProtocolo);
+  }
+  if (formProtocolo) {
+    formProtocolo.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      consultarProtocolo(campoProtocolo.value, campoCodigo.value);
+    });
+  }
+  if (campoProtocolo) campoProtocolo.addEventListener('input', limparErroProtocolo);
+  if (campoCodigo) campoCodigo.addEventListener('input', limparErroProtocolo);
+  if (painelProtocolo) {
+    painelProtocolo.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !painelProtocolo.hidden) {
+        evento.preventDefault();
+        fecharPainelProtocolo();
+      }
+    });
+  }
+  window.addEventListener('hashchange', lerFragmentoProtocolo);
+
+  /* ---------- ditado por voz (X4) ---------- */
+
+  if (LinaVoz && LinaVoz.suportaDitado() && botaoDitar) {
+    botaoDitar.hidden = false;
+    botaoDitar.addEventListener('click', () => {
+      if (enviando) return;
+      LinaVoz.iniciarOuPararDitado({
+        onPrimeiroUso(aviso) {
+          if (vozAviso) {
+            vozAviso.textContent = aviso;
+          }
+        },
+        onInicio() {
+          botaoDitar.setAttribute('aria-pressed', 'true');
+          if (rotuloDitar) rotuloDitar.textContent = 'Parar';
+          if (vozEstado) {
+            vozEstado.textContent = 'Ouvindo…';
+            vozEstado.classList.remove('erro');
+          }
+        },
+        onResultado(texto) {
+          const atual = campoPergunta.value.trim();
+          const combinado = atual ? `${atual} ${texto}` : texto;
+          campoPergunta.value = combinado.slice(0, MAX_PERGUNTA);
+          atualizarCompositor();
+          campoPergunta.focus({ preventScroll: true });
+          if (vozEstado) {
+            vozEstado.textContent = 'Ditado inserido. Revise sua pergunta antes de enviar.';
+            vozEstado.classList.remove('erro');
+          }
+        },
+        onErro(mensagem) {
+          if (vozEstado) {
+            vozEstado.textContent = mensagem;
+            vozEstado.classList.add('erro');
+          }
+        },
+        onFim({ recebeuResultado, teveErro }) {
+          botaoDitar.setAttribute('aria-pressed', 'false');
+          if (rotuloDitar) rotuloDitar.textContent = 'Ditar';
+          if (!recebeuResultado && !teveErro && vozEstado) {
+            vozEstado.textContent = '';
+          }
+        },
+      });
+    });
+  }
+
   campoData.value = hojeEmSaoPaulo();
   marcarAtalhos();
   atualizarCompositor();
+  lerFragmentoProtocolo();
 })();

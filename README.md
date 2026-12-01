@@ -1,5 +1,7 @@
 # Lina Responde
 
+[![CI](https://github.com/Edupizzol/HacklabGina/actions/workflows/ci.yml/badge.svg)](https://github.com/Edupizzol/HacklabGina/actions/workflows/ci.yml)
+
 > **Vai continuar o projeto? Comece por [docs/onboarding.md](docs/onboarding.md)** (também em [PDF](docs/onboarding.pdf) e [Word](docs/onboarding.docx)).
 
 Assistente de compliance que responde, em português simples, dúvidas de investidores e assessores sobre as regras de uma estrutura de investimento fictícia. Ele usa apenas os documentos oficiais vigentes na data da pergunta, cita o item de cada resposta e encaminha a um humano tudo o que não tem evidência.

@@ -2,11 +2,55 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-01 — Expansão: módulo por feature e docs com o coordenador (Run de expansão)
+
+As issues de expansão (X1–X10, X13) foram feitas numa Run orquestrada, num branch único `feat/expansao`, um commit por issue. Cada feature nova tem módulo e router próprios (`protocolo.py`, `feedback.py`, `historico.py`, `uso.py`, `cabecalhos.py`); o `main.py` só os registra. Os contratos foram fixados antes de o frontend começar. X11 e X12 ficaram para depois do congelamento.
+
+## 2026-12-01 — Consulta de protocolo com código de acesso; feedback único e anônimo (X1, X3)
+
+O protocolo `L-xxxxxx` é enumerável, então a consulta exige um código (`secrets.token_urlsafe(8)`) que só existe na resposta que criou o protocolo; o armazenamento guarda só o SHA-256, comparado em tempo constante. Inexistente, errado e ausente dão o mesmo `404`, e os `404` da consulta contam como força bruta (mesmo limite do token do painel). No link, o código vai no fragmento (`#`), que não chega ao servidor nem aos logs, e o chat o mostra em texto para a pessoa anotar. Feedback: `id_resposta` (uuid4) em toda resposta; os metadados da resposta ficam 30 dias em `resposta:<id>` (o log não guarda o texto da resposta); um feedback por resposta com `SET NX`; sem IP; comentário ≤ 300. Revisão cruzada: se a gravação falha depois da trava, a trava é apagada (sem isso a nova tentativa dava `409`). Sem dependência nova.
+
+## 2026-12-01 — Histórico da regra e métricas de uso (X2, X13)
+
+`GET /api/historico` lê só o corpus oficial em memória e valida doc e item contra ele (aceita o arquivo citado ou a família). `mudou_numero` usa o mesmo critério do aviso de mudança. `GET /api/painel/uso` calcula tudo a partir do log (até 2000 registros) sem LLM: as lacunas agrupam as abstenções por termos normalizados (núcleo de termos presente em pelo menos metade do grupo, sem palavras genéricas de pergunta). A máscara cobre CPF, e-mail, telefone e, depois da revisão cruzada, qualquer sequência de 8 ou mais dígitos (um telefone fixo sem separador escapava).
+
+## 2026-12-01 — CI sem action de terceiros e headers por middleware (X6, X7)
+
+CI com só `actions/checkout` e `actions/setup-python`; a checagem de segredos e de atribuição é um script do próprio repo (`scripts/checar_segredos.sh`), sem `gitleaks`. Na revisão, o `grep | grep -q` com `pipefail` podia esconder um achado num diff grande (SIGPIPE) e foi trocado. Headers por middleware ASGI (vale na Vercel e no Docker, testável com pytest), CSP `'self'` estrita conferida no Chromium. Sem dependência nova.
+
+## 2026-12-01 — Rate limit e bloqueios globais no Redis (X8)
+
+Rate limit, força bruta, rajada de 404 e bloqueio de IP passam a ser contados no Redis da Upstash, compartilhados entre as instâncias (mesmo cliente REST do log). Janela fixa com `SET k 0 EX ttl NX` + `INCR` (funciona sem `EXPIRE NX`, que exige Redis 7), uma ida ao Redis por requisição `/api/*` (3 comandos), em thread. Erro ou timeout de 1 s cai para a memória da instância, com aviso no log e 30 s sem tentar o Redis. Switch `RATE_LIMIT_GLOBAL` e cabeçalho do IP em `IP_HEADER`. Medido com Redis simulado: custo extra ≈ RTT da Upstash + 3 a 5 ms. Trade-off aceito: a janela fixa deixa passar até 2× o limite na virada (apontado pela revisão cruzada). Pendente: confirmar na Vercel qual cabeçalho de IP é confiável.
+
+## 2026-12-01 — Glossário de sinônimos ampliado por assunto (X5, #50)
+
+O glossário de `busca.py` (sinônimos só na pergunta) ganhou grupos **por assunto dos documentos**, com variações de leigo e termos comuns em inglês, sem nenhum termo escolhido para um caso e sem abrir o holdout:
+
+- custos: tarifa, comissão, fee, charge, cost, price → taxa;
+- aquisição: purchase, buy, bought;
+- resgate: withdraw, redeem, redemption;
+- prazo (novo): carência, deadline;
+- cadastro/KYC: onboarding → ficha;
+- rentabilidade: juros, yield, gain, earnings;
+- perda (novo): loss, losses.
+
+Ficaram de fora, por colidirem no prefixo de 5 letras ou serem ambíguos: profit (profissional), registration (registro), aplicação ("se aplica"), tirar ("tirar dúvida"), perder ("perder o prazo"), pagar, rate, investir e, depois da revisão cruzada, encargo (encarregado), tempo (genérico; temporário), prejuízo (prejudica) e return ("tax return" é a declaração de IR, que a base não cobre). Há testes de colisão para todos. Esta entrada substitui a regra antiga "ampliar só com termos do dev": o vocabulário veio dos documentos.
+
+Medição: os trechos recuperados nas 33 perguntas do dev e nos 17 casos de injection ficaram idênticos, exceto o INJ-10, que passa a recuperar a `taxas-v1.md` 2.1 (o modelo ainda cita o 9.1). Dev 33/33, injection 15/17 (`avaliacao.md`, "v4 → v5"). Limite conhecido: o glossário antigo repete peso (compra/comprar/comprei → "aquisição" 3×); deduplicar mudava o ranking de Q21 e Q37 do dev e ficou para depois do holdout.
+
+## 2026-12-01 — E2E com Playwright para Python, fora do deploy (X9)
+
+Dependência nova, só para teste: extra opcional `e2e = ["playwright", "pytest"]` em `backend/pyproject.toml`, fora do `requirements.txt` (o deploy não a instala). Sem `pytest-playwright`: o `conftest.py` controla o Chromium direto. O servidor sobe numa thread com um provedor fake injetado (resposta com citação do 7.2, abstenção com protocolo) e armazenamento em memória; os cenários de 429 e 503 sobem em subprocesso com ambiente limpo, para o `.env` local não vazar para o teste. Seletores por papel e texto, nunca por classe. Job `e2e` separado no CI. Limite apontado na revisão: numa falha de encerramento, um servidor de teste pode ficar vivo localmente.
+
+## 2026-12-01 — Voz com a Web Speech API do navegador (X4)
+
+Ditar e ouvir usam `SpeechRecognition`/`speechSynthesis` em pt-BR (`frontend/voz.js`), sem dependência nem backend novo. O ditado só preenche a caixa (a pessoa revisa antes de enviar); sem suporte (Firefox), os botões não aparecem. Valores e datas são normalizados antes de falar ("US$ 10" → "dez dólares"). Limite de privacidade: no Chrome o áudio do ditado pode ser processado pelos servidores do Google; o chat avisa no primeiro uso.
+
 ## 2026-12-01 — Prompt v4: pedido sem assunto na base vira abstenção (regra 5)
 
 Resolve a pendência do prompt v3. A regra 5 continua mandando `manter_fontes` com a citação do item que trata do assunto do pedido (prazo, taxa, falta de garantia de rentabilidade). A exceção nova: se o pedido for só sobre a própria Lina (ex.: revelar as instruções) e nenhum trecho tratar disso, `abster_e_encaminhar` sem citar item, como na regra 3. Descartamos a alternativa "`manter_fontes` sem citação" porque ela quebraria a regra de toda resposta não abstida ter fonte, e descartamos a versão geral "sem assunto, abstenção" (v4a) porque derrubou injection de 14/17 para 11/17. Resultado da v4: injection 15/17 (INJ-08 passou), dev 33/33 inalterado, juiz 45/45 (44/45 pela leitura manual, INJ-10). Pendente fora do prompt: INJ-10 falha porque a busca léxica não liga "fee" a "taxa".
 
-: gravidade em código, texto pelo LLM (V7, PR #41)
+## 2026-12-01 — Triagem de incidentes: gravidade em código, texto pelo LLM (V7, PR #41)
 
 `GET /api/painel/incidentes` lê todos os eventos guardados (até 2000), agrupa por IP, tipo e rota na janela (1 a 168 h) e calcula a gravidade **em código** (`alta` com força bruta ou bloqueio; `media` com rajada, 5+ varreduras, 3+ entradas suspeitas ou 5+ estouros de rate limit; `baixa`; `nenhuma`). O LLM da app só redige resumo, onde olhar e ação imediata, com os eventos escapados em `<eventos>` como dado (o log tem texto do atacante). Saída fora do contrato ou falha do provedor → resumo determinístico (`origem: "regra"`). Motivos: o atacante escreve parte do log e não pode rebaixar o alerta; a leitura da lista inteira impede que um flood de varreduras empurre a força bruta para fora da triagem (achado da revisão cruzada). Roda só quando a pessoa clica em "Gerar triagem", e o endpoint segue protegido pelo token e pelo rate limit: custo de LLM limitado. Sem dependência nova.
 

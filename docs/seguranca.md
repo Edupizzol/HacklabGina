@@ -8,7 +8,7 @@ Camada de proteção e observabilidade de segurança da API da Lina Responde (`b
 | --- | --- | --- |
 | `varredura` | Rota casa com padrões de scanner (`/.env`, `/.git/`, `/wp-admin`, `/wp-login.php`, `*.php`, `/phpmyadmin`, `/admin`, `/config`, `/server-status`, `/actuator`, `/../`, `%2e%2e` etc.) | Responde `404` genérico (`{"detail": "Não encontrado."}`), registra `varredura` e conta para a rajada de 404 |
 | `rajada_404` | Mais de `SEG_404_MAX` respostas `404` do mesmo IP dentro de `SEG_JANELA_S` segundos, contando só rotas de scanner e `404` em `/api/*` (um `404` comum fora da API, como o `/favicon.ico` que o navegador pede a cada página, não conta) | Registra `rajada_404` e inicia bloqueio temporário do IP (`bloqueio_ip`) |
-| `forca_bruta` | Mais de `SEG_FORCA_BRUTA_MAX` respostas `401` em `/api/painel/*` do mesmo IP dentro de `SEG_JANELA_S` segundos | Responde `429` com `Retry-After`, registra `forca_bruta` e bloqueia o IP por `SEG_BLOQUEIO_S` segundos. Acertar o token durante um bloqueio ativo **não** remove o bloqueio |
+| `forca_bruta` | Mais de `SEG_FORCA_BRUTA_MAX` respostas `401` em `/api/painel/*` **ou `404` em `/api/protocolo/*`** (consulta de protocolo com código errado, X1) do mesmo IP dentro de `SEG_JANELA_S` segundos | Responde `429` com `Retry-After`, registra `forca_bruta` e bloqueia o IP por `SEG_BLOQUEIO_S` segundos. Acertar o token durante um bloqueio ativo **não** remove o bloqueio |
 | `bloqueio_ip` | Início do bloqueio temporário de um IP (após `forca_bruta` ou `rajada_404`) | Qualquer `/api/*` responde `429` com `Retry-After` enquanto durar o bloqueio. Registrado **uma única vez** quando o bloqueio começa (não a cada requisição bloqueada). Sondas de scanner de um IP já bloqueado recebem `404` sem gravar evento, para um flood não gastar a cota do Redis |
 | `entrada_suspeita` | Assinatura de SQLi (`' or 1=1`, `union select`, `; drop table`, `--`, `/*`, `sleep(`), XSS (`<script`, `javascript:`, `onerror=`) ou path traversal na pergunta de `POST /api/perguntar` | **Não bloqueia** a pergunta (não há SQL no sistema e a pergunta é tratada como dado): a requisição segue normalmente para o pipeline e gera o evento com `amostra` truncada em 120 caracteres |
 | `rate_limit` | Estouro do rate limit (`RATE_LIMIT_PER_MINUTE`) em `/api/*` | Responde `429` com `Retry-After` (comportamento existente) e registra no máximo **um** evento `rate_limit` por janela por IP para não inundar o log |
@@ -51,12 +51,14 @@ Configuráveis por variáveis de ambiente (ver `.env.example`):
 | `SEG_JANELA_S` | `300` | Janela deslizante em segundos para contagem de `401` e `404` |
 | `SEG_BLOQUEIO_S` | `900` | Duração em segundos do bloqueio temporário por IP (`0` desliga) |
 | `RATE_LIMIT_PER_MINUTE` | `10` | Limite existente de requisições por minuto por IP em `/api/*` |
+| `RATE_LIMIT_GLOBAL` | `1` | Com Redis configurado, conta rate limit, `401`, `404` e bloqueio no Redis, compartilhado entre instâncias (X8). `0` volta aos contadores em memória sem tirar o Redis do log |
+| `IP_HEADER` | `x-forwarded-for` | Cabeçalho de onde sai o IP do cliente (primeiro endereço). Ver "Limites conhecidos" |
 
 ## Limites conhecidos (honestos)
 
-- **Contador por instância na Vercel:** assim como o rate limit, os contadores de força bruta, rajada de 404, bloqueio temporário e deduplicação de `rate_limit` ficam **na memória do processo**. Em ambiente serverless com múltiplas instâncias simultâneas ou após cold start, cada instância conta por conta própria; apenas os **eventos** são persistidos no Redis da Upstash.
+- **Contadores globais, com fallback por instância (X8):** com o Redis configurado (produção), rate limit, força bruta, rajada de 404, bloqueio de IP e deduplicação de `rate_limit` são contados no Redis e valem para todas as instâncias. Janela fixa (`SET k 0 EX ttl NX` + `INCR`, uma ida ao Redis por requisição, em thread): numa virada de janela passam até 2× o limite, em troca de uma ida só (a revisão cruzada apontou; aceito). Se o Redis falhar ou passar de 1 s, cada instância volta a contar na própria memória (aviso `Redis indisponível para o rate limit` no log, no máximo 1 vez por minuto) e o Redis fica 30 s sem nova tentativa. Custo estimado: 3 comandos por requisição `/api/*` + 2 a 3 do log ≈ 6 por pergunta.
 - **Gravação fora do event loop:** no middleware, cada evento é gravado com `run_in_threadpool`, porque a escrita no Redis é HTTP síncrono (timeout de 3 s) e travaria o servidor durante um flood.
-- **IP via `X-Forwarded-For`:** o IP do cliente é obtido pelo primeiro endereço de `X-Forwarded-For` (com fallback para o IP da conexão). Fora de um proxy reverso confiável que sobrescreva esse cabeçalho, um cliente pode forjar o valor; o teto `MAX_CHAVES = 10_000` evita crescimento ilimitado de memória.
+- **IP via `IP_HEADER` (padrão `X-Forwarded-For`):** o IP do cliente é o primeiro endereço do cabeçalho (com fallback para o IP da conexão), truncado em 64 caracteres na chave do Redis. Fora de um proxy que sobrescreva esse cabeçalho, um cliente pode forjar o valor; com o bloqueio global, um IP forjado e bloqueado vale em todas as instâncias (só para aquele IP). O teto `MAX_CHAVES = 10_000` evita crescimento ilimitado de memória no fallback.
 - **Detecção baseada em heurísticas:** tanto a lista de rotas de varredura quanto as assinaturas de SQLi/XSS/path traversal são regras determinísticas e finitas, não um WAF completo nem classificador. Ofuscações novas podem passar sem gerar evento; por isso a proteção real contra SQLi/XSS continua estrutural (sem banco SQL no sistema, frontend sem `innerHTML`, apenas `textContent`).
 
 ## Como testar localmente com `curl`
@@ -96,6 +98,33 @@ PAINEL_TOKEN=teste LLM_PROVIDER=fake ../.venv/bin/uvicorn app.main:app --port 87
      -H "X-Forwarded-For: 198.51.100.3" \
      "http://localhost:8765/api/painel/eventos?limite=20" | python3 -m json.tool
    ```
+
+## Headers de segurança HTTP (X7)
+
+O middleware `backend/app/cabecalhos.py` é o mais externo e põe em **toda** resposta (páginas, API, 404 e 429):
+
+| Header | Valor | Por quê |
+| --- | --- | --- |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` | Nada de script, estilo ou recurso de fora; um XSS que passasse do `textContent` não carrega código externo nem injeta script inline |
+| `X-Content-Type-Options` | `nosniff` | O navegador não "adivinha" o tipo de um arquivo |
+| `Referrer-Policy` | `no-referrer` | Nenhuma URL do site vaza para fora (o código do protocolo fica no fragmento, que o navegador já não envia) |
+| `Permissions-Policy` | `microphone=(self), camera=(), geolocation=()` | Só o ditado do próprio site pode pedir o microfone |
+| `Strict-Transport-Security` | `max-age=31536000` | Só HTTPS |
+| `X-Frame-Options` | `DENY` | Sem o site dentro de iframe (clickjacking), para navegadores antigos |
+| `Cache-Control` | `no-store`, só em `/api/painel/*` | Dados do painel não ficam em cache |
+
+As 3 páginas foram abertas no Chromium sem violação de CSP no console. Pendente: registrar a nota externa (securityheaders.com) depois do deploy.
+
+## Consulta de protocolo e feedback (X1, X3)
+
+- **Código de acesso:** o protocolo `L-xxxxxx` tem 16,7 milhões de valores e dá para enumerar, então a consulta exige também o código (`secrets.token_urlsafe(8)`), entregue só na resposta que criou o protocolo. O armazenamento guarda só o SHA-256 (`codigo_hash`, nunca devolvido pelo painel) e compara em tempo constante. Inexistente, errado ou ausente dão o mesmo `404`, e cada `404` conta como força bruta: a 6ª falha em 5 minutos bloqueia o IP.
+- **O que a consulta devolve:** status, datas e a nota do humano. Nunca a pergunta, os trechos ou o log. O painel avisa quem responde que a nota será lida pela pessoa.
+- **Feedback:** sem IP nem identificação; um por resposta (`SET NX`); comentário de até 300 caracteres, com o mesmo filtro de caracteres de controle, e o chat avisa "Não escreva dados pessoais". O comentário é texto do usuário: o painel o mostra só com `textContent`.
+- **Painel de uso (X13):** as perguntas das lacunas passam por máscara de CPF, e-mail, telefone e qualquer sequência de 8 ou mais dígitos antes de sair do backend, e antes de virar termo de agrupamento.
+
+## CI (X6)
+
+`.github/workflows/ci.yml` roda em todo PR e em push na `main`, com `permissions: contents: read` e só as actions oficiais (`checkout`, `setup-python`). `scripts/checar_segredos.sh` falha se o diff trouxer padrão de chave (prefixos `gsk_` e `AIza`, ou `KV_REST_API_TOKEN` e `PAINEL_TOKEN` com valor atribuído) ou arquivo `.env`, e se uma mensagem de commit trouxer atribuição de IA (regra do time). Os testes rodam com o provedor fake: o CI não tem nenhum segredo.
 
 ## Triagem de incidentes com IA (V7)
 

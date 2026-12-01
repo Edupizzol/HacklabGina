@@ -27,6 +27,8 @@ class Settings:
     gemini_api_key: str | None = field(default=None, repr=False)
     groq_api_key: str | None = field(default=None, repr=False)
     rate_limit_per_minute: int = 10
+    rate_limit_global: bool = True  # X8: rate limit e bloqueios no Redis (se configurado), compartilhados entre instâncias
+    ip_header: str = "x-forwarded-for"  # cabeçalho com o IP do cliente (usa o 1º endereço); sem ele, o IP da conexão
     data_referencia_padrao: str | None = None
     redis_rest_url: str | None = field(default=None, repr=False)  # Upstash (log e fila do painel)
     redis_rest_token: str | None = field(default=None, repr=False)
@@ -57,6 +59,8 @@ def load_settings() -> Settings:
         gemini_api_key=_texto("GEMINI_API_KEY"),
         groq_api_key=_texto("GROQ_API_KEY"),
         rate_limit_per_minute=int(_texto("RATE_LIMIT_PER_MINUTE") or 10),
+        rate_limit_global=(_texto("RATE_LIMIT_GLOBAL") or "1").lower() not in ("0", "false", "nao", "não", "off"),
+        ip_header=(_texto("IP_HEADER") or "x-forwarded-for").lower(),
         data_referencia_padrao=_texto("DATA_REFERENCIA_PADRAO"),
         redis_rest_url=_texto("KV_REST_API_URL") or _texto("UPSTASH_REDIS_REST_URL"),
         redis_rest_token=_texto("KV_REST_API_TOKEN") or _texto("UPSTASH_REDIS_REST_TOKEN"),

@@ -10,11 +10,16 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from app.cabecalhos import CabecalhosSegurancaMiddleware
 from app.config import get_settings
+from app.feedback import router as feedback_router
+from app.historico import router as historico_router
 from app.llm import create_provider
 from app.painel import router as painel_router
 from app.pipeline import responder
-from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
+from app.protocolo import router as protocolo_router
+from app.uso import router as uso_router
+from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, criar_contadores_globais, ip_do_cliente
 from app.seguranca import (
     MENSAGEM_BLOQUEIO,
     MENSAGEM_CARACTERE_CONTROLE,
@@ -56,6 +61,7 @@ def obter_monitor_seguranca() -> MonitorSeguranca:
             limite_404=s.seg_404_max,
             janela_s=s.seg_janela_s,
             bloqueio_s=s.seg_bloqueio_s,
+            contadores=criar_contadores_globais(s.redis_rest_url, s.redis_rest_token, s.rate_limit_global),
         )
     return monitor_seguranca
 
@@ -71,21 +77,43 @@ async def limitar_requisicoes(request: Request, call_next):
     raw_path = raw_bytes.decode("latin-1") if isinstance(raw_bytes, (bytes, bytearray)) else None
     rota_evento = raw_path or caminho
     metodo = request.method
-    ip = ip_do_cliente(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
+    ip = ip_do_cliente(request.headers.get(get_settings().ip_header), request.client.host if request.client else None)
     monitor = obter_monitor_seguranca()
     eh_api = caminho.startswith("/api/") or (raw_path or "").startswith("/api/")
 
-    if eh_api:
-        bloqueado, espera = monitor.esta_bloqueado(ip)
-        if bloqueado:
-            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+    async def contar(metodo_monitor, *args):
+        # com Redis (X8) os contadores fazem HTTP síncrono: numa thread, como os eventos; em memória, direto
+        if monitor.global_ativo:
+            return await run_in_threadpool(metodo_monitor, *args)
+        return metodo_monitor(*args)
 
     motivo_varredura = detectar_varredura(caminho, raw_path)
-    if motivo_varredura and monitor.esta_bloqueado(ip)[0]:
-        return JSONResponse(status_code=404, content={"detail": "Não encontrado."})
-    if motivo_varredura:
+    if eh_api and not motivo_varredura:
+        lim = obter_limitador()
+        bloqueado, espera_bloqueio, permitido, espera = await contar(monitor.verificar_api, ip, lim)  # 1 ida ao Redis
+        if bloqueado:
+            return JSONResponse(
+                status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera_bloqueio)}
+            )
+        if not permitido:
+            if await contar(monitor.deve_registrar_rate_limit, ip, lim.janela):
+                await evento(
+                    "rate_limit",
+                    ip=ip,
+                    rota=caminho,
+                    metodo=metodo,
+                    status=429,
+                    detalhe=f"Limite de {lim.limite} requisições por {int(lim.janela)}s excedido.",
+                )
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_LIMITE}, headers={"Retry-After": str(espera)})
+    elif motivo_varredura:
+        bloqueado, espera = await contar(monitor.esta_bloqueado, ip)
+        if bloqueado and eh_api:
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+        if bloqueado:
+            return JSONResponse(status_code=404, content={"detail": "Não encontrado."})
         await evento("varredura", ip=ip, rota=rota_evento, metodo=metodo, status=404, detalhe=motivo_varredura)
-        bloqueou, espera, contagem = monitor.registrar_404(ip)
+        bloqueou, espera, contagem = await contar(monitor.registrar_404, ip)
         if bloqueou:
             await evento(
                 "rajada_404",
@@ -105,25 +133,10 @@ async def limitar_requisicoes(request: Request, call_next):
             )
         return JSONResponse(status_code=404, content={"detail": "Não encontrado."})
 
-    if eh_api:
-        lim = obter_limitador()
-        permitido, espera = lim.verificar(ip)
-        if not permitido:
-            if monitor.deve_registrar_rate_limit(ip, lim.janela):
-                await evento(
-                    "rate_limit",
-                    ip=ip,
-                    rota=caminho,
-                    metodo=metodo,
-                    status=429,
-                    detalhe=f"Limite de {lim.limite} requisições por {int(lim.janela)}s excedido.",
-                )
-            return JSONResponse(status_code=429, content={"detail": MENSAGEM_LIMITE}, headers={"Retry-After": str(espera)})
-
     resposta = await call_next(request)
 
     if resposta.status_code == 401 and (caminho.startswith("/api/painel/") or caminho == "/api/painel"):
-        bloqueou, espera, contagem = monitor.registrar_401(ip)
+        bloqueou, espera, contagem = await contar(monitor.registrar_401, ip)
         if bloqueou:
             await evento(
                 "forca_bruta",
@@ -142,8 +155,28 @@ async def limitar_requisicoes(request: Request, call_next):
                 detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após força bruta no painel.",
             )
             return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+    elif resposta.status_code == 404 and (caminho.startswith("/api/protocolo/") or caminho == "/api/protocolo"):
+        bloqueou, espera, contagem = await contar(monitor.registrar_401, ip)
+        if bloqueou:
+            await evento(
+                "forca_bruta",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=404,
+                detalhe=f"{contagem} falhas na consulta de protocolo em {int(monitor.janela_s)}s.",
+            )
+            await evento(
+                "bloqueio_ip",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=429,
+                detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após força bruta na consulta de protocolo.",
+            )
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
     elif resposta.status_code == 404 and eh_api:
-        bloqueou, espera, contagem = monitor.registrar_404(ip)
+        bloqueou, espera, contagem = await contar(monitor.registrar_404, ip)
         if bloqueou:
             await evento(
                 "rajada_404",
@@ -173,10 +206,12 @@ class PerguntaIn(BaseModel):
 
 @app.exception_handler(RequestValidationError)
 async def requisicao_invalida(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={"detail": 'Requisição inválida: envie {"pergunta": "texto", "data_referencia": "AAAA-MM-DD"} (a data é opcional).'},
-    )
+    # A mensagem com o formato da pergunta só vale para /api/perguntar; as outras rotas (feedback etc.) ganham uma genérica.
+    if request.url.path == "/api/perguntar":
+        detalhe = 'Requisição inválida: envie {"pergunta": "texto", "data_referencia": "AAAA-MM-DD"} (a data é opcional).'
+    else:
+        detalhe = "Requisição inválida: confira os campos enviados."
+    return JSONResponse(status_code=422, content={"detail": detalhe})
 
 
 @app.get("/health")
@@ -238,7 +273,11 @@ def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
             )
 
 
+app.include_router(historico_router)  # /api/historico: linha do tempo das versões de um item (sujeito ao rate limit)
 app.include_router(painel_router)  # /api/painel/*: protegido por PAINEL_TOKEN e também sujeito ao rate limit (/api/)
+app.include_router(uso_router)  # /api/painel/uso: métricas de uso e lacunas da base (protegido por PAINEL_TOKEN)
+app.include_router(protocolo_router)  # /api/protocolo/*: consulta com código de acesso, sujeito a rate limit e força bruta
+app.include_router(feedback_router)  # /api/feedback: útil/não útil único por resposta, sujeito ao rate limit (/api/)
 
 
 @app.get("/painel", include_in_schema=False)
@@ -254,3 +293,5 @@ def pagina_de_metricas() -> FileResponse:
 # O frontend (HTML/CSS/JS puros, sem build) é servido em "/". Fica por último para não encobrir /api/* nem /health.
 if FRONTEND.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
+
+app.add_middleware(CabecalhosSegurancaMiddleware)

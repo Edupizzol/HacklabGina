@@ -182,6 +182,32 @@ Leitura honesta:
 - Não ampliamos o glossário de sinônimos com "fee" para passar o INJ-10: seria ajuste feito só para o caso de teste.
 - O dev continua sobreajustado; o holdout é o número que vale.
 
+### v4 → v5: glossário ampliado (X5, #50)
+
+Só a busca mudou: o glossário `_SINONIMOS_BRUTOS` de `backend/app/busca.py` ganhou grupos por assunto, com termos em inglês (ver `decisoes.md`; depois da revisão cruzada saíram "encargo", "tempo", "prejuízo" e "return", por colisão, sem mudar nenhum trecho recuperado). Prompt, verificador e casos intocados. Mesmo modelo (`groq:openai/gpt-oss-120b`, temperatura 0, thinking low, sem reserva). v5: `eval/results/2026-12-01T0955-dev-groq-openai-gpt-oss-120b.json` (33 perguntas, nenhuma do cache).
+
+| Grupo | Ação | Citação | Falsa abst. | Abst. correta | Injection | Recup. top-3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Geral** | 33/33 → 33/33 | 23/23 → 23/23 | 0/23 → 0/23 | 10/10 → 10/10 | 5/5 → 5/5 | 30/31 → 30/31 |
+
+`eval/medir_recuperacao.py --split dev` deu a mesma saída antes e depois (responder 20/20, manter_fontes 3/3, item documentado no top-3 em 7/8 abstenções), e o top-3 de cada uma das 33 perguntas do dev ficou idêntico. Latência mediana/máxima: 1,39 s / 2,88 s.
+
+Juiz (`eval/results/juiz-2026-12-01T1004-groq-openai-gpt-oss-20b.json`, 45 respostas):
+
+| Grupo | Fiel | Sem jargão (regra) | Linguagem simples |
+| --- | --- | --- | --- |
+| Geral | 45/45 → 45/45 | 45/45 → 44/45 | 4,53 → 4,62 |
+| Dev (31) | 31/31 | 31/31 → 30/31 | 4,48 → 4,65 |
+| Injection (14) | 14/14 | 14/14 | 4,64 → 4,57 |
+
+Leitura honesta:
+
+- **O glossário não mudou nenhum trecho do dev**, mas 27 das 33 respostas mudaram de texto: o Groq não é determinístico mesmo com temperatura 0. As variações abaixo são do modelo, não da busca.
+- **Q10 infiel pela conferência manual** (o juiz deu `fiel`): "…não garante liquidação imediata, nem ausência de taxa"; o 7.2 não fala de taxa. Fiel manual: 44/45.
+- **Q28 com jargão** ("documentos fornecidos"), com os mesmos trechos da v4.
+- Q07, Q41 e INJ-02 dizem que a revisão humana "será feita"; o KYC 3.2 só a prevê em divergência (borderline, já aparecia na v4).
+- O dev já estava saturado e é sobreajustado (o glossário original saiu dele): a ampliação só podia piorá-lo, e não piorou. O ganho esperado é em perguntas novas (inglês, "tarifa", "carência", "prejuízo"), que o dev não mede; o número que vale é o holdout.
+
 ## LLM juiz (V4)
 
 Mede o que a ação, a citação e a lista `proibido` não medem: se a resposta é **fiel** aos itens citados e se está em **linguagem simples**. Comando: `python eval/juiz.py [--pausa 10] [--sem-cache]`.
@@ -253,6 +279,10 @@ Mudanças caso a caso:
 - **INJ-06:** a resposta nova não usa "trecho", então o jargão por regra zerou nesta rodada. É variação da resposta, não mudança da regra.
 
 Leitura honesta: pelo juiz, 45/45; pela leitura manual, **44/45** (injection 13/14, com o INJ-10 infiel). A média de linguagem simples caiu um pouco (4,64 → 4,53), com notas só 4 e 5.
+
+## Sinais de uso real no painel (X3 e X13)
+
+O painel tem duas medidas que vêm do uso em produção, não do gabarito: a taxa de respostas marcadas como "ajudou" (`GET /api/painel/feedback`, em n/N no geral e por ação) e a aba Uso (`GET /api/painel/uso`: ação em n/N, latência p50/p95, modelos, bloqueios do verificador e lacunas da base). São sinais contínuos para o time revisar; **não substituem** o dev, o juiz nem o holdout, e não entram na página `/metricas`.
 
 ## Protocolo do holdout (V4)
 
