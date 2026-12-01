@@ -64,13 +64,47 @@
 .tabela-log th { font-weight: 700; color: var(--tinta-2); white-space: nowrap; }
 .tabela-log td.nowrap, .tabela-log .selo { white-space: nowrap; }
 .tabela-log .celula-pergunta { min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere; }
+.tabela-log .celula-rota { min-width: 10rem; max-width: 18rem; overflow-wrap: anywhere; }
+.tabela-log .celula-detalhe { min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere; }
+.evento-amostra { margin-top: 4px; font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
+
+.triagem-painel select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--superficie);
+  border: 1px solid var(--filete-forte);
+  border-radius: 6px;
+}
+.triagem-topo { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.triagem-titulo { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
+.triagem-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.triagem-controles label { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
+
+.resultado-triagem { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--filete); }
+.alerta-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.alerta-meta { margin: 0 0 10px; font-size: 0.8125rem; color: var(--tinta-2); }
+.alerta-resumo { margin: 0 0 14px; max-width: 65ch; font-size: 1rem; }
+.alerta-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.alerta-bloco { padding: 12px 14px; background: var(--ground); border: 1px solid var(--filete); border-radius: 8px; }
+.alerta-subtitulo { margin: 0 0 8px; font-size: 0.875rem; font-weight: 700; color: var(--tinta); }
+.alerta-lista { margin: 0; padding-left: 18px; font-size: 0.875rem; }
+.alerta-lista li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.alerta-lista li:last-child { margin-bottom: 0; }
 
 .estado-painel { min-height: 1.25rem; margin: 8px 0 0; font-size: 0.875rem; color: var(--tinta-2); }
 .estado-painel.erro { color: var(--erro-tinta); font-weight: 600; }
 
+@media (max-width: 720px) {
+  .alerta-colunas { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 520px) {
   .linha-acesso { flex-direction: column; }
   .cartao-hora { margin-left: 0; flex-basis: 100%; }
+  .triagem-controles { width: 100%; }
+  .triagem-controles select, .triagem-controles .enviar { flex: 1 1 auto; }
 }
 .pagina-painel .rodape-conteudo { max-width: 72rem; }
 

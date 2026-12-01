@@ -19,9 +19,14 @@
     { aba: $('aba-pendentes'), lista: $('lista-pendentes') },
     { aba: $('aba-respondidos'), lista: $('lista-respondidos') },
     { aba: $('aba-log'), lista: $('lista-log') },
+    { aba: $('aba-incidentes'), lista: $('lista-incidentes') },
   ];
+  const seletorJanela = $('janela-incidentes');
+  const botaoTriagem = $('gerar-triagem');
+  const resultadoTriagem = $('resultado-triagem');
+  const tabelaEventos = $('tabela-eventos');
 
-  let dados = { pendentes: [], respondidos: [], log: [] };
+  let dados = { pendentes: [], respondidos: [], log: [], eventos: [], incidente: null };
 
   /* ---------- utilidades ---------- */
 
@@ -73,6 +78,22 @@
     responder: { classe: 'ok', rotulo: 'Resposta com fonte' },
     abster_e_encaminhar: { classe: 'enc', rotulo: 'Encaminhado' },
     manter_fontes: { classe: 'fora', rotulo: 'Fora das regras' },
+  };
+
+  const GRAVIDADES = {
+    nenhuma: { classe: 'ok', rotulo: 'Sem incidentes' },
+    baixa: { classe: 'info', rotulo: 'Gravidade baixa' },
+    media: { classe: 'enc', rotulo: 'Gravidade média' },
+    alta: { classe: 'erro', rotulo: 'Gravidade alta' },
+  };
+
+  const TIPOS_EVENTO = {
+    varredura: { classe: 'info', rotulo: 'Varredura' },
+    rajada_404: { classe: 'enc', rotulo: 'Rajada de 404' },
+    forca_bruta: { classe: 'erro', rotulo: 'Força bruta' },
+    bloqueio_ip: { classe: 'erro', rotulo: 'IP bloqueado' },
+    entrada_suspeita: { classe: 'fora', rotulo: 'Entrada suspeita' },
+    rate_limit: { classe: 'info', rotulo: 'Limite de uso' },
   };
 
   function selo(classe, rotulo) {
@@ -209,14 +230,87 @@
     return el('div', { classe: 'tabela-rolavel', attrs: { tabindex: '0', role: 'region', 'aria-label': 'Últimas respostas (role a tabela na horizontal)' } }, [tabela]);
   }
 
+  function tabelaDosEventos(eventos) {
+    if (!eventos.length) return el('p', { classe: 'vazio', texto: 'Nenhum evento de segurança registrado ainda.' });
+    const colunas = ['Horário', 'Tipo', 'IP', 'Rota', 'Status', 'Detalhe'];
+    const cabecalho = el('tr', {}, colunas.map((c) => el('th', { texto: c, attrs: { scope: 'col' } })));
+    const linhas = eventos.map((e) => {
+      const tipo = TIPOS_EVENTO[e.tipo] || { classe: 'info', rotulo: e.tipo || '—' };
+      const celulaDetalhe = el('td', { classe: 'celula-detalhe' }, [el('span', { texto: e.detalhe || '—' })]);
+      if (e.amostra) {
+        celulaDetalhe.appendChild(el('div', { classe: 'evento-amostra', texto: `Amostra: ${e.amostra}` }));
+      }
+      return el('tr', {}, [
+        el('td', { classe: 'nowrap', texto: formatarHora(e.criado_em) }),
+        el('td', {}, [selo(tipo.classe, tipo.rotulo)]),
+        el('td', { classe: 'nowrap', texto: e.ip || '—' }),
+        el('td', { classe: 'celula-rota', texto: `${e.metodo || ''} ${e.rota || '—'}`.trim() }),
+        el('td', { classe: 'nowrap', texto: e.status !== undefined ? String(e.status) : '—' }),
+        celulaDetalhe,
+      ]);
+    });
+    const tabela = el('table', { classe: 'tabela-log' }, [
+      el('caption', { texto: `Últimos ${eventos.length} eventos de segurança, do mais recente para o mais antigo` }),
+      el('thead', {}, [cabecalho]),
+      el('tbody', {}, linhas),
+    ]);
+    return el('div', { classe: 'tabela-rolavel', attrs: { tabindex: '0', role: 'region', 'aria-label': 'Eventos de segurança recentes (role a tabela na horizontal)' } }, [tabela]);
+  }
+
+  function blocoListaAlerta(titulo, itens, textoVazio) {
+    const filhos = [el('h3', { classe: 'alerta-subtitulo', texto: titulo })];
+    if (itens && itens.length) {
+      filhos.push(el('ul', { classe: 'alerta-lista' }, itens.map((item) => el('li', { texto: item }))));
+    } else {
+      filhos.push(el('p', { classe: 'ajuda', texto: textoVazio }));
+    }
+    return el('div', { classe: 'alerta-bloco' }, filhos);
+  }
+
+  function desenharTriagem(alerta) {
+    resultadoTriagem.textContent = '';
+    if (!alerta) {
+      resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Clique em "Gerar triagem" para analisar os eventos da janela selecionada.' }));
+      return;
+    }
+    const grav = GRAVIDADES[alerta.gravidade] || { classe: 'info', rotulo: alerta.gravidade || '—' };
+    const ehIA = alerta.origem === 'llm';
+    const rotuloOrigem = ehIA ? 'Origem: IA' : 'Origem: regra';
+    const nEv = Number(alerta.eventos_analisados || 0);
+    const metaPartes = [
+      `${nEv} ${nEv === 1 ? 'evento analisado' : 'eventos analisados'}`,
+      `janela de ${alerta.janela_h} h`,
+    ];
+    if (alerta.modelo) metaPartes.push(`modelo: ${alerta.modelo}`);
+
+    resultadoTriagem.appendChild(
+      el('div', { classe: 'alerta-topo' }, [
+        selo(grav.classe, grav.rotulo),
+        selo(ehIA ? 'fora' : 'info', rotuloOrigem),
+        el('span', { classe: 'cartao-hora', texto: `Gerado em ${formatarHora(alerta.gerado_em)}` }),
+      ])
+    );
+    resultadoTriagem.appendChild(el('p', { classe: 'alerta-meta', texto: metaPartes.join(' · ') }));
+    resultadoTriagem.appendChild(el('p', { classe: 'alerta-resumo', texto: alerta.resumo || '' }));
+    resultadoTriagem.appendChild(
+      el('div', { classe: 'alerta-colunas' }, [
+        blocoListaAlerta('Onde olhar', alerta.onde_olhar, 'Nenhum ponto de atenção na janela selecionada.'),
+        blocoListaAlerta('Ação imediata', alerta.acao_imediata, 'Nenhuma ação imediata sugerida.'),
+      ])
+    );
+  }
+
   function desenhar() {
     $('n-pendentes').textContent = String(dados.pendentes.length);
     $('n-respondidos').textContent = String(dados.respondidos.length);
+    $('n-incidentes').textContent = String(dados.eventos.length);
     const [pend, resp, log] = abas.map((a) => a.lista);
     for (const lista of [pend, resp, log]) lista.textContent = '';
     pend.appendChild(listaDeCartoes(dados.pendentes, 'Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.'));
     resp.appendChild(listaDeCartoes(dados.respondidos, 'Nenhum encaminhamento respondido ainda.'));
     log.appendChild(tabelaDoLog(dados.log));
+    tabelaEventos.textContent = '';
+    tabelaEventos.appendChild(tabelaDosEventos(dados.eventos));
   }
 
   function selecionarAba(indice, focar) {
@@ -252,10 +346,38 @@
   }
 
   async function carregar() {
-    const [fila, log] = await Promise.all([api('/api/painel/fila'), api('/api/painel/log?limite=50')]);
-    dados = { pendentes: fila.pendentes || [], respondidos: fila.respondidos || [], log: log.registros || [] };
+    const [fila, log, eventos] = await Promise.all([
+      api('/api/painel/fila'),
+      api('/api/painel/log?limite=50'),
+      api('/api/painel/eventos?limite=50'),
+    ]);
+    dados = {
+      pendentes: fila.pendentes || [],
+      respondidos: fila.respondidos || [],
+      log: log.registros || [],
+      eventos: eventos.eventos || [],
+      incidente: dados.incidente,
+    };
     desenhar();
     mostrarPainel();
+  }
+
+  async function gerarTriagem() {
+    const janela = Number(seletorJanela.value) || 24;
+    botaoTriagem.disabled = true;
+    resultadoTriagem.textContent = '';
+    resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Analisando os eventos de segurança...' }));
+    try {
+      const alerta = await api(`/api/painel/incidentes?janela_h=${encodeURIComponent(janela)}`);
+      dados.incidente = alerta;
+      desenharTriagem(alerta);
+      mostrar('');
+    } catch (erro) {
+      tratarErro(erro);
+      desenharTriagem(dados.incidente);
+    } finally {
+      botaoTriagem.disabled = false;
+    }
   }
 
   async function entrar(token) {
@@ -285,6 +407,8 @@
     entrar(token);
   });
 
+  botaoTriagem.addEventListener('click', gerarTriagem);
+
   $('atualizar').addEventListener('click', async () => {
     mostrar('Atualizando...');
     try { await carregar(); mostrar('Atualizado.'); } catch (erro) { tratarErro(erro); }
@@ -292,7 +416,9 @@
 
   $('sair').addEventListener('click', () => {
     apagarToken();
-    dados = { pendentes: [], respondidos: [], log: [] };
+    dados = { pendentes: [], respondidos: [], log: [], eventos: [], incidente: null };
+    desenharTriagem(null);
+    tabelaEventos.textContent = '';
     mostrarAcesso('Você saiu. O token foi apagado desta aba.', false);
   });
 

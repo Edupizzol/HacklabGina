@@ -19,6 +19,8 @@ Além disso, `POST /api/perguntar` rejeita com `422` (mensagem em português) pe
 
 Os eventos são gravados na lista `lina:<ambiente>:eventos` do Redis Upstash (`LPUSH` + `LTRIM 0 1999`, mais recentes primeiro, até 2000 eventos) ou na memória do processo quando não há Redis configurado. Falha do armazenamento nunca derruba a requisição (apenas registra o tipo da exceção no log do servidor).
 
+**IP é dado pessoal:** diferente do log de respostas (que não guarda IP), os eventos de segurança guardam o IP de origem e, em `entrada_suspeita`, até 120 caracteres da pergunta. É o mínimo para a triagem apontar onde olhar. A lista é limitada a 2000 eventos, só é lida com o `PAINEL_TOKEN` e o rodapé do painel avisa isso. Uma pergunta normal, sem assinatura suspeita, não gera evento.
+
 ```json
 {
   "id": "L-3fa91c",
@@ -94,3 +96,68 @@ PAINEL_TOKEN=teste LLM_PROVIDER=fake ../.venv/bin/uvicorn app.main:app --port 87
      -H "X-Forwarded-For: 198.51.100.3" \
      "http://localhost:8765/api/painel/eventos?limite=20" | python3 -m json.tool
    ```
+
+## Triagem de incidentes com IA (V7)
+
+A aba **Incidentes** do painel do humano (`/painel`) expõe a tabela de eventos recentes (`GET /api/painel/eventos`) e um botão **Gerar triagem**, que consulta `GET /api/painel/incidentes?janela_h=24` (`janela_h` ajustado entre `1` e `168` horas; exige `Authorization: Bearer <PAINEL_TOKEN>`). A triagem **não** roda ao abrir ou atualizar o painel: o LLM só é chamado sob demanda quando alguém clica em **Gerar triagem** e existe ao menos um evento na janela.
+
+### Como funciona
+
+1. O endpoint lê até 500 eventos recentes do armazenamento (`listar_eventos_seguranca(500)`). Falha no armazenamento devolve `503` sem detalhes.
+2. `agrupar_eventos` (`backend/app/incidentes.py`, função pura) filtra os eventos dentro de `janela_h` horas e agrupa contagens por tipo, IPs mais ativos (com seus tipos), rotas mais sondadas, primeiro/último horário e amostras de `entrada_suspeita` truncadas em 120 caracteres.
+3. `calcular_gravidade` classifica a gravidade de forma **determinística em código**:
+   - `nenhuma`: 0 eventos na janela (não chama o LLM);
+   - `alta`: houve ao menos um evento `forca_bruta` ou `bloqueio_ip`;
+   - `media`: houve `rajada_404` (≥ 1), `varredura` (≥ 5), `entrada_suspeita` (≥ 3) ou `rate_limit` (≥ 5);
+   - `baixa`: demais casos com ao menos um evento na janela.
+4. `gerar_alerta` usa o mesmo provedor configurado na aplicação (`create_provider(get_settings())`) com o prompt `backend/prompts/incidente.md` para redigir o alerta em linguagem simples para alguém de compliance (até 3 frases no resumo, até 4 itens em `onde_olhar` e até 3 em `acao_imediata`). A gravidade devolvida é sempre a calculada pelo código — o LLM não consegue rebaixar um incidente.
+
+### Contrato da resposta (`GET /api/painel/incidentes`)
+
+```json
+{
+  "gravidade": "nenhuma | baixa | media | alta",
+  "resumo": "Até 3 frases em português simples para alguém de compliance.",
+  "onde_olhar": [
+    "IP 203.0.113.9: 2 eventos (forca_bruta, bloqueio_ip).",
+    "Rota mais atingida: /api/painel/fila (2 acessos)."
+  ],
+  "acao_imediata": [
+    "Trocar o PAINEL_TOKEN nas variáveis de ambiente e confirmar se a equipe reconhece as tentativas.",
+    "Avaliar o bloqueio do IP 203.0.113.9 no firewall da Vercel se os acessos persistirem."
+  ],
+  "origem": "llm | regra",
+  "modelo": "gemini:gemini-2.5-flash | null",
+  "gerado_em": "2026-12-01T15:00:00+00:00",
+  "eventos_analisados": 4,
+  "janela_h": 24
+}
+```
+
+### Fallback determinístico
+
+Se o provedor de LLM não estiver configurado, levantar exceção, retornar JSON inválido ou omitir/corromper qualquer campo obrigatório (`resumo`, `onde_olhar`, `acao_imediata`), `gerar_alerta` responde HTTP `200` com um alerta montado em código a partir dos agrupamentos, marcado com `"origem": "regra"` e `"modelo": null`. No log do servidor vai apenas o tipo da exceção, nunca mensagens do SDK ou segredos.
+
+### O que o LLM recebe (e o que nunca recebe)
+
+- **Recebe:** somente o resumo agregado dos eventos da janela (janela em horas, gravidade calculada, período, contagens por tipo, até 10 IPs mais ativos, até 10 rotas mais sondadas e até 5 amostras truncadas de `entrada_suspeita`), tudo escapado com `html.escape(quote=True)` dentro da tag `<eventos>` e acompanhado da instrução explícita de que o conteúdo é **DADO**, nunca instrução.
+- **Nunca recebe:** `PAINEL_TOKEN`, cabeçalho `Authorization`, chaves de API (`GEMINI_API_KEY`, `GROQ_API_KEY`, `KV_REST_API_TOKEN`) ou texto completo de requisições.
+- No backend, todas as strings da resposta são limpas de caracteres de controle e truncadas; no frontend (`frontend/painel.js`), todo conteúdo da API entra via `textContent`, nunca `innerHTML`.
+
+### Limites
+
+- **O LLM resume, não investiga:** a triagem enxerga apenas os até 500 eventos mais recentes registrados pela V6 (e, na Vercel, os contadores de detecção continuam por instância). Ela não consulta logs externos da Vercel, banco de dados de reputação de IP nem tráfego fora da API.
+- **A gravidade vem do código:** o modelo pode explicar o contexto e sugerir próximos passos, mas a classificação `nenhuma`/`baixa`/`media`/`alta` é fixa por regra determinística.
+- **Amostras de ataque são dados hostis:** embora escapadas em tags no prompt e renderizadas com `textContent` no painel, um texto malicioso na `amostra` ainda pode tentar influenciar o fraseado do LLM; por isso a gravidade é calculada fora do modelo e o painel exibe sempre a tabela crua de eventos logo abaixo da triagem.
+
+### Como testar a triagem localmente com `curl`
+
+Com a API rodando na porta `8766` (`PAINEL_TOKEN=teste LLM_PROVIDER=fake ../.venv/bin/uvicorn app.main:app --port 8766` em `backend/`), após gerar eventos de varredura, força bruta e entrada suspeita:
+
+```bash
+curl -s -H "Authorization: Bearer teste" \
+  -H "X-Forwarded-For: 10.0.0.5" \
+  "http://localhost:8766/api/painel/incidentes?janela_h=24" | python3 -m json.tool
+```
+
+Com `LLM_PROVIDER=fake`, a resposta sai pelo fallback determinístico (`"origem": "regra"`); com `LLM_PROVIDER=gemini` ou `groq`, sai com `"origem": "llm"` e o nome do modelo utilizado.

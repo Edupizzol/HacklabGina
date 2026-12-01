@@ -156,15 +156,21 @@ def test_painel_js_nunca_insere_html_e_guarda_o_token_so_em_sessionstorage():
     assert "sessionStorage" in js and "textContent" in js
     assert "Authorization: `Bearer ${lerToken()}`" in js
     assert "Marcar como respondido" in js and "Últimas respostas" in js
+    assert "/api/painel/eventos" in js and "/api/painel/incidentes" in js
+    # Carregar o painel não chama o LLM; só o botão "Gerar triagem" chama /api/painel/incidentes
+    bloco_carregar = js.split("async function carregar()")[1].split("async function gerarTriagem()")[0]
+    assert "/api/painel/incidentes" not in bloco_carregar
 
 
 def test_painel_html_tem_rotulos_abas_e_nao_e_indexado():
     html = (FRONTEND / "painel.html").read_text(encoding="utf-8")
     assert 'for="token"' in html and 'id="token"' in html and 'type="password"' in html
-    assert 'role="tablist"' in html and html.count('role="tab"') == 3 and html.count('role="tabpanel"') == 3
-    assert "Pendentes" in html and "Respondidos" in html and "Últimas respostas" in html
+    assert 'for="janela-incidentes"' in html and 'id="janela-incidentes"' in html
+    assert 'role="tablist"' in html and html.count('role="tab"') == 4 and html.count('role="tabpanel"') == 4
+    assert "Pendentes" in html and "Respondidos" in html and "Últimas respostas" in html and "Incidentes" in html
+    assert "Gerar triagem" in html
     assert 'name="robots" content="noindex, nofollow"' in html
-    assert 'aria-live' in html or 'role="status"' in html
+    assert 'aria-live="polite"' in html and 'role="status"' in html
 
 
 def test_chat_tem_o_link_discreto_para_a_area_da_equipe_ao_lado_do_repositorio():
