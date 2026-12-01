@@ -12,9 +12,11 @@ from pydantic import BaseModel
 
 from app.cabecalhos import CabecalhosSegurancaMiddleware
 from app.config import get_settings
+from app.historico import router as historico_router
 from app.llm import create_provider
 from app.painel import router as painel_router
 from app.pipeline import responder
+from app.uso import router as uso_router
 from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
 from app.seguranca import (
     MENSAGEM_BLOQUEIO,
@@ -239,7 +241,9 @@ def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
             )
 
 
+app.include_router(historico_router)  # /api/historico: linha do tempo das versões de um item (sujeito ao rate limit)
 app.include_router(painel_router)  # /api/painel/*: protegido por PAINEL_TOKEN e também sujeito ao rate limit (/api/)
+app.include_router(uso_router)  # /api/painel/uso: métricas de uso e lacunas da base (protegido por PAINEL_TOKEN)
 
 
 @app.get("/painel", include_in_schema=False)
