@@ -22,7 +22,7 @@ def test_resposta_com_citacao_e_painel_teclado(page: Page, server_url: str) -> N
     expect(resposta).to_be_visible()
     expect(resposta).to_contain_text("30 dias corridos")
 
-    botao_citacao = resposta.get_by_role("button", name=re.compile(r"item 7\.2"))
+    botao_citacao = resposta.get_by_role("button", name=re.compile(r"^(?!.*histórico).*item 7\.2"))
     expect(botao_citacao).to_be_visible()
     expect(botao_citacao).to_have_attribute("aria-expanded", "false")
 
@@ -63,7 +63,7 @@ def test_historico_do_item_7_2_mostra_v2_vigente_e_v3_futura(page: Page, server_
     _perguntar(page, "Posso pedir resgate com 20 dias?", data_ref="2026-11-15")
 
     resposta = page.get_by_role("article", name="Resposta da Lina: Resposta com fonte")
-    resposta.get_by_role("button", name=re.compile(r"item 7\.2")).click()
+    resposta.get_by_role("button", name=re.compile(r"^(?!.*histórico).*item 7\.2")).click()
 
     botao_historico = resposta.get_by_role("button", name="Ver histórico")
     expect(botao_historico).to_be_visible()

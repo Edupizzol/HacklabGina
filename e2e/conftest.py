@@ -21,13 +21,10 @@ BACKEND_DIR = RAIZ / "backend"
 
 PAINEL_TOKEN_TESTE = "token-e2e-lina-teste"
 
-# Exceções conhecidas e justificadas de console (casadas contra "<texto> [<url>]"):
-# - /favicon.ico: `painel.html` e `metricas.html` não declaram `<link rel="icon">` (só `index.html` declara),
-#   então o Chromium faz GET /favicon.ico e registra 404.
+# Exceções conhecidas e justificadas de console (casadas contra "<texto> [<url>]"): nenhuma hoje
+# (as 3 páginas declaram o ícone em data:, então não há 404 de /favicon.ico).
 # Testes que provocam 401/429/503 explicitamente autorizam o status esperado via `permitir_erro_console`.
-EXCECOES_CONSOLE_CONHECIDAS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"status of 404.*\[.*/favicon\.ico\]"),
-)
+EXCECOES_CONSOLE_CONHECIDAS: tuple[re.Pattern[str], ...] = ()
 
 
 def _porta_livre() -> int:
