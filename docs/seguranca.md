@@ -124,7 +124,7 @@ As 3 páginas foram abertas no Chromium sem violação de CSP no console. Penden
 
 ## CI (X6)
 
-`.github/workflows/ci.yml` roda em todo PR e em push na `main`, com `permissions: contents: read` e só as actions oficiais (`checkout`, `setup-python`). `scripts/checar_segredos.sh` falha se o diff trouxer padrão de chave (`gsk_`, `AIza`, `KV_REST_API_TOKEN=`, `PAINEL_TOKEN=`) ou arquivo `.env`, e se uma mensagem de commit trouxer atribuição de IA (regra do time). Os testes rodam com o provedor fake: o CI não tem nenhum segredo.
+`.github/workflows/ci.yml` roda em todo PR e em push na `main`, com `permissions: contents: read` e só as actions oficiais (`checkout`, `setup-python`). `scripts/checar_segredos.sh` falha se o diff trouxer padrão de chave (prefixos `gsk_` e `AIza`, ou `KV_REST_API_TOKEN` e `PAINEL_TOKEN` com valor atribuído) ou arquivo `.env`, e se uma mensagem de commit trouxer atribuição de IA (regra do time). Os testes rodam com o provedor fake: o CI não tem nenhum segredo.
 
 ## Triagem de incidentes com IA (V7)
 
