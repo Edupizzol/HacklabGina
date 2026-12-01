@@ -28,6 +28,7 @@ def prefixo_do_ambiente() -> str:
     ambiente (VERCEL_ENV: production, preview, development; ou "local" fora da Vercel) usa as suas chaves."""
     return f"lina:{os.environ.get('VERCEL_ENV') or 'local'}:"
 LIMITE_LOG = 500  # registros guardados (LTRIM 0 499)
+LIMITE_EVENTOS = 2000  # eventos de segurança guardados (LTRIM 0 1999)
 MAX_PERGUNTA_REGISTRADA = 500
 
 
@@ -53,6 +54,10 @@ class Armazenamento(Protocol):
         """Marca como respondido e guarda a nota. Devolve o item, ou None se o id não existe."""
         ...
 
+    def registrar_evento_seguranca(self, evento: dict) -> None: ...
+
+    def listar_eventos_seguranca(self, limite: int) -> list[dict]: ...
+
 
 def _item_da_fila(id: str, registro: dict) -> dict:
     return {**registro, "id": id, "status": "pendente", "criado_em": registro.get("criado_em") or agora_iso()}
@@ -67,6 +72,7 @@ class Memoria:
 
     def __init__(self) -> None:
         self._log: deque[dict] = deque(maxlen=LIMITE_LOG)
+        self._eventos: deque[dict] = deque(maxlen=LIMITE_EVENTOS)
         self._fila: dict[str, dict] = {}
         self._trava = threading.Lock()
 
@@ -98,6 +104,16 @@ class Memoria:
             self._fila[id] = _marcar_respondido(item, nota)
             return dict(self._fila[id])
 
+    def registrar_evento_seguranca(self, evento: dict) -> None:
+        with self._trava:
+            self._eventos.appendleft(dict(evento))
+
+    def listar_eventos_seguranca(self, limite: int) -> list[dict]:
+        if limite <= 0:
+            return []
+        with self._trava:
+            return list(self._eventos)[:limite]
+
 
 class RedisRest:
     """Upstash Redis pela API REST: POST na URL com o comando como lista JSON, e em /pipeline com várias."""
@@ -109,6 +125,7 @@ class RedisRest:
         prefixo = prefixo_do_ambiente()
         self._chave_log = prefixo + "log"
         self._chave_fila = prefixo + "fila"
+        self._chave_eventos = prefixo + "eventos"
 
     def _post(self, caminho: str, corpo: list) -> list | dict:
         req = urllib.request.Request(
@@ -162,6 +179,18 @@ class RedisRest:
         item = _marcar_respondido(json.loads(atual), nota)
         self._comando("HSET", self._chave_fila, id, json.dumps(item, ensure_ascii=False))
         return item
+
+    def registrar_evento_seguranca(self, evento: dict) -> None:
+        texto = json.dumps(evento, ensure_ascii=False)
+        self._pipeline(
+            [["LPUSH", self._chave_eventos, texto], ["LTRIM", self._chave_eventos, "0", str(LIMITE_EVENTOS - 1)]]
+        )
+
+    def listar_eventos_seguranca(self, limite: int) -> list[dict]:
+        if limite <= 0:
+            return []
+        linhas = self._comando("LRANGE", self._chave_eventos, "0", str(limite - 1)) or []
+        return [json.loads(l) for l in linhas]
 
 
 _instancia: Armazenamento | None = None

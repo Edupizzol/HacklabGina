@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -14,6 +15,16 @@ from app.llm import create_provider
 from app.painel import router as painel_router
 from app.pipeline import responder
 from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, ip_do_cliente
+from app.seguranca import (
+    MENSAGEM_BLOQUEIO,
+    MENSAGEM_CARACTERE_CONTROLE,
+    MonitorSeguranca,
+    contem_caractere_de_controle,
+    detectar_entrada_suspeita,
+    detectar_varredura,
+    montar_evento,
+    registrar_evento,
+)
 
 MAX_PERGUNTA = 500
 MENSAGEM_INDISPONIVEL = "A Lina está indisponível no momento. Tente de novo em instantes."
@@ -26,6 +37,7 @@ app = FastAPI(title="Lina Responde")
 # Limite por IP nas rotas /api/*; "/", o frontend e /health ficam de fora. Criado na primeira chamada
 # (para ler RATE_LIMIT_PER_MINUTE da configuração); os testes colocam um limitador próprio aqui.
 limitador: LimitadorJanela | None = None
+monitor_seguranca: MonitorSeguranca | None = None
 
 
 def obter_limitador() -> LimitadorJanela:
@@ -35,14 +47,123 @@ def obter_limitador() -> LimitadorJanela:
     return limitador
 
 
+def obter_monitor_seguranca() -> MonitorSeguranca:
+    global monitor_seguranca
+    if monitor_seguranca is None:
+        s = get_settings()
+        monitor_seguranca = MonitorSeguranca(
+            forca_bruta_max=s.seg_forca_bruta_max,
+            limite_404=s.seg_404_max,
+            janela_s=s.seg_janela_s,
+            bloqueio_s=s.seg_bloqueio_s,
+        )
+    return monitor_seguranca
+
+
 @app.middleware("http")
 async def limitar_requisicoes(request: Request, call_next):
-    if request.url.path.startswith("/api/"):
-        ip = ip_do_cliente(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
-        permitido, espera = obter_limitador().verificar(ip)
+    async def evento(tipo: str, **campos) -> None:
+        # registrar_evento faz HTTP síncrono ao Redis: roda numa thread para não travar o event loop
+        await run_in_threadpool(registrar_evento, montar_evento(tipo, **campos))
+
+    caminho = request.url.path
+    raw_bytes = request.scope.get("raw_path")
+    raw_path = raw_bytes.decode("latin-1") if isinstance(raw_bytes, (bytes, bytearray)) else None
+    rota_evento = raw_path or caminho
+    metodo = request.method
+    ip = ip_do_cliente(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
+    monitor = obter_monitor_seguranca()
+    eh_api = caminho.startswith("/api/") or (raw_path or "").startswith("/api/")
+
+    if eh_api:
+        bloqueado, espera = monitor.esta_bloqueado(ip)
+        if bloqueado:
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+
+    motivo_varredura = detectar_varredura(caminho, raw_path)
+    if motivo_varredura and monitor.esta_bloqueado(ip)[0]:
+        return JSONResponse(status_code=404, content={"detail": "Não encontrado."})
+    if motivo_varredura:
+        await evento("varredura", ip=ip, rota=rota_evento, metodo=metodo, status=404, detalhe=motivo_varredura)
+        bloqueou, espera, contagem = monitor.registrar_404(ip)
+        if bloqueou:
+            await evento(
+                "rajada_404",
+                ip=ip,
+                rota=rota_evento,
+                metodo=metodo,
+                status=404,
+                detalhe=f"{contagem} respostas 404 em {int(monitor.janela_s)}s.",
+            )
+            await evento(
+                "bloqueio_ip",
+                ip=ip,
+                rota=rota_evento,
+                metodo=metodo,
+                status=429,
+                detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após rajada de 404.",
+            )
+        return JSONResponse(status_code=404, content={"detail": "Não encontrado."})
+
+    if eh_api:
+        lim = obter_limitador()
+        permitido, espera = lim.verificar(ip)
         if not permitido:
+            if monitor.deve_registrar_rate_limit(ip, lim.janela):
+                await evento(
+                    "rate_limit",
+                    ip=ip,
+                    rota=caminho,
+                    metodo=metodo,
+                    status=429,
+                    detalhe=f"Limite de {lim.limite} requisições por {int(lim.janela)}s excedido.",
+                )
             return JSONResponse(status_code=429, content={"detail": MENSAGEM_LIMITE}, headers={"Retry-After": str(espera)})
-    return await call_next(request)
+
+    resposta = await call_next(request)
+
+    if resposta.status_code == 401 and (caminho.startswith("/api/painel/") or caminho == "/api/painel"):
+        bloqueou, espera, contagem = monitor.registrar_401(ip)
+        if bloqueou:
+            await evento(
+                "forca_bruta",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=401,
+                detalhe=f"{contagem} falhas de autenticação no painel em {int(monitor.janela_s)}s.",
+            )
+            await evento(
+                "bloqueio_ip",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=429,
+                detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após força bruta no painel.",
+            )
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+    elif resposta.status_code == 404 and eh_api:
+        bloqueou, espera, contagem = monitor.registrar_404(ip)
+        if bloqueou:
+            await evento(
+                "rajada_404",
+                ip=ip,
+                rota=rota_evento,
+                metodo=metodo,
+                status=404,
+                detalhe=f"{contagem} respostas 404 em {int(monitor.janela_s)}s.",
+            )
+            await evento(
+                "bloqueio_ip",
+                ip=ip,
+                rota=rota_evento,
+                metodo=metodo,
+                status=429,
+                detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após rajada de 404.",
+            )
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+
+    return resposta
 
 
 class PerguntaIn(BaseModel):
@@ -64,9 +185,10 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/perguntar", response_model=None)
-def perguntar(corpo: PerguntaIn) -> dict | JSONResponse:
+def perguntar(request: Request, corpo: PerguntaIn) -> dict | JSONResponse:
+    ip = ip_do_cliente(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
     try:
-        return _perguntar(corpo)
+        return _perguntar(corpo, ip=ip)
     except HTTPException:
         raise  # 422 de validação e 503 de configuração mantêm o formato {"detail": ...}
     except Exception:
@@ -75,7 +197,9 @@ def perguntar(corpo: PerguntaIn) -> dict | JSONResponse:
         return JSONResponse(status_code=503, content={"erro": MENSAGEM_INDISPONIVEL})
 
 
-def _perguntar(corpo: PerguntaIn) -> dict:
+def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
+    if contem_caractere_de_controle(corpo.pergunta):
+        raise HTTPException(422, MENSAGEM_CARACTERE_CONTROLE)
     pergunta = corpo.pergunta.strip()
     if not pergunta:
         raise HTTPException(422, "Escreva uma pergunta.")
@@ -89,11 +213,29 @@ def _perguntar(corpo: PerguntaIn) -> dict:
             data = date.fromisoformat(corpo.data_referencia)
         except ValueError:
             raise HTTPException(422, "Data de referência inválida: use o formato AAAA-MM-DD.") from None
+    motivos = detectar_entrada_suspeita(pergunta)
+    status_evento = 503
     try:
-        provider = create_provider(get_settings())  # um por requisição: ultimo_modelo não é compartilhado
-    except ValueError:
-        raise HTTPException(503, "Assistente indisponível no momento.") from None
-    return responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
+        try:
+            provider = create_provider(get_settings())  # um por requisição: ultimo_modelo não é compartilhado
+        except ValueError:
+            raise HTTPException(503, "Assistente indisponível no momento.") from None
+        resultado = responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
+        status_evento = 200
+        return resultado
+    finally:
+        if motivos:
+            registrar_evento(
+                montar_evento(
+                    "entrada_suspeita",
+                    ip=ip,
+                    rota="/api/perguntar",
+                    metodo="POST",
+                    status=status_evento,
+                    detalhe="Assinatura suspeita na pergunta: " + ", ".join(motivos),
+                    amostra=pergunta,
+                )
+            )
 
 
 app.include_router(painel_router)  # /api/painel/*: protegido por PAINEL_TOKEN e também sujeito ao rate limit (/api/)
