@@ -150,7 +150,8 @@
       el('p', { classe: 'mudanca-linha' }, [
         el('span', { classe: 'mudanca-rotulo', texto: `Antes (v${m.versao_anterior}, ${m.vigencia_anterior}): ` }),
         el('span', { texto: m.trecho_anterior }),
-        el('span', { texto: ' · ' }),
+      ]),
+      el('p', { classe: 'mudanca-linha' }, [
         el('span', { classe: 'mudanca-rotulo', texto: `Agora (desde ${m.desde}): ` }),
         el('span', { texto: c.trecho || '' }),
       ]),

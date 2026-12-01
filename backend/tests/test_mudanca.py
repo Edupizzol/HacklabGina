@@ -186,3 +186,79 @@ def test_resposta_normal_continua_200_com_o_contrato(cliente, monkeypatch):
     r = cliente.post("/api/perguntar", json={"pergunta": "Recebi um documento antigo dizendo 60 dias. Qual vale hoje?", "data_referencia": "2026-10-28"})
     assert r.status_code == 200
     assert r.json()["citacoes"][0]["mudanca"]["desde"] == "01/10/2026"
+
+
+# --- o aviso só aparece quando um número muda ----------------------------------------------------------------------
+R_V2_1_1 = ("regulamento-v2.md", "2.0", "1.1")
+
+
+def test_item_1_1_do_regulamento_em_novembro_nao_tem_aviso():
+    # caso real em produção: o 1.1 só ganhou uma frase sobre revisão humana (sem número) e o aviso era ruído
+    fake = FakeProvider(_json("responder", "É uma estrutura inventada exclusivamente para testes.", R_V2_1_1))
+    r = responder("Sobre o que é a empresa?", date(2026, 11, 30), fake)
+    assert r["acao"] == "responder" and r["motivo_verificador"] is None
+    assert [(c["item"], c["mudanca"]) for c in r["citacoes"]] == [("1.1", None)]
+
+
+def test_prazo_de_resgate_continua_com_aviso_nas_duas_datas():
+    for dia, citacao, anterior in ((date(2026, 10, 28), R_V2, "1.0"), (date(2027, 1, 10), R_V3, "2.0")):
+        fake = FakeProvider(_json("responder", "O pedido de resgate pode ser feito conforme a regra atual.", citacao))
+        r = responder(PERGUNTA, dia, fake)
+        assert r["citacoes"][0]["mudanca"]["versao_anterior"] == anterior, dia
+
+
+def test_faq_4_2_avisa_porque_a_referencia_da_v2_para_a_v3_e_um_numero_diferente():
+    fake = FakeProvider(_json("responder", "O prazo de resgate está no item 7.2 do regulamento da data da consulta.", ("faq-v2.md", "2.0", "4.2")))
+    r = responder("Onde consulto o prazo de resgate?", date(2027, 2, 10), fake)
+    assert r["acao"] == "responder"
+    assert r["citacoes"][0]["mudanca"]["versao_anterior"] == "1.0" and r["citacoes"][0]["mudanca"]["desde"] == "01/01/2027"
+
+
+def _dois(tmp_path, texto_v1, texto_v2, inicio_v2="01/03/2026", nome="base"):
+    pasta = tmp_path / nome
+    pasta.mkdir(exist_ok=True)
+    _doc(pasta, "doc-v1.md", "1.0", "01/01/2026", texto_v1)
+    _doc(pasta, "doc-v2.md", "2.0", inicio_v2, texto_v2)
+    corpus = carregar_pasta(pasta)
+    return corpus, next(i for i in corpus.itens if i.versao == "2.0")
+
+
+def test_mudanca_so_de_texto_sem_numero_nao_gera_aviso(tmp_path):
+    corpus, item = _dois(tmp_path, "A pessoa pode pedir a revisão.", "A pessoa pode pedir a revisão humana, quando houver dúvida.")
+    assert aviso_de_mudanca(corpus, item, date(2026, 4, 1)) is None
+
+
+def test_mudanca_de_1_virgula_5_por_cento_para_2_por_cento_gera_aviso(tmp_path):
+    corpus, item = _dois(tmp_path, "A taxa é de 1,5% ao ano.", "A taxa é de 2% ao ano.")
+    m = aviso_de_mudanca(corpus, item, date(2026, 4, 1))
+    assert m and m["versao_anterior"] == "1.0" and "1,5%" in m["trecho_anterior"]
+
+
+def test_data_dentro_do_texto_nao_conta_como_numero(tmp_path):
+    corpus, item = _dois(tmp_path, "O regulamento vale até 31/12/2026.", "O regulamento vale até 31/12/2027, salvo aviso.")
+    assert aviso_de_mudanca(corpus, item, date(2026, 4, 1)) is None  # só a data mudou
+    corpus2, item2 = _dois(tmp_path, "Prazo de 30 dias até 01/01/2026.", "Prazo de 15 dias até 01/01/2026.", nome="outra")
+    assert aviso_de_mudanca(corpus2, item2, date(2026, 4, 1))  # o número 30 -> 15 conta mesmo com data no texto
+
+
+def test_o_proprio_numero_do_item_nao_conta(tmp_path):
+    corpus, item = _dois(tmp_path, "Conforme o item 1.1, vale a regra.", "Conforme o item 1.1, vale a regra nova.")
+    assert aviso_de_mudanca(corpus, item, date(2026, 4, 1)) is None
+
+
+def test_numeros_equivalentes_em_formatos_diferentes_nao_contam_como_mudanca(tmp_path):
+    corpus, item = _dois(tmp_path, "A taxa é 1.5 e o teto é 1.980 dólares.", "A taxa é 1,5 e o teto é 1980 dólares, por aquisição.")
+    assert aviso_de_mudanca(corpus, item, date(2026, 4, 1)) is None
+
+
+def test_percentual_e_diferente_de_numero_puro(tmp_path):
+    corpus, item = _dois(tmp_path, "O desconto é de 10 por aquisição.", "O desconto é de 10% por aquisição.")
+    assert aviso_de_mudanca(corpus, item, date(2026, 4, 1))  # 10 -> 10%: o conjunto de números mudou
+
+
+def test_numeros_do_texto_extrai_inteiros_decimais_e_percentuais():
+    from app.pipeline import numeros_do_texto
+
+    brutos = numeros_do_texto("Prazo de 60 dias, taxa de 1,5% e 2.5, em 01/10/2026, item 7.2 e 1.980.", "7.2")
+    valores = sorted((float(v), p) for v, p in brutos)
+    assert valores == [(1.5, True), (2.5, False), (60.0, False), (1980.0, False)]
