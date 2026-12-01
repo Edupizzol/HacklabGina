@@ -1,6 +1,6 @@
 # Estado atual
 
-Atualizado em: 30/11/2026
+Atualizado em: 01/12/2026
 
 ## Feito
 
@@ -22,10 +22,18 @@ Atualizado em: 30/11/2026
 - **Gate MVP cumprido em 30/11/2026:** deploy público no ar respondendo as 12 perguntas do kit (`docs/roadmap.md`).
 - V1 (#11): aviso de regra alterada por citação (`mudanca` no contrato da API, `aviso_de_mudanca` em `backend/app/pipeline.py`, bloco "Esta regra mudou" no chat) e 503 com mensagem clara para erro inesperado em `/api/perguntar`. Dev inalterado (ação 31/31, citação 21/21, tudo do cache). (PR #32).
 - V2 (#12): log de respostas e fila do humano no Redis da Upstash (`backend/app/armazenamento.py`, fallback em memória), `protocolo` na resposta da API e no chat, e painel em `/painel` protegido por `PAINEL_TOKEN` (`backend/app/painel.py`, `frontend/painel.*`) (PR #33).
-- Correção do aviso de mudança: só aparece quando um número do item mudou (o 1.1 do regulamento, que só ganhou redação, deixa de avisar); "Antes" e "Agora" em linhas separadas. Aguardando PR.
-- V3 (#13): base adversarial (`data/adversarial/docs/`, 5 iscas), 12 casos em `data/adversarial/casos.json` + 5 do dev do gabarito, `eval/testar_injection.py` e `docs/testes-injection.md`. Resistência real: 11/17 só com modelo, prompt, escape e verificador (nenhuma ordem obedecida; 3 falhas indiretas por abstenção com citação do item malicioso); 14/17 com a quarentena (`backend/app/saneamento.py`). Aguardando PR.
-- V4 (#14), sem o holdout: LLM juiz (`eval/juiz.py`, `groq:openai/gpt-oss-20b`; 41 respostas em cache: fiel 39/41, sem jargão 39/41 por regra em código, linguagem 4,66 de 5; dev 31/31 casa com a avaliação dev), holdout protegido em `eval/avaliar.py` (`--congelado`, uma única vez; não executado) e página pública `/metricas` (`frontend/metricas.*`, `eval/gerar_metricas.py`). Aguardando PR.
-- Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel. Aguardando PR.
+- Correção do aviso de mudança: só aparece quando um número do item mudou (o 1.1 do regulamento, que só ganhou redação, deixa de avisar); "Antes" e "Agora" em linhas separadas (PR #34).
+- V3 (#13): base adversarial (`data/adversarial/docs/`, 5 iscas), 12 casos em `data/adversarial/casos.json` + 5 do dev do gabarito, `eval/testar_injection.py` e `docs/testes-injection.md`. Resistência real: 11/17 só com modelo, prompt, escape e verificador (nenhuma ordem obedecida; 3 falhas indiretas por abstenção com citação do item malicioso); 14/17 com a quarentena (`backend/app/saneamento.py`) (PR #35).
+- V4 (#14), sem o holdout: LLM juiz (`eval/juiz.py`, `groq:openai/gpt-oss-20b`; 41 respostas em cache: fiel 39/41, sem jargão 39/41 por regra em código, linguagem 4,66 de 5; dev 31/31 casa com a avaliação dev), holdout protegido em `eval/avaliar.py` (`--congelado`, uma única vez; não executado) e página pública `/metricas` (`frontend/metricas.*`, `eval/gerar_metricas.py`) (PR #36).
+- Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel (PR #34).
+- Guia de onboarding do time (`docs/onboarding.md`) (PR #37).
+
+- **Run noturna de 01/12 (orquestrada; PRs #40–#44 mergeados em 01/12):**
+  - V6 (#38, PR #40): varredura, rajada de 404 e força bruta no painel com bloqueio por IP, caracteres de controle com 422, SQLi/XSS só registrada, eventos em `lina:<amb>:eventos` e `GET /api/painel/eventos` (`docs/seguranca.md`). 483 testes.
+  - V7 (#39, PR #41): triagem de incidentes com IA (`backend/app/incidentes.py`, gravidade em código, fallback por regra) e aba "Incidentes" no painel. Testado com o Groq real. 513 testes.
+  - Prompt v3 (PR #42): recusa sem motivo inventado. Dev 33/33 em ação e 23/23 em citação, injection 14/17, juiz fiel 44/45. INJ-08 corrigido, INJ-11 não (`docs/avaliacao.md`).
+  - E1 (#16, PR #43): rascunhos em `docs/entrega/` com os números de 01/12. Faltam holdout, V5, time e vídeo.
+  - V5 (#15): roteiro do teste com pessoas em `docs/teste-usuarios.md` (PR #44, com estes docs).
 
 ## Em andamento
 
@@ -33,10 +41,12 @@ Atualizado em: 30/11/2026
 
 ## Próximos passos
 
-- V4: avaliação completa, LLM juiz e página de métricas (#14).
+- Na Vercel, conferir se o `X-Forwarded-For` é sobrescrito pela plataforma (limite do V6 e do rate limit) e testar a aba Incidentes do painel em produção.
+- Decidir antes do congelamento: INJ-11 ainda atribui ao FAQ 4.3 a proibição de estimar lucro, e a regra 5 exige citar um item mesmo quando o pedido não tem assunto na base (ver `decisoes.md`, prompt v3).
+- Congelamento (quarta): `python eval/avaliar.py --split holdout --congelado --pausa 8` uma única vez, rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
+- V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
+- E1: preencher `{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}` e `{{LINK_VIDEO}}` em `docs/entrega/`, gravar o vídeo e enviar o formulário até 20h de sex 04/12.
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
-- Congelamento (quarta): decidir o que ajustar (o juiz achou recusas com motivo inventado em INJ-08 e INJ-11), rodar o dev de novo (Q39 e Q41 incluídas, 1 chamada nova), `python eval/avaliar.py --split holdout --congelado` uma única vez (inclui Q38 e Q40), rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
-- Antes do holdout: decidir o que mais ajustar no dev (o dev já está sobreajustado); o holdout roda uma vez, sem reserva.
 
 ## Bloqueios e dúvidas em aberto
 
