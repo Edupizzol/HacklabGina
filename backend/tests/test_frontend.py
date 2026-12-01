@@ -130,6 +130,9 @@ def test_js_mostra_o_aviso_de_regra_alterada_por_citacao():
     assert "Antes (v${m.versao_anterior}, ${m.vigencia_anterior}): " in js
     assert "Agora (desde ${m.desde}): " in js
     assert "citacoes.filter((c) => c.mudanca)" in js
+    assert "' · '" not in js.split("function blocoMudanca")[1].split("function linhaDeFonte")[0]  # Antes e Agora em linhas separadas
+    bloco = js.split("function blocoMudanca")[1].split("function linhaDeFonte")[0]
+    assert bloco.count("classe: 'mudanca-linha'") == 2
     assert "dados.mudanca" not in js  # o placeholder da resposta inteira saiu
 
 

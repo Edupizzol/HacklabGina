@@ -1,6 +1,8 @@
 """Pipeline completo: busca -> LLM -> verificador. Devolve o contrato da API."""
+import re
 import time
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -44,17 +46,39 @@ def _sem_espacos_extras(texto: str) -> str:
     return " ".join(texto.split())
 
 
+_DATAS = re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b")
+_NUMEROS = re.compile(r"\d+(?:[.,]\d+)*%?")  # inteiros, decimais com vírgula ou ponto e percentuais
+_MILHAR = re.compile(r"^\d{1,3}(?:\.\d{3})+(?:,\d+)?$")  # "1.980" é milhar, não decimal
+
+
+def _numero_normalizado(token: str) -> tuple[Decimal, bool]:
+    """(valor, é_percentual): "1,5" e "1.5" são iguais; "1.980" e "1980" são iguais; "10%" ≠ "10"."""
+    percentual = token.endswith("%")
+    texto = token.rstrip("%")
+    texto = texto.replace(".", "").replace(",", ".") if _MILHAR.match(texto) else texto.replace(",", ".")
+    return Decimal(texto).normalize(), percentual
+
+
+def numeros_do_texto(texto: str, item_id: str) -> set[tuple[Decimal, bool]]:
+    """Conjunto de números do texto de um item, sem as datas (dd/mm/aaaa) e sem o próprio número do item."""
+    sem_datas = _DATAS.sub(" ", texto)
+    return {_numero_normalizado(t) for t in _NUMEROS.findall(sem_datas) if t.rstrip("%") != item_id}
+
+
 def aviso_de_mudanca(corpus: Corpus, item: Item, data: date) -> dict | None:
     """Aviso de regra alterada para um item citado, ou None.
 
     Só há aviso se o item existe na versão imediatamente anterior da família (a de `Corpus.versao_anterior`,
-    nunca uma versão futura) e o texto mudou, comparado depois de normalizar espaços. `desde` é o início da
+    nunca uma versão futura), o texto mudou (comparado depois de normalizar espaços) E o conjunto de números
+    do item mudou: mudança só de redação, sem número diferente, é ruído e não gera aviso. `desde` é o início da
     vigência da versão citada; o fim da vigência anterior já vem calculado no `Item` (fim implícito).
     """
     if not item.vigente_em(data):
         return None
     anterior = corpus.versao_anterior(item.familia, item.item_id, data)
     if anterior is None or _sem_espacos_extras(anterior.texto) == _sem_espacos_extras(item.texto):
+        return None
+    if numeros_do_texto(anterior.texto, item.item_id) == numeros_do_texto(item.texto, item.item_id):
         return None
     vigencia = (
         f"{_data_br(anterior.inicio)} a {_data_br(anterior.fim)}"

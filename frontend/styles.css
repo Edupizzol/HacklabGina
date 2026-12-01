@@ -208,7 +208,8 @@ input[type="date"] {
 .mudanca { margin: 10px 0 0; padding: 8px 12px; background: var(--info-fundo); border: 1px solid var(--info-borda); border-radius: 8px; color: var(--info-tinta); font-size: 0.875rem; }
 .mudanca-titulo { margin: 0 0 4px; font-size: 0.8125rem; font-weight: 700; }
 .mudanca-item { margin-left: 8px; font-weight: 400; }
-.mudanca-linha { margin: 0; max-width: 65ch; }
+.mudanca-linha { margin: 0 0 6px; max-width: 65ch; }
+.mudanca-linha:last-child { margin-bottom: 0; }
 .mudanca-rotulo { font-weight: 700; }
 
 /* Linha de fonte, no gênero boletim */
