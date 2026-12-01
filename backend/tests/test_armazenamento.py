@@ -51,8 +51,8 @@ def test_registrar_resposta_faz_lpush_e_ltrim_em_um_pipeline(chamadas):
     assert c["cabecalhos"]["authorization"] == f"Bearer {TOKEN}"
     assert c["cabecalhos"]["content-type"] == "application/json"
     (lpush, ltrim) = c["corpo"]
-    assert lpush[:2] == ["LPUSH", "lina:log"] and json.loads(lpush[2]) == {"pergunta": "Olá, ação", "acao": "responder"}
-    assert ltrim == ["LTRIM", "lina:log", "0", "499"]
+    assert lpush[:2] == ["LPUSH", "lina:local:log"] and json.loads(lpush[2]) == {"pergunta": "Olá, ação", "acao": "responder"}
+    assert ltrim == ["LTRIM", "lina:local:log", "0", "499"]
 
 
 def test_listar_log_faz_lrange(chamadas):
@@ -60,7 +60,7 @@ def test_listar_log_faz_lrange(chamadas):
     log = RedisRest(URL, TOKEN).listar_log(2)
     assert [r["acao"] for r in log] == ["responder", "abster_e_encaminhar"]
     c = chamadas["chamadas"][0]
-    assert c["url"] == URL and c["corpo"] == ["LRANGE", "lina:log", "0", "1"]
+    assert c["url"] == URL and c["corpo"] == ["LRANGE", "lina:local:log", "0", "1"]
 
 
 def test_criar_encaminhamento_usa_hsetnx_com_id_curto_e_legivel(chamadas):
@@ -68,7 +68,7 @@ def test_criar_encaminhamento_usa_hsetnx_com_id_curto_e_legivel(chamadas):
     id = RedisRest(URL, TOKEN).criar_encaminhamento({"pergunta": "Imposto?", "data_referencia": "2026-10-28"})
     assert re.fullmatch(r"L-[0-9a-f]{6}", id)
     comando = chamadas["chamadas"][0]["corpo"]
-    assert comando[:3] == ["HSETNX", "lina:fila", id]
+    assert comando[:3] == ["HSETNX", "lina:local:fila", id]
     item = json.loads(comando[3])
     assert item["id"] == id and item["status"] == "pendente" and item["pergunta"] == "Imposto?" and item["criado_em"]
 
@@ -84,7 +84,7 @@ def test_listar_fila_le_o_hgetall_em_pares(chamadas):
     a, b = {"id": "L-aaaaaa", "status": "pendente"}, {"id": "L-bbbbbb", "status": "respondido"}
     chamadas["respostas"].append({"result": ["L-aaaaaa", json.dumps(a), "L-bbbbbb", json.dumps(b)]})
     assert RedisRest(URL, TOKEN).listar_fila() == [a, b]
-    assert chamadas["chamadas"][0]["corpo"] == ["HGETALL", "lina:fila"]
+    assert chamadas["chamadas"][0]["corpo"] == ["HGETALL", "lina:local:fila"]
 
 
 def test_responder_encaminhamento_faz_hget_e_hset(chamadas):
@@ -93,8 +93,8 @@ def test_responder_encaminhamento_faz_hget_e_hset(chamadas):
     novo = RedisRest(URL, TOKEN).responder_encaminhamento("L-aaaaaa", "Orientei a procurar o contador.")
     assert novo["status"] == "respondido" and novo["nota"] == "Orientei a procurar o contador." and novo["respondido_em"]
     hget, hset = (c["corpo"] for c in chamadas["chamadas"])
-    assert hget == ["HGET", "lina:fila", "L-aaaaaa"]
-    assert hset[:3] == ["HSET", "lina:fila", "L-aaaaaa"] and json.loads(hset[3])["status"] == "respondido"
+    assert hget == ["HGET", "lina:local:fila", "L-aaaaaa"]
+    assert hset[:3] == ["HSET", "lina:local:fila", "L-aaaaaa"] and json.loads(hset[3])["status"] == "respondido"
 
 
 def test_responder_encaminhamento_inexistente_devolve_none(chamadas):
@@ -201,3 +201,31 @@ def test_se_so_a_fila_falha_o_log_ainda_e_gravado(monkeypatch):
     monkeypatch.setattr(armazenamento, "_instancia", q)
     assert registrar_interacao({"pergunta": "x"}, encaminhar=True) is None
     assert [r["pergunta"] for r in q.listar_log(10)] == ["x"] and q.listar_log(10)[0]["protocolo"] is None
+
+
+# --- as chaves do Redis levam o ambiente no prefixo ----------------------------------------------------------------
+@pytest.mark.parametrize(
+    "ambiente,prefixo",
+    [("production", "lina:production:"), ("preview", "lina:preview:"), ("development", "lina:development:"), (None, "lina:local:")],
+)
+def test_chaves_do_redis_levam_o_ambiente_no_prefixo(monkeypatch, chamadas, ambiente, prefixo):
+    if ambiente:
+        monkeypatch.setenv("VERCEL_ENV", ambiente)
+    r = RedisRest(URL, TOKEN)
+    assert armazenamento.prefixo_do_ambiente() == prefixo
+    chamadas["respostas"] += [[{"result": 1}, {"result": "OK"}], {"result": 1}, {"result": ["x", "{}"]}, {"result": None}]
+    r.registrar_resposta({"a": 1})
+    r.criar_encaminhamento({"pergunta": "x"})
+    r.listar_fila()
+    r.responder_encaminhamento("L-000000", "nota")
+    (pipeline, hsetnx, hgetall, hget) = (c["corpo"] for c in chamadas["chamadas"])
+    assert pipeline[0][1] == pipeline[1][1] == prefixo + "log"
+    assert hsetnx[1] == hgetall[1] == hget[1] == prefixo + "fila"
+
+
+def test_production_e_preview_nao_compartilham_chaves(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    prod = RedisRest(URL, TOKEN)
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    prev = RedisRest(URL, TOKEN)
+    assert {prod._chave_log, prod._chave_fila}.isdisjoint({prev._chave_log, prev._chave_fila})

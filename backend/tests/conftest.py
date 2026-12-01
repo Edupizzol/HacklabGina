@@ -16,6 +16,12 @@ def limitador_desligado(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def ambiente_local(monkeypatch):
+    """Os testes não dependem de onde rodam: sem VERCEL_ENV as chaves do Redis são `lina:local:*`."""
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def armazenamento_em_memoria(monkeypatch):
     """Cada teste tem log e fila novos em memória: nada vaza entre testes e nunca se fala com o Redis de verdade."""
     monkeypatch.setattr(armazenamento, "_instancia", Memoria())

@@ -9,6 +9,7 @@ mensagem da exceção) e segue.
 """
 import json
 import logging
+import os
 import secrets
 import threading
 import urllib.request
@@ -21,8 +22,11 @@ from app.config import get_settings
 log = logging.getLogger(__name__)
 
 TIMEOUT_S = 3
-CHAVE_LOG = "lina:log"
-CHAVE_FILA = "lina:fila"
+
+def prefixo_do_ambiente() -> str:
+    """Prefixo das chaves do Redis: `lina:<ambiente>:`. O Redis é um só para Production e Preview, então cada
+    ambiente (VERCEL_ENV: production, preview, development; ou "local" fora da Vercel) usa as suas chaves."""
+    return f"lina:{os.environ.get('VERCEL_ENV') or 'local'}:"
 LIMITE_LOG = 500  # registros guardados (LTRIM 0 499)
 MAX_PERGUNTA_REGISTRADA = 500
 
@@ -102,6 +106,9 @@ class RedisRest:
         self._url = url.rstrip("/")
         self._token = token
         self._timeout = timeout
+        prefixo = prefixo_do_ambiente()
+        self._chave_log = prefixo + "log"
+        self._chave_fila = prefixo + "fila"
 
     def _post(self, caminho: str, corpo: list) -> list | dict:
         req = urllib.request.Request(
@@ -130,30 +137,30 @@ class RedisRest:
 
     def registrar_resposta(self, registro: dict) -> None:
         texto = json.dumps(registro, ensure_ascii=False)
-        self._pipeline([["LPUSH", CHAVE_LOG, texto], ["LTRIM", CHAVE_LOG, "0", str(LIMITE_LOG - 1)]])
+        self._pipeline([["LPUSH", self._chave_log, texto], ["LTRIM", self._chave_log, "0", str(LIMITE_LOG - 1)]])
 
     def listar_log(self, limite: int) -> list[dict]:
-        linhas = self._comando("LRANGE", CHAVE_LOG, "0", str(max(limite, 1) - 1)) or []
+        linhas = self._comando("LRANGE", self._chave_log, "0", str(max(limite, 1) - 1)) or []
         return [json.loads(l) for l in linhas]
 
     def criar_encaminhamento(self, registro: dict) -> str:
         for _ in range(5):
             id = novo_id()
             item = _item_da_fila(id, registro)
-            if self._comando("HSETNX", CHAVE_FILA, id, json.dumps(item, ensure_ascii=False)) == 1:
+            if self._comando("HSETNX", self._chave_fila, id, json.dumps(item, ensure_ascii=False)) == 1:
                 return id
         raise RuntimeError("não consegui gerar um protocolo único")
 
     def listar_fila(self) -> list[dict]:
-        plano = self._comando("HGETALL", CHAVE_FILA) or []
+        plano = self._comando("HGETALL", self._chave_fila) or []
         return [json.loads(plano[i + 1]) for i in range(0, len(plano), 2)]  # [campo, valor, campo, valor, ...]
 
     def responder_encaminhamento(self, id: str, nota: str) -> dict | None:
-        atual = self._comando("HGET", CHAVE_FILA, id)
+        atual = self._comando("HGET", self._chave_fila, id)
         if atual is None:
             return None
         item = _marcar_respondido(json.loads(atual), nota)
-        self._comando("HSET", CHAVE_FILA, id, json.dumps(item, ensure_ascii=False))
+        self._comando("HSET", self._chave_fila, id, json.dumps(item, ensure_ascii=False))
         return item
 
 
