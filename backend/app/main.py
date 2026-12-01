@@ -12,10 +12,12 @@ from pydantic import BaseModel
 
 from app.cabecalhos import CabecalhosSegurancaMiddleware
 from app.config import get_settings
+from app.feedback import router as feedback_router
 from app.historico import router as historico_router
 from app.llm import create_provider
 from app.painel import router as painel_router
 from app.pipeline import responder
+from app.protocolo import router as protocolo_router
 from app.uso import router as uso_router
 from app.ratelimit import MENSAGEM_LIMITE, LimitadorJanela, criar_contadores_globais, ip_do_cliente
 from app.seguranca import (
@@ -153,6 +155,26 @@ async def limitar_requisicoes(request: Request, call_next):
                 detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após força bruta no painel.",
             )
             return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
+    elif resposta.status_code == 404 and (caminho.startswith("/api/protocolo/") or caminho == "/api/protocolo"):
+        bloqueou, espera, contagem = await contar(monitor.registrar_401, ip)
+        if bloqueou:
+            await evento(
+                "forca_bruta",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=404,
+                detalhe=f"{contagem} falhas na consulta de protocolo em {int(monitor.janela_s)}s.",
+            )
+            await evento(
+                "bloqueio_ip",
+                ip=ip,
+                rota=caminho,
+                metodo=metodo,
+                status=429,
+                detalhe=f"IP bloqueado por {int(monitor.bloqueio_s)}s após força bruta na consulta de protocolo.",
+            )
+            return JSONResponse(status_code=429, content={"detail": MENSAGEM_BLOQUEIO}, headers={"Retry-After": str(espera)})
     elif resposta.status_code == 404 and eh_api:
         bloqueou, espera, contagem = await contar(monitor.registrar_404, ip)
         if bloqueou:
@@ -252,6 +274,8 @@ def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
 app.include_router(historico_router)  # /api/historico: linha do tempo das versões de um item (sujeito ao rate limit)
 app.include_router(painel_router)  # /api/painel/*: protegido por PAINEL_TOKEN e também sujeito ao rate limit (/api/)
 app.include_router(uso_router)  # /api/painel/uso: métricas de uso e lacunas da base (protegido por PAINEL_TOKEN)
+app.include_router(protocolo_router)  # /api/protocolo/*: consulta com código de acesso, sujeito a rate limit e força bruta
+app.include_router(feedback_router)  # /api/feedback: útil/não útil único por resposta, sujeito ao rate limit (/api/)
 
 
 @app.get("/painel", include_in_schema=False)

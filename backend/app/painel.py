@@ -5,8 +5,9 @@ import logging
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 
-from app.armazenamento import LIMITE_EVENTOS, obter_armazenamento
+from app.armazenamento import LIMITE_EVENTOS, LIMITE_FEEDBACK, obter_armazenamento
 from app.config import get_settings
+from app.feedback import resumir_feedback
 from app.incidentes import JANELA_MAX_H, JANELA_MIN_H, JANELA_PADRAO_H, gerar_alerta
 from app.llm import create_provider
 
@@ -51,6 +52,11 @@ def _falha_do_armazenamento(e: Exception) -> HTTPException:
     return HTTPException(503, "Armazenamento indisponível no momento.")
 
 
+def _sem_codigo_hash(item: dict) -> dict:
+    """Remove o hash do código de acesso antes de expor um item da fila no painel."""
+    return {k: v for k, v in item.items() if k != "codigo_hash"}
+
+
 @router.get("/fila")
 def fila() -> dict:
     """Pendentes (mais antigos primeiro) e respondidos (mais recentes primeiro)."""
@@ -60,9 +66,14 @@ def fila() -> dict:
         raise
     except Exception as e:
         raise _falha_do_armazenamento(e) from None
-    pendentes = sorted((i for i in itens if i.get("status") == "pendente"), key=lambda i: i.get("criado_em", ""))
+    pendentes = sorted(
+        (_sem_codigo_hash(i) for i in itens if i.get("status") == "pendente"),
+        key=lambda i: i.get("criado_em", ""),
+    )
     respondidos = sorted(
-        (i for i in itens if i.get("status") == "respondido"), key=lambda i: i.get("respondido_em", ""), reverse=True
+        (_sem_codigo_hash(i) for i in itens if i.get("status") == "respondido"),
+        key=lambda i: i.get("respondido_em", ""),
+        reverse=True,
     )
     return {"pendentes": pendentes, "respondidos": respondidos}
 
@@ -88,7 +99,7 @@ def responder(id: str, corpo: NotaIn) -> dict:
         raise _falha_do_armazenamento(e) from None
     if item is None:
         raise HTTPException(404, "Protocolo não encontrado.")
-    return item
+    return _sem_codigo_hash(item)
 
 
 @router.get("/log")
@@ -131,3 +142,15 @@ def triagem_incidentes(janela_h: int = Query(default=JANELA_PADRAO_H)) -> dict:
         except Exception as e:
             log.warning("Provedor de LLM indisponível para triagem (%s); usando fallback por regra.", type(e).__name__)
     return gerar_alerta(eventos, provider, janela_h=janela)
+
+
+@router.get("/feedback")
+def resumo_feedback(limite: int = Query(default=LIMITE_PADRAO)) -> dict:
+    limite = min(max(limite, 1), LIMITE_MAXIMO)
+    try:
+        itens = _armazenamento_ou_503().listar_feedback(LIMITE_FEEDBACK)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise _falha_do_armazenamento(e) from None
+    return resumir_feedback(itens, limite_negativos=limite)

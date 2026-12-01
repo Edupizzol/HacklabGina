@@ -71,7 +71,7 @@ def test_log_tem_os_campos_pedidos_e_nenhum_ip_ou_chave(cliente):
     perguntar(cliente, "Qual a taxa fixa de uma aquisição?", provider=FakeProvider(RESPOSTA), **{"X-Forwarded-For": IP})
     (registro,) = armazenamento.obter_armazenamento().listar_log(10)
     assert set(registro) == {
-        "quando", "pergunta", "data_referencia", "trechos", "acao", "citacoes", "motivo_verificador",
+        "id_resposta", "quando", "pergunta", "data_referencia", "trechos", "acao", "citacoes", "motivo_verificador",
         "modelo", "latencia_s", "protocolo",
     }
     assert registro["acao"] == "responder" and registro["data_referencia"] == "2026-10-28"
