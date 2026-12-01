@@ -104,6 +104,11 @@ def pagina_do_painel() -> FileResponse:
     return FileResponse(FRONTEND / "painel.html")
 
 
+@app.get("/metricas", include_in_schema=False)
+def pagina_de_metricas() -> FileResponse:
+    return FileResponse(FRONTEND / "metricas.html")
+
+
 # O frontend (HTML/CSS/JS puros, sem build) é servido em "/". Fica por último para não encobrir /api/* nem /health.
 if FRONTEND.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")

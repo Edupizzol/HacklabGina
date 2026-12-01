@@ -131,8 +131,9 @@ def test_o_que_o_app_le_em_tempo_de_execucao_chega_a_funcao_na_vercel():
     lidos = _lidos_em_tempo_de_execucao()
     assert any(c.startswith("data/docs/") for c in lidos) and any(c.startswith("frontend/") for c in lidos)
     assert "backend/prompts/sistema.md" in lidos
-    for arquivo in ("frontend/painel.html", "frontend/painel.js", "frontend/painel.css"):
-        assert arquivo in lidos, arquivo  # o painel precisa estar no pacote enviado
+    for arquivo in ("frontend/painel.html", "frontend/painel.js", "frontend/painel.css",
+                    "frontend/metricas.html", "frontend/metricas.js", "frontend/metricas.css", "frontend/metricas.json"):
+        assert arquivo in lidos, arquivo  # o painel e a página de métricas precisam estar no pacote enviado
     assert "backend/app/armazenamento.py" in lidos and "backend/app/painel.py" in lidos
     for caminho in lidos:
         assert not _ignorado_pelo_gitignore(caminho, padroes), f".vercelignore impede o envio de {caminho}"
@@ -148,7 +149,7 @@ def test_o_que_nao_deve_ir_para_a_vercel_fica_de_fora():
     for caminho in (
         ".env", ".env.local", "data/gabarito/perguntas-gabarito.json", "data/gabarito/README-kit.md",
         "data/cenarios/fonte-removida/docs/faq-v1.md", "data/adversarial/README.md",
-        "eval/avaliar.py", "docs/estado-atual.md", "backend/tests/test_x.py", ".impeccable/design.json",
+        "eval/avaliar.py", "eval/results/holdout-2026-12-02T1000-x.json", "eval/gerar_metricas.py", "docs/estado-atual.md", "backend/tests/test_x.py", ".impeccable/design.json",
     ):
         assert _ignorado_pelo_gitignore(caminho, padroes) or _casa_algum(caminho, excluir), f"{caminho} iria para a função"
 

@@ -8,6 +8,9 @@ Chat da Lina: a tela que o jurado abre no link. HTML, CSS e JavaScript puros, se
 frontend/index.html   marcação: cabeçalho, data de referência, conversa, compositor, rodapé fixo
 frontend/styles.css   estilos e tokens (cores com função, tipografia do sistema, layout de uma coluna no celular)
 frontend/app.js       comportamento: data de referência, exemplos, envio, estados, erros
+frontend/metricas.html, metricas.css, metricas.js   página pública /metricas ("Como a Lina é avaliada")
+frontend/metricas.json   números da página, gerado por `python eval/gerar_metricas.py` a partir de eval/results/ (o site não lê eval/)
+frontend/painel.*     painel do humano (/painel, protegido por token)
 frontend/assets/      (opcional) imagens, como o avatar da Lina
 ```
 
