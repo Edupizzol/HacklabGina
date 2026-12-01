@@ -104,9 +104,11 @@ def secao_juiz(pasta: Path) -> dict | None:
     c = d["configuracao"]
     return {
         "arquivo": arquivo.name, "data": _data(c), "modelo_do_juiz": c["juiz_modelo"], "modelo_das_respostas": c["modelo_das_respostas"],
-        "temperatura": c["temperatura"], "julgadas": c["julgadas"], "puladas": [p["id"] for p in c.get("puladas", [])],
+        "temperatura": c["temperatura"], "julgadas": c["julgadas"], "puladas": c.get("puladas", []),
         "interrompido": c.get("interrompido"), "geral": d["resumo"]["geral"], "por_origem": d["resumo"]["por_origem"],
         "por_acao_final": d["resumo"]["por_acao_final"],
+        "criterio_sem_jargao": c.get("criterio_sem_jargao", "juiz"), "termos_de_jargao": c.get("termos_de_jargao", []),
+        "falhas_de_jargao": [{"id": jg["id"], "termos": jg.get("jargao_encontrado", [])} for jg in d["julgamentos"] if not jg["sem_jargao"]],
     }
 
 

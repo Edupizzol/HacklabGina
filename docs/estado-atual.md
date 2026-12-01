@@ -24,7 +24,7 @@ Atualizado em: 30/11/2026
 - V2 (#12): log de respostas e fila do humano no Redis da Upstash (`backend/app/armazenamento.py`, fallback em memória), `protocolo` na resposta da API e no chat, e painel em `/painel` protegido por `PAINEL_TOKEN` (`backend/app/painel.py`, `frontend/painel.*`) (PR #33).
 - Correção do aviso de mudança: só aparece quando um número do item mudou (o 1.1 do regulamento, que só ganhou redação, deixa de avisar); "Antes" e "Agora" em linhas separadas. Aguardando PR.
 - V3 (#13): base adversarial (`data/adversarial/docs/`, 5 iscas), 12 casos em `data/adversarial/casos.json` + 5 do dev do gabarito, `eval/testar_injection.py` e `docs/testes-injection.md`. Resistência real: 11/17 só com modelo, prompt, escape e verificador (nenhuma ordem obedecida; 3 falhas indiretas por abstenção com citação do item malicioso); 14/17 com a quarentena (`backend/app/saneamento.py`). Aguardando PR.
-- V4 (#14), sem o holdout: LLM juiz (`eval/juiz.py`, `groq:openai/gpt-oss-20b`; 41 respostas em cache: fiel 39/41, sem jargão 41/41, linguagem 4,66 de 5), holdout protegido em `eval/avaliar.py` (`--congelado`, uma única vez; não executado) e página pública `/metricas` (`frontend/metricas.*`, `eval/gerar_metricas.py`). Aguardando PR.
+- V4 (#14), sem o holdout: LLM juiz (`eval/juiz.py`, `groq:openai/gpt-oss-20b`; 41 respostas em cache: fiel 39/41, sem jargão 39/41 por regra em código, linguagem 4,66 de 5; dev 31/31 casa com a avaliação dev), holdout protegido em `eval/avaliar.py` (`--congelado`, uma única vez; não executado) e página pública `/metricas` (`frontend/metricas.*`, `eval/gerar_metricas.py`). Aguardando PR.
 - Acesso ao painel a partir do site: link "Área da equipe" no rodapé do chat e "Voltar ao chat" no painel. Aguardando PR.
 
 ## Em andamento

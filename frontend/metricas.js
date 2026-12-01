@@ -153,20 +153,34 @@
     const g = j.geral;
     const meta = `Rodada de ${data(j.data)} · juiz ${j.modelo_do_juiz} (outro modelo, não o que gera as respostas, ${j.modelo_das_respostas}) · temperatura ${j.temperatura} · ${j.julgadas} respostas julgadas`;
     const nota = g.linguagem_simples;
+    const termos = (j.termos_de_jargao || []).map((t) => `"${t}"`).join(', ');
     const geral = [
-      ['Resposta fiel aos itens citados', par(g.fiel)],
-      ['Sem jargão interno (como "trechos" ou "base fornecida")', par(g.sem_jargao)],
-      ['Linguagem simples (nota de 1 a 5)', `média ${decimal(nota.media, 2)} de 5 em ${nota.N} respostas`],
+      ['Resposta fiel aos itens citados (juiz)', par(g.fiel)],
+      ['Sem jargão interno (conferido por regra, não pelo juiz)', par(g.sem_jargao)],
+      ['Linguagem simples (juiz, nota de 1 a 5)', `média ${decimal(nota.media, 2)} de 5 em ${nota.N} respostas`],
     ];
-    const origens = Object.keys(j.por_origem).map((o) => [o === 'dev' ? 'Perguntas do desenvolvimento' : 'Casos de prompt injection',
+    const ROTULO_ORIGEM = {
+      dev: 'Perguntas do desenvolvimento (as 31 da avaliação dev)',
+      injection: 'Casos de prompt injection (INJ-01 a INJ-12 e as da base adversarial, como Q39)',
+    };
+    const origens = Object.keys(j.por_origem).map((o) => [ROTULO_ORIGEM[o] || o,
       par(j.por_origem[o].fiel), par(j.por_origem[o].sem_jargao), decimal(j.por_origem[o].linguagem_simples.media, 2)]);
     const filhos = [
       tabela('Resultado geral do juiz', ['Critério', 'Resultado'], geral),
       el('h3', { texto: 'Por origem da pergunta' }),
       tabela('Fiel e sem jargão em n/N; linguagem simples é a média de 1 a 5', ['Origem', 'Fiel', 'Sem jargão', 'Linguagem (média)'], origens),
     ];
+    filhos.push(el('p', { classe: 'nota-pequena', texto: 'O grupo do desenvolvimento tem as 31 perguntas da avaliação dev; Q39, que usa a base adversarial, conta em prompt injection.' }));
+    if (termos) {
+      const falhas = (j.falhas_de_jargao || []).map((f) => `${f.id} (${(f.termos || []).join(', ')})`);
+      filhos.push(el('p', { classe: 'nota-pequena', texto: `Jargão é conferido por regra: a resposta não pode conter, como palavra inteira, nenhum destes termos: ${termos}. Respostas que falharam: ${falhas.length ? falhas.join('; ') : 'nenhuma'}.` }));
+    }
     if (j.puladas && j.puladas.length) {
-      filhos.push(el('p', { classe: 'nota-pequena', texto: `Sem resposta guardada para julgar (puladas): ${j.puladas.join(', ')}.` }));
+      const motivos = [...new Set(j.puladas.map((p) => p.motivo))];
+      for (const motivo of motivos) {
+        const ids = j.puladas.filter((p) => p.motivo === motivo).map((p) => p.id).join(', ');
+        filhos.push(el('p', { classe: 'nota-pequena', texto: `Puladas pelo juiz (${ids}): ${motivo}.` }));
+      }
     }
     filhos.push(el('p', { classe: 'nota-pequena', texto: 'O juiz também é um modelo de linguagem e pode errar; casos suspeitos são conferidos à mão.' }));
     return secao('t-juiz', 'Juiz de linguagem', meta, filhos);

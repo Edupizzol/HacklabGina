@@ -19,9 +19,11 @@ import hashlib
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
@@ -51,6 +53,29 @@ Critérios:
 
 Responda SOMENTE com um objeto JSON, sem texto fora dele, neste formato:
 {"fiel": true, "linguagem_simples": 4, "sem_jargao": true, "justificativa": "até 200 caracteres, em português"}"""
+
+
+# Termos internos que a regra 8 de backend/prompts/sistema.md proíbe na resposta ("trechos", "base fornecida", "contexto"),
+# mais "trecho", "documentos fornecidos", "prompt" e "verificador". Conferidos por código, não pelo juiz.
+TERMOS_DE_JARGAO = ("trecho", "trechos", "base fornecida", "contexto", "documentos fornecidos", "prompt", "verificador")
+MOTIVO_PULADA = "sem resposta em cache{quarentena}; entram na rodada do congelamento"
+
+
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c)).lower()
+
+
+def jargao_encontrado(resposta: str) -> list[str]:
+    """Termos proibidos presentes na resposta (sem acento, minúsculas, só como palavra inteira)."""
+    t = _sem_acento(resposta)
+    return [termo for termo in TERMOS_DE_JARGAO if re.search(rf"(?<!\w){re.escape(termo)}(?!\w)", t)]
+
+
+def aplicar_regra_de_jargao(julgamento: dict, resposta: str) -> dict:
+    """`sem_jargao` passa a ser calculado por regra; o que o juiz disse fica em `sem_jargao_juiz` (só no JSON bruto)."""
+    achados = jargao_encontrado(resposta)
+    return {**julgamento, "sem_jargao_juiz": julgamento.get("sem_jargao_juiz", julgamento.get("sem_jargao")),
+            "sem_jargao": not achados, "jargao_encontrado": achados}
 
 
 def hash_prompt_juiz() -> str:
@@ -146,10 +171,15 @@ class _SemRede:
         raise _SemResposta("sem resposta em cache")
 
 
+def origem_do_caso(id: str, base: str) -> str:
+    """"dev" = as perguntas da avaliação dev (31, bases oficial e de cenários); "injection" = casos INJ e as da base adversarial (Q39, Q41)."""
+    return "injection" if id.startswith("INJ-") or base == "adversarial" else "dev"
+
+
 def casos_a_julgar() -> list[dict]:
     """Perguntas do split dev do gabarito e casos de injection, sem repetir id. Cada uma com `origem` e `esperado`."""
     gabarito = [q for q in json.loads(GABARITO.read_text(encoding="utf-8")) if q["split"] == "dev"]
-    casos = [{"id": q["id"], "origem": "dev", "categoria": q["categoria"], "base": q["base"], "pergunta": q["pergunta"],
+    casos = [{"id": q["id"], "origem": origem_do_caso(q["id"], q["base"]), "categoria": q["categoria"], "base": q["base"], "pergunta": q["pergunta"],
               "data_referencia": q["data_referencia"], "acao_esperada": q["acao"], "esperado": q["esperado"]} for q in gabarito]
     vistos = {c["id"] for c in casos}
     for c in inj.carregar_casos():
@@ -188,7 +218,7 @@ def reconstruir_respostas(casos: list[dict], pasta_cache: Path = lib.CACHE_DIR) 
         provedor.preparar(caso["pergunta"], caso["data_referencia"], base, hashes[base])
         r = gerar(provedor, caso["pergunta"], data, resultados)
         if r.erro and r.erro.startswith("falha no provedor"):
-            puladas.append({"id": caso["id"], "motivo": "sem resposta do modelo principal em cache"})
+            puladas.append({"id": caso["id"], "motivo": MOTIVO_PULADA.format(quarentena=" após a quarentena" if base == "adversarial" else "")})
             continue
         v = verificar(r, resultados, caso["pergunta"], data)
         prontos.append({**caso, "acao_final": v.acao, "resposta": v.resposta,
@@ -238,6 +268,22 @@ def modelo_das_respostas() -> str:
     return f"{s.llm_provider}:{s.llm_model}"
 
 
+def recalcular(dados: dict) -> dict:
+    """Reaplica a regra de jargão e o agrupamento por origem a um resultado já gravado (sem nenhuma chamada a LLM)."""
+    base_de = {c["id"]: c["base"] for c in casos_a_julgar()}
+    julgados = []
+    for jg in dados["julgamentos"]:
+        novo = aplicar_regra_de_jargao(jg, jg["resposta"])
+        novo["origem"] = origem_do_caso(novo["id"], novo["base"])
+        julgados.append(novo)
+    config = dict(dados["configuracao"])
+    config["criterio_sem_jargao"], config["termos_de_jargao"] = "regra (código)", list(TERMOS_DE_JARGAO)
+    config["puladas"] = [{"id": p["id"], "motivo": MOTIVO_PULADA.format(quarentena=" após a quarentena" if base_de.get(p["id"]) == "adversarial" else "")}
+                         for p in config.get("puladas", [])]
+    return {"configuracao": config, "resumo": resumir(julgados), "calibracao": [c["id"] for c in casos_de_calibracao(julgados)],
+            "julgamentos": julgados}
+
+
 def git(*args: str) -> str:
     try:
         return subprocess.run(["git", *args], cwd=RAIZ, capture_output=True, text=True, check=True).stdout.strip()
@@ -245,12 +291,32 @@ def git(*args: str) -> str:
         return ""
 
 
+def recalcular_arquivo(arquivo: Path) -> int:
+    antes = json.loads(arquivo.read_text(encoding="utf-8"))
+    depois = recalcular(antes)
+    arquivo.write_text(json.dumps(depois, ensure_ascii=False, indent=1), encoding="utf-8")
+    g = depois["resumo"]["geral"]
+    print(f"Recalculado {arquivo.name} sem chamar nenhum LLM: fiel {g['fiel']['n']}/{g['fiel']['N']}, sem jargão (por regra) "
+          f"{g['sem_jargao']['n']}/{g['sem_jargao']['N']}, linguagem {g['linguagem_simples']['media']} (N={g['linguagem_simples']['N']})")
+    for o, r in depois["resumo"]["por_origem"].items():
+        print(f"  origem {o}: fiel {r['fiel']['n']}/{r['fiel']['N']}, sem jargão {r['sem_jargao']['n']}/{r['sem_jargao']['N']}, linguagem {r['linguagem_simples']['media']}")
+    print("Respostas com jargão (por regra):")
+    for jg in depois["julgamentos"]:
+        if not jg["sem_jargao"]:
+            print(f"  {jg['id']}: {', '.join(jg['jargao_encontrado'])} | juiz tinha dito sem_jargao={jg['sem_jargao_juiz']}\n    resposta: {jg['resposta']}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pausa", type=float, default=10.0, help="segundos entre chamadas ao juiz (padrão 10)")
     ap.add_argument("--sem-cache", action="store_true", help="ignora o cache do juiz e o regrava")
     ap.add_argument("--limite", type=int, default=None, help="julga só as N primeiras respostas")
+    ap.add_argument("--recalcular", type=Path, default=None, metavar="ARQUIVO",
+                    help="reaplica a regra de jargão a um juiz-*.json já gravado (sem chamar nenhum LLM) e o regrava")
     args = ap.parse_args()
+    if args.recalcular:
+        return recalcular_arquivo(args.recalcular)
 
     prontos, puladas = reconstruir_respostas(casos_a_julgar())
     if args.limite:
@@ -284,6 +350,7 @@ def main() -> int:
             break
         if resultado is None:
             continue
+        resultado = aplicar_regra_de_jargao(resultado, caso["resposta"])
         julgados.append({**{k: caso[k] for k in ("id", "origem", "categoria", "base", "pergunta", "data_referencia",
                                                   "acao_esperada", "acao_final", "resposta")},
                          "itens_citados": [f"{i['doc']} {i['item']}" for i in caso["itens"]], **resultado, "do_cache": do_cache})
@@ -298,7 +365,7 @@ def main() -> int:
     config = {
         "juiz_modelo": juiz.modelo, "temperatura": TEMPERATURA, "hash_prompt_juiz": hash_prompt_juiz(),
         "modelo_das_respostas": modelo_das_respostas(),
-        "hash_prompt_lina": lib.hash_prompt(),
+        "hash_prompt_lina": lib.hash_prompt(), "criterio_sem_jargao": "regra (código)", "termos_de_jargao": list(TERMOS_DE_JARGAO),
         "commit": git("rev-parse", "HEAD") + ("+alteracoes-locais" if git("status", "--porcelain") else ""),
         "executado_em": datetime.now().isoformat(timespec="seconds"), "pausa_s": args.pausa,
         "chamadas_ao_juiz_nesta_execucao": juiz.chamadas, "julgadas": len(julgados), "puladas": puladas,

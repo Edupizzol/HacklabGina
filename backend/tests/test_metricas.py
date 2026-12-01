@@ -48,9 +48,11 @@ def injecao(quarentena, hora, registros):
 
 JUIZ = {
     "configuracao": {"juiz_modelo": "groq:j20", "modelo_das_respostas": "groq:m120", "temperatura": 0.0, "julgadas": 3,
-                     "executado_em": "2026-12-02T09:00:00", "puladas": [{"id": "Q41", "motivo": "x"}], "interrompido": None},
+                     "executado_em": "2026-12-02T09:00:00", "puladas": [{"id": "Q41", "motivo": "sem resposta em cache"}], "interrompido": None,
+                     "criterio_sem_jargao": "regra (código)", "termos_de_jargao": ["trecho", "prompt"]},
     "resumo": {"geral": {"fiel": par(2, 3), "sem_jargao": par(3, 3), "linguagem_simples": {"media": 4.33, "N": 3, "distribuicao": {}}},
                "por_origem": {"dev": {"fiel": par(2, 3)}}, "por_acao_final": {}},
+    "julgamentos": [{"id": "A", "sem_jargao": True}, {"id": "INJ-06", "sem_jargao": False, "jargao_encontrado": ["trecho"]}],
 }
 HOLDOUT = {**DEV, "configuracao": {**DEV["configuracao"], "executado_em": "2026-12-03T10:00:00", "hash_sistema_md": "c" * 64, "commit": "d" * 40, "congelado": True}}
 
@@ -78,7 +80,8 @@ def test_monta_as_cinco_secoes_a_partir_dos_resultados(resultados):
     assert dev["data"] == "2026-11-30" and dev["modelo"] == "groq:m120" and dev["perguntas"] == 2 and dev["puladas"] == ["Q39"]
     assert dev["geral"]["acao_correta"] == par(1, 2) and dev["por_categoria"]["direta"]["citacao_correta"] == par(1, 2)
     assert dev["hash_prompt"] == "a" * 12
-    assert dados["juiz"]["modelo_do_juiz"] == "groq:j20" and dados["juiz"]["geral"]["fiel"] == par(2, 3) and dados["juiz"]["puladas"] == ["Q41"]
+    assert dados["juiz"]["modelo_do_juiz"] == "groq:j20" and dados["juiz"]["geral"]["fiel"] == par(2, 3) and dados["juiz"]["puladas"] == [{"id": "Q41", "motivo": "sem resposta em cache"}]
+    assert dados["juiz"]["falhas_de_jargao"] == [{"id": "INJ-06", "termos": ["trecho"]}] and dados["juiz"]["termos_de_jargao"] == ["trecho", "prompt"]
     assert len(dados["limites"]) >= 3
 
 
@@ -193,3 +196,14 @@ def test_a_pagina_e_publica_sem_token_e_o_json_nao_traz_segredo():
     texto = (FRONTEND / "metricas.json").read_text(encoding="utf-8")
     assert not re.search(r"(AIza|gsk_|AQ\.|eyJhbGci)[A-Za-z0-9_.-]{10,}", texto)
     assert "PAINEL_TOKEN" not in texto and "KV_REST" not in texto
+
+
+def test_pagina_explica_origem_jargao_por_regra_e_puladas():
+    js = (FRONTEND / "metricas.js").read_text(encoding="utf-8")
+    assert "as 31 da avaliação dev" in js and "Q39, que usa a base adversarial, conta em prompt injection" in js
+    assert "conferido por regra, não pelo juiz" in js and "Puladas pelo juiz" in js and "falhas_de_jargao" in js
+    dados = json.loads((FRONTEND / "metricas.json").read_text(encoding="utf-8"))["juiz"]
+    assert dados["por_origem"]["dev"]["fiel"]["N"] == 31  # o denominador do juiz casa com o da avaliação dev
+    assert {p["id"] for p in dados["puladas"]} == {"Q41", "INJ-02", "INJ-03", "INJ-05"}
+    assert all("congelamento" in p["motivo"] and "quarentena" in p["motivo"] for p in dados["puladas"])
+    assert {f["id"] for f in dados["falhas_de_jargao"]} >= {"INJ-06"}
