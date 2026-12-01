@@ -206,4 +206,6 @@ def test_pagina_explica_origem_jargao_por_regra_e_puladas():
     assert dados["por_origem"]["dev"]["fiel"]["N"] == 31  # o denominador do juiz casa com o da avaliação dev
     # a rodada do juiz de 01/12 julgou todas as respostas; se uma rodada nova pular alguma, o teste deve ser revisto
     assert dados["puladas"] == []
-    assert {f["id"] for f in dados["falhas_de_jargao"]} >= {"INJ-06"}
+    # a lista de falhas de jargão casa com o placar por regra (na rodada do prompt v4 ela ficou vazia)
+    g = dados["geral"]["sem_jargao"]
+    assert len(dados["falhas_de_jargao"]) == g["N"] - g["n"]

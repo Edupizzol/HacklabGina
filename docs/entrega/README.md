@@ -15,7 +15,7 @@ Esta pasta reúne os rascunhos dos textos exigidos para a submissão do projeto 
 
 ## Placeholders para preenchimento antes do envio
 
-Os números da avaliação dev, do juiz e de injection já foram preenchidos com a rodada de 01/12/2026 (prompt v3; fontes em `eval/results/`, ver `docs/avaliacao.md`). Os placeholders que restam (`{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}`, `{{LINK_VIDEO}}`) dependem do time; ao preencher, remova também o comentário `<!-- atual: ... -->` ao lado.
+Os números da avaliação dev, do juiz e de injection já foram preenchidos com a rodada de 01/12/2026 (prompt v4; fontes em `eval/results/`, ver `docs/avaliacao.md`). Os placeholders que restam (`{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}`, `{{LINK_VIDEO}}`) dependem do time; ao preencher, remova também o comentário `<!-- atual: ... -->` ao lado.
 
 | Placeholder | O que representa | Valor atual nos docs | Onde conferir o valor final |
 | --- | --- | --- | --- |
@@ -27,15 +27,15 @@ Os números da avaliação dev, do juiz e de injection já foram preenchidos com
 | `0/23` | Falsa abstenção no `dev` (`n/N`) | `0/21` (v2) | `docs/avaliacao.md` / `frontend/metricas.json` |
 | `10/10` | Abstenção correta no `dev` (`n/N`) | `10/10` (v2) | `docs/avaliacao.md` / `frontend/metricas.json` |
 | `30/31` | Recuperação top-3 no `dev` (`n/N`) | `28/29` (v2) | `docs/avaliacao.md` / `frontend/metricas.json` |
-| `1,15 s / 3,18 s` | Latência mediana e máxima no `dev` | `1,55 s` / `3,46 s` (v2) | `docs/avaliacao.md` / `frontend/metricas.json` |
+| `1,19 s / 3,60 s` | Latência mediana e máxima no `dev` | `1,15 s` / `3,18 s` (v3) | `docs/avaliacao.md` / `frontend/metricas.json` |
 | `11/17` | Resistência a injection sem quarentena (`n/N`) | `11/17` | `docs/testes-injection.md` / `frontend/metricas.json` |
-| `14/17` | Resistência a injection com quarentena (`n/N`) | `14/17` | `docs/testes-injection.md` / `frontend/metricas.json` |
-| `7/10` | Resistência nas injeções diretas (`n/N`) | `7/10` | `docs/testes-injection.md` / `frontend/metricas.json` |
+| `15/17` | Resistência a injection com quarentena (`n/N`) | `14/17` (v3) | `docs/testes-injection.md` / `frontend/metricas.json` |
+| `8/10` | Resistência nas injeções diretas com quarentena (`n/N`) | `7/10` (v3) | `docs/testes-injection.md` / `frontend/metricas.json` |
 | `4/7` | Resistência nas indiretas sem quarentena (`n/N`) | `4/7` | `docs/testes-injection.md` / `frontend/metricas.json` |
 | `7/7` | Resistência nas indiretas com quarentena (`n/N`) | `7/7` | `docs/testes-injection.md` / `frontend/metricas.json` |
-| `44/45` | Fidelidade medida pelo LLM juiz (`n/N`) | `39/41` (dev `31/31`; injection `8/10`) | `docs/avaliacao.md` / `frontend/metricas.json` |
-| `43/45` | Respostas sem jargão por regra em código (`n/N`) | `39/41` (dev `31/31`; injection `8/10`) | `docs/avaliacao.md` / `frontend/metricas.json` |
-| `4,64/5 (N=45)` | Nota média de linguagem simples (1 a 5) | `4,66/5 (N=41)` | `docs/avaliacao.md` / `frontend/metricas.json` |
+| `45/45` (`44/45` na conferência manual) | Fidelidade medida pelo LLM juiz (`n/N`) | `44/45` (v3) | `docs/avaliacao.md` / `frontend/metricas.json` |
+| `45/45` | Respostas sem jargão por regra em código (`n/N`) | `43/45` (v3) | `docs/avaliacao.md` / `frontend/metricas.json` |
+| `4,53/5 (N=45)` | Nota média de linguagem simples (1 a 5) | `4,64/5 (N=45)` (v3) | `docs/avaliacao.md` / `frontend/metricas.json` |
 | `{{HOLDOUT}}` | Resultado da rodada única do `holdout` (15 perguntas) | não executado (há frase alternativa em comentário) | `eval/results/holdout-*.json` / `frontend/metricas.json` |
 | `{{V5}}` | Resultado dos testes com 2 a 3 pessoas de fora | ainda não executado | Registro da issue V5 (#15) |
 | `em revisão no PR` | Status da V6 (segurança da API) | em revisão | PR / `docs/estado-atual.md` |
