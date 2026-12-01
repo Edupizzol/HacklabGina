@@ -44,6 +44,8 @@ Atualizado em: 01/12/2026
   - X6 (#51) e X7 (#52): CI no GitHub Actions e headers de segurança HTTP.
   - X8 (#53): rate limit e bloqueios globais no Redis, com fallback em memória.
   - X13 (#58): aba Uso no painel (`GET /api/painel/uso`), com lacunas da base mascaradas.
+  - X9 (#54): 11 testes E2E em Playwright (`e2e/`), com job no CI.
+  - X10 (#55): auditoria WCAG 2.2 AA; Lighthouse Accessibility 100 nas 3 páginas e axe-core sem violações (`docs/acessibilidade.md`).
 
 ## Em andamento
 

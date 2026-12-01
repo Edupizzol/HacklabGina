@@ -38,6 +38,10 @@ Ficaram de fora, por colidirem no prefixo de 5 letras ou serem ambíguos: profit
 
 Medição: os trechos recuperados nas 33 perguntas do dev e nos 17 casos de injection ficaram idênticos, exceto o INJ-10, que passa a recuperar a `taxas-v1.md` 2.1 (o modelo ainda cita o 9.1). Dev 33/33, injection 15/17 (`avaliacao.md`, "v4 → v5"). Limite conhecido: o glossário antigo repete peso (compra/comprar/comprei → "aquisição" 3×); deduplicar mudava o ranking de Q21 e Q37 do dev e ficou para depois do holdout.
 
+## 2026-12-01 — E2E com Playwright para Python, fora do deploy (X9)
+
+Dependência nova, só para teste: extra opcional `e2e = ["playwright", "pytest"]` em `backend/pyproject.toml`, fora do `requirements.txt` (o deploy não a instala). Sem `pytest-playwright`: o `conftest.py` controla o Chromium direto. O servidor sobe numa thread com um provedor fake injetado (resposta com citação do 7.2, abstenção com protocolo) e armazenamento em memória; os cenários de 429 e 503 sobem em subprocesso com ambiente limpo, para o `.env` local não vazar para o teste. Seletores por papel e texto, nunca por classe. Job `e2e` separado no CI. Limite apontado na revisão: numa falha de encerramento, um servidor de teste pode ficar vivo localmente.
+
 ## 2026-12-01 — Voz com a Web Speech API do navegador (X4)
 
 Ditar e ouvir usam `SpeechRecognition`/`speechSynthesis` em pt-BR (`frontend/voz.js`), sem dependência nem backend novo. O ditado só preenche a caixa (a pessoa revisa antes de enviar); sem suporte (Firefox), os botões não aparecem. Valores e datas são normalizados antes de falar ("US$ 10" → "dez dólares"). Limite de privacidade: no Chrome o áudio do ditado pode ser processado pelos servidores do Google; o chat avisa no primeiro uso.
