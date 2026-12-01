@@ -142,15 +142,27 @@
 
   /* ---------- telas ---------- */
 
+  function definirErroToken(temErro) {
+    if (temErro) {
+      campoToken.setAttribute('aria-invalid', 'true');
+      campoToken.setAttribute('aria-describedby', 'ajuda-token estado-painel');
+    } else {
+      campoToken.removeAttribute('aria-invalid');
+      campoToken.setAttribute('aria-describedby', 'ajuda-token');
+    }
+  }
+
   function mostrarAcesso(mensagem, erro) {
     painel.hidden = true;
     acoesSessao.hidden = true;
     acesso.hidden = false;
     mostrar(mensagem, erro);
+    definirErroToken(Boolean(erro));
     campoToken.focus();
   }
 
   function mostrarPainel() {
+    definirErroToken(false);
     acesso.hidden = true;
     painel.hidden = false;
     acoesSessao.hidden = false;
@@ -184,6 +196,7 @@
   function formularioDeNota(item) {
     const idCampo = `nota-${item.id}`;
     const idAjuda = `ajuda-nota-${item.id}`;
+    const idErro = `erro-nota-${item.id}`;
     const aviso = el('p', {
       classe: 'ajuda-nota-publica',
       attrs: { id: idAjuda },
@@ -198,21 +211,37 @@
         'aria-describedby': idAjuda,
       },
     });
+    const erroCampo = el('p', { classe: 'erro-campo', attrs: { id: idErro, role: 'alert' } });
     const botao = el('button', { classe: 'enviar', attrs: { type: 'submit' } }, [el('span', { texto: 'Marcar como respondido' })]);
     const form = el('form', { classe: 'form-nota', attrs: { novalidate: '' } }, [
       el('label', { texto: 'Nota', attrs: { for: idCampo } }),
       aviso,
       campo,
+      erroCampo,
       botao,
     ]);
+    campo.addEventListener('input', () => {
+      if (erroCampo.textContent) {
+        erroCampo.textContent = '';
+        campo.removeAttribute('aria-invalid');
+        campo.setAttribute('aria-describedby', idAjuda);
+      }
+    });
     form.addEventListener('submit', async (evento) => {
       evento.preventDefault();
       const nota = campo.value.trim();
       if (!nota) {
-        mostrar('Escreva uma nota sobre o que foi respondido.', true);
+        const msg = 'Escreva uma nota sobre o que foi respondido.';
+        erroCampo.textContent = msg;
+        campo.setAttribute('aria-invalid', 'true');
+        campo.setAttribute('aria-describedby', `${idAjuda} ${idErro}`);
+        mostrar(msg, true);
         campo.focus();
         return;
       }
+      erroCampo.textContent = '';
+      campo.removeAttribute('aria-invalid');
+      campo.setAttribute('aria-describedby', idAjuda);
       botao.disabled = true;
       try {
         await api(`/api/painel/fila/${encodeURIComponent(item.id)}/responder`, { method: 'POST', body: JSON.stringify({ nota }) });
@@ -713,15 +742,21 @@
     }
   }
 
+  campoToken.addEventListener('input', () => {
+    definirErroToken(false);
+  });
+
   formAcesso.addEventListener('submit', (evento) => {
     evento.preventDefault();
     const token = campoToken.value.trim();
     campoToken.value = '';
     if (!token) {
       mostrar('Digite o token de acesso.', true);
+      definirErroToken(true);
       campoToken.focus();
       return;
     }
+    definirErroToken(false);
     entrar(token);
   });
 

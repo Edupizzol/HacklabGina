@@ -3,9 +3,13 @@
 .pagina-metricas .topo-conteudo, .metricas-conteudo, .pagina-metricas .rodape-conteudo { max-width: 64rem; }
 .metricas-conteudo { margin: 0 auto; padding: 20px var(--espaco) 28px; }
 
-.voltar { display: inline-block; margin-bottom: 6px; font-size: 0.875rem; color: #ffffff; text-decoration: underline; text-underline-offset: 2px; }
+.voltar { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 0; margin-bottom: 4px; font-size: 0.875rem; color: #ffffff; text-decoration: underline; text-underline-offset: 2px; }
 .voltar:hover { text-decoration-thickness: 2px; }
 .voltar:focus-visible { outline-color: #ffffff; }
+
+@media (pointer: coarse) {
+  .voltar { min-height: 44px; }
+}
 
 .estado-metricas { min-height: 1.25rem; margin: 0 0 8px; font-size: 0.875rem; color: var(--tinta-2); }
 .estado-metricas.erro { color: var(--erro-tinta); font-weight: 600; }

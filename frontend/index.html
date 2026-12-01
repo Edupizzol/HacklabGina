@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a class="pular-conteudo" href="#conversa">Pular para a conversa</a>
   <div class="rolagem" id="rolagem">
   <header class="topo">
     <div class="topo-conteudo topo-linha">
@@ -65,8 +66,8 @@
     </div>
   </section>
 
-  <main class="conversa" id="conversa" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa com a Lina" tabindex="-1">
-    <div class="conversa-conteudo" id="mensagens">
+  <main class="conversa" id="conversa" tabindex="-1">
+    <div class="conversa-conteudo" id="mensagens" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa com a Lina">
       <article class="mensagem lina" id="boas-vindas" aria-label="Mensagem da Lina">
         <span class="avatar" aria-hidden="true">L</span>
         <div class="balao">
@@ -107,8 +108,8 @@
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <p class="voz-estado" id="voz-estado" aria-live="polite" hidden></p>
-      <p class="voz-aviso" id="voz-aviso" aria-live="polite" hidden></p>
+      <p class="voz-estado" id="voz-estado" aria-live="polite"></p>
+      <p class="voz-aviso" id="voz-aviso" aria-live="polite"></p>
       <p class="somente-leitor" id="estado" role="status"></p>
     </div>
   </form>

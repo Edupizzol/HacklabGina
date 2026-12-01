@@ -211,7 +211,12 @@
       const rotuloHistorico = el('span', { texto: 'Ver histórico' });
       const botaoHistorico = el('button', {
         classe: 'botao-historico',
-        attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': idHistorico },
+        attrs: {
+          type: 'button',
+          'aria-expanded': 'false',
+          'aria-controls': idHistorico,
+          'aria-label': `Ver histórico do item ${c.item}`,
+        },
       }, [icone('historico', 14), rotuloHistorico]);
       const caixaHistorico = el('div', {
         classe: 'historico',
@@ -222,6 +227,7 @@
       botaoHistorico.addEventListener('click', async () => {
         const aberto = botaoHistorico.getAttribute('aria-expanded') === 'true';
         botaoHistorico.setAttribute('aria-expanded', String(!aberto));
+        botaoHistorico.setAttribute('aria-label', `${aberto ? 'Ver' : 'Ocultar'} histórico do item ${c.item}`);
         caixaHistorico.hidden = aberto;
         rotuloHistorico.textContent = aberto ? 'Ver histórico' : 'Ocultar histórico';
         if (!aberto && !historicoCarregado && !historicoCarregando) {
@@ -382,6 +388,7 @@
     const idCampo = `feedback-comentario-${sufixo}`;
     const idAviso = `feedback-aviso-${sufixo}`;
     const idContador = `feedback-contador-${sufixo}`;
+    const idStatus = `feedback-estado-${sufixo}`;
 
     let enviado = false;
     let enviandoFeedback = false;
@@ -402,7 +409,7 @@
       el('span', { texto: 'Não ajudou' }),
     ]);
 
-    const statusEl = el('p', { classe: 'feedback-estado', attrs: { 'aria-live': 'polite', hidden: '' } });
+    const statusEl = el('p', { classe: 'feedback-estado', attrs: { id: idStatus, 'aria-live': 'polite' } });
 
     const campoComentario = el('textarea', {
       classe: 'feedback-textarea',
@@ -444,12 +451,20 @@
       const tam = campoComentario.value.length;
       contadorComentario.textContent = `${tam}/${MAX_COMENTARIO}`;
       contadorComentario.classList.toggle('limite', tam >= MAX_COMENTARIO);
+      campoComentario.removeAttribute('aria-invalid');
+      campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador}`);
     });
 
     function mostrarStatus(texto, erro = false) {
       statusEl.textContent = texto;
       statusEl.classList.toggle('erro', erro);
-      statusEl.hidden = !texto;
+      if (erro && texto) {
+        campoComentario.setAttribute('aria-invalid', 'true');
+        campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador} ${idStatus}`);
+      } else {
+        campoComentario.removeAttribute('aria-invalid');
+        campoComentario.setAttribute('aria-describedby', `${idAviso} ${idContador}`);
+      }
     }
 
     async function enviarFeedback(util, comentario) {
@@ -523,6 +538,7 @@
       formNegativo.hidden = true;
       botaoNao.setAttribute('aria-pressed', 'false');
       mostrarStatus('');
+      botaoNao.focus();
     });
 
     formNegativo.addEventListener('submit', (evento) => {
@@ -708,6 +724,10 @@
     contador.textContent = `${tamanho}/${MAX_PERGUNTA}`;
     contador.classList.toggle('limite', tamanho >= MAX_PERGUNTA);
     botaoEnviar.disabled = enviando || campoPergunta.value.trim() === '';
+    if (tamanho === 0) {
+      campoPergunta.style.height = '';
+      return;
+    }
     campoPergunta.style.height = 'auto';
     campoPergunta.style.height = `${Math.min(campoPergunta.scrollHeight + 2, 144)}px`;
   }
@@ -827,11 +847,30 @@
     resultadoProtocolo.replaceChildren(el('div', { classe: 'protocolo-status-card' }, corpo));
   }
 
+  function limparErroProtocolo() {
+    for (const campo of [campoProtocolo, campoCodigo]) {
+      if (!campo) continue;
+      campo.removeAttribute('aria-invalid');
+      campo.removeAttribute('aria-describedby');
+    }
+  }
+
   async function consultarProtocolo(protocoloBruto, codigoBruto) {
     const protocolo = String(protocoloBruto || '').trim();
     const codigo = String(codigoBruto || '').trim();
+    limparErroProtocolo();
     if (!protocolo || !codigo) {
       mostrarNotaProtocolo('info', 'info', 'Informe o número do protocolo e o código de acesso.');
+      if (!protocolo && campoProtocolo) {
+        campoProtocolo.setAttribute('aria-invalid', 'true');
+        campoProtocolo.setAttribute('aria-describedby', 'resultado-protocolo');
+      }
+      if (!codigo && campoCodigo) {
+        campoCodigo.setAttribute('aria-invalid', 'true');
+        campoCodigo.setAttribute('aria-describedby', 'resultado-protocolo');
+      }
+      if (!protocolo && campoProtocolo) campoProtocolo.focus();
+      else if (!codigo && campoCodigo) campoCodigo.focus();
       return;
     }
     if (botaoConsultarProtocolo) botaoConsultarProtocolo.disabled = true;
@@ -900,6 +939,16 @@
       consultarProtocolo(campoProtocolo.value, campoCodigo.value);
     });
   }
+  if (campoProtocolo) campoProtocolo.addEventListener('input', limparErroProtocolo);
+  if (campoCodigo) campoCodigo.addEventListener('input', limparErroProtocolo);
+  if (painelProtocolo) {
+    painelProtocolo.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !painelProtocolo.hidden) {
+        evento.preventDefault();
+        fecharPainelProtocolo();
+      }
+    });
+  }
   window.addEventListener('hashchange', lerFragmentoProtocolo);
 
   /* ---------- ditado por voz (X4) ---------- */
@@ -912,7 +961,6 @@
         onPrimeiroUso(aviso) {
           if (vozAviso) {
             vozAviso.textContent = aviso;
-            vozAviso.hidden = false;
           }
         },
         onInicio() {
@@ -921,7 +969,6 @@
           if (vozEstado) {
             vozEstado.textContent = 'Ouvindo…';
             vozEstado.classList.remove('erro');
-            vozEstado.hidden = false;
           }
         },
         onResultado(texto) {
@@ -933,14 +980,12 @@
           if (vozEstado) {
             vozEstado.textContent = 'Ditado inserido. Revise sua pergunta antes de enviar.';
             vozEstado.classList.remove('erro');
-            vozEstado.hidden = false;
           }
         },
         onErro(mensagem) {
           if (vozEstado) {
             vozEstado.textContent = mensagem;
             vozEstado.classList.add('erro');
-            vozEstado.hidden = false;
           }
         },
         onFim({ recebeuResultado, teveErro }) {
@@ -948,7 +993,6 @@
           if (rotuloDitar) rotuloDitar.textContent = 'Ditar';
           if (!recebeuResultado && !teveErro && vozEstado) {
             vozEstado.textContent = '';
-            vozEstado.hidden = true;
           }
         },
       });

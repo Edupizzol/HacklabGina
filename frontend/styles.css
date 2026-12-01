@@ -65,6 +65,43 @@ body {
   outline-offset: 2px;
 }
 
+.pular-conteudo {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 20;
+  padding: 10px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--petroleo);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.pular-conteudo:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--erro-tinta);
+}
+
+.erro-campo {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--erro-tinta);
+}
+.erro-campo:empty { margin: 0; }
+
 button, input, textarea { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
@@ -221,7 +258,10 @@ input[type="date"] {
 .nota.erro { background: var(--erro-fundo); color: var(--erro-tinta); border-color: var(--erro-borda); }
 .nota.discreta { padding: 0; border: 0; background: none; color: var(--tinta-3); font-size: 0.8125rem; }
 .link-protocolo {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 0;
   margin-top: 4px;
   color: var(--petroleo-escuro);
   font-weight: 600;
@@ -511,7 +551,7 @@ input[type="date"] {
 .botao-compacto { min-height: 36px; padding: 0 14px; font-size: 0.8125rem; }
 .feedback-estado { margin: 6px 0 0; font-size: 0.8125rem; font-weight: 600; color: var(--ok-tinta); }
 .feedback-estado.erro { color: var(--erro-tinta); }
-.feedback-estado[hidden] { display: none; }
+.feedback-estado:empty { margin: 0; }
 
 /* Exemplos */
 .exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -642,7 +682,7 @@ textarea::placeholder { color: var(--tinta-3); }
 }
 .voz-estado.erro { color: var(--erro-tinta); }
 .voz-aviso { color: var(--info-tinta); }
-.voz-estado[hidden], .voz-aviso[hidden] { display: none; }
+.voz-estado:empty, .voz-aviso:empty { margin: 0; }
 .dica { font-size: 0.8125rem; color: var(--tinta-3); }
 .somente-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -662,7 +702,7 @@ textarea::placeholder { color: var(--tinta-3); }
 
 @media (pointer: coarse) {
   .dica { display: none; }
-  .citacao, .botao-historico, .botao-feedback, .botao-ouvir, .botao-fechar, .botao-secundario { min-height: 44px; }
+  .citacao, .botao-historico, .botao-feedback, .botao-ouvir, .botao-fechar, .botao-secundario, .exemplos-barra summary, .link-protocolo { min-height: 44px; }
 }
 
 @media (max-width: 520px) {

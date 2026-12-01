@@ -71,7 +71,10 @@
     // a legenda fica fora da tabela (visível e sem cortar quando a tabela rola na horizontal) e nomeia a tabela
     return el('div', {}, [
       el('p', { classe: 'legenda', texto: legenda }),
-      el('div', { classe: 'tabela-rolavel' }, [
+      el('div', {
+        classe: 'tabela-rolavel',
+        attrs: { tabindex: '0', role: 'region', 'aria-label': `${legenda} (role a tabela na horizontal)` },
+      }, [
         el('table', { classe: 'tabela-metricas', attrs: { 'aria-label': legenda } }, [el('thead', {}, [cab]), el('tbody', {}, corpo)]),
       ]),
     ]);
