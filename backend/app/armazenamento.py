@@ -280,9 +280,17 @@ class RedisRest:
         if criou != "OK":
             return False
         texto = json.dumps(registro, ensure_ascii=False)
-        self._pipeline(
-            [["LPUSH", self._chave_feedback, texto], ["LTRIM", self._chave_feedback, "0", str(LIMITE_FEEDBACK - 1)]]
-        )
+        try:
+            self._pipeline(
+                [["LPUSH", self._chave_feedback, texto], ["LTRIM", self._chave_feedback, "0", str(LIMITE_FEEDBACK - 1)]]
+            )
+        except Exception:
+            # Libera a reserva: sem isso, a nova tentativa da pessoa daria 409 e o feedback se perderia.
+            try:
+                self._comando("DEL", chave_unico)
+            except Exception:
+                log.warning("Não consegui liberar a reserva de feedback depois de uma falha.")
+            raise
         return True
 
     def listar_feedback(self, limite: int) -> list[dict]:

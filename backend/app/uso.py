@@ -192,6 +192,7 @@ def calcular_metricas_uso(
     *,
     agora: datetime | None = None,
     janela_h: int = JANELA_PADRAO_H,
+    feedbacks: list[dict] | None = None,
 ) -> dict:
     """Calcula métricas de uso e lacunas da base a partir de registros do log (função pura)."""
     janela = min(max(int(janela_h), JANELA_MIN_H), JANELA_MAX_H)
@@ -257,18 +258,31 @@ def calcular_metricas_uso(
         "modelos": modelos,
         "bloqueios_verificador": bloqueios,
         "lacunas": lacunas,
-        "feedback": None,
+        "feedback": _feedback_na_janela(feedbacks, corte, ref),
     }
+
+
+def _feedback_na_janela(feedbacks: list[dict] | None, corte: datetime, ref: datetime) -> dict | None:
+    """Taxa de "ajudou" (X3) na mesma janela do log; None quando o feedback não foi lido."""
+    if feedbacks is None:
+        return None
+    na_janela = [
+        f for f in feedbacks
+        if isinstance(f, dict) and (dt := _parse_iso(f.get("criado_em"))) is not None and corte <= dt <= ref
+    ]
+    return {"n": sum(1 for f in na_janela if f.get("util") is True), "N": len(na_janela)}
 
 
 @router.get("/uso")
 def metricas_uso(janela_h: int = Query(default=JANELA_PADRAO_H)) -> dict:
     janela = min(max(janela_h, JANELA_MIN_H), JANELA_MAX_H)
     try:
-        registros = obter_armazenamento().listar_log(LIMITE_LOG_USO)
+        arm = obter_armazenamento()
+        registros = arm.listar_log(LIMITE_LOG_USO)
+        feedbacks = arm.listar_feedback(LIMITE_LOG_USO)
     except HTTPException:
         raise
     except Exception as e:
         log.warning("Falha do armazenamento no painel (%s).", type(e).__name__)
         raise HTTPException(503, "Armazenamento indisponível no momento.") from None
-    return calcular_metricas_uso(registros, janela_h=janela)
+    return calcular_metricas_uso(registros, janela_h=janela, feedbacks=feedbacks)

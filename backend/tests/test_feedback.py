@@ -260,3 +260,41 @@ def test_redisrest_prefixo_de_ambiente_nas_chaves_de_feedback(monkeypatch):
     assert "lina:production:resposta:abc123" in servidor.chaves
     assert "lina:production:feedback:unico:abc123" in servidor.chaves
     assert "lina:production:feedback" in servidor.listas
+
+
+def test_upstash_libera_reserva_quando_a_gravacao_falha():
+    # Achado da revisão cruzada: SET NX ficava órfão se o LPUSH falhasse, e a nova tentativa dava 409.
+    from app.armazenamento import RedisRest
+
+    chaves: dict[str, str] = {}
+    falhar = {"pipeline": True}
+
+    class Fake(RedisRest):
+        def __init__(self):
+            self._prefixo = "lina:teste:"
+            self._chave_feedback = "lina:teste:feedback"
+
+        def _comando(self, *args):
+            if args[0] == "SET":
+                if args[1] in chaves:
+                    return None
+                chaves[args[1]] = args[2]
+                return "OK"
+            if args[0] == "DEL":
+                chaves.pop(args[1], None)
+                return 1
+            raise AssertionError(args)
+
+        def _pipeline(self, comandos):
+            if falhar["pipeline"]:
+                raise OSError("rede")
+            return [1, "OK"]
+
+    arm = Fake()
+    reg = {"id_resposta": "abc", "util": False, "comentario": None}
+    with pytest.raises(OSError):
+        arm.registrar_feedback(reg)
+    assert chaves == {}  # reserva liberada
+    falhar["pipeline"] = False
+    assert arm.registrar_feedback(reg) is True
+    assert arm.registrar_feedback(reg) is False  # agora sim, duplicado

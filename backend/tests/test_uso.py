@@ -101,7 +101,7 @@ def test_log_vazio_devolve_contrato_completo(cliente):
         "modelos": {},
         "bloqueios_verificador": {},
         "lacunas": [],
-        "feedback": None,
+        "feedback": {"n": 0, "N": 0},  # X3 ligado: sem feedback na janela
     }
 
 
@@ -236,3 +236,16 @@ def test_mascara_telefone_sem_separador_e_sequencia_longa():
     m = mascarar_dados_pessoais("ligue 1134567890 ou 987654321, resgate de 30 dias e US$ 1.980")
     assert "1134567890" not in m and "987654321" not in m
     assert "30 dias" in m and "1.980" in m  # números do domínio continuam legíveis
+
+
+def test_feedback_na_janela_conta_so_o_periodo():
+    from datetime import datetime, timezone
+    from app.uso import calcular_metricas_uso
+    agora = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+    fb = [
+        {"util": True, "criado_em": "2026-12-01T11:00:00+00:00"},
+        {"util": False, "criado_em": "2026-12-01T10:00:00+00:00"},
+        {"util": True, "criado_em": "2026-11-20T10:00:00+00:00"},  # fora da janela de 24 h
+    ]
+    assert calcular_metricas_uso([], agora=agora, janela_h=24, feedbacks=fb)["feedback"] == {"n": 1, "N": 2}
+    assert calcular_metricas_uso([], agora=agora, janela_h=24)["feedback"] is None
