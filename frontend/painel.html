@@ -43,10 +43,34 @@
           <button type="button" role="tab" class="aba" id="aba-pendentes" aria-controls="lista-pendentes" aria-selected="true">Pendentes <span class="contagem" id="n-pendentes">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-respondidos" aria-controls="lista-respondidos" aria-selected="false" tabindex="-1">Respondidos <span class="contagem" id="n-respondidos">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-log" aria-controls="lista-log" aria-selected="false" tabindex="-1">Últimas respostas</button>
+          <button type="button" role="tab" class="aba" id="aba-incidentes" aria-controls="lista-incidentes" aria-selected="false" tabindex="-1">Incidentes <span class="contagem" id="n-incidentes">0</span></button>
         </div>
         <div id="lista-pendentes" role="tabpanel" aria-labelledby="aba-pendentes"></div>
         <div id="lista-respondidos" role="tabpanel" aria-labelledby="aba-respondidos" hidden></div>
         <div id="lista-log" role="tabpanel" aria-labelledby="aba-log" hidden></div>
+        <div id="lista-incidentes" role="tabpanel" aria-labelledby="aba-incidentes" hidden>
+          <section class="cartao triagem-painel" aria-labelledby="titulo-triagem">
+            <div class="triagem-topo">
+              <div>
+                <h2 class="triagem-titulo" id="titulo-triagem">Triagem de incidentes</h2>
+                <p class="ajuda">Resume os eventos de segurança recentes, aponta onde olhar e propõe a ação imediata.</p>
+              </div>
+              <div class="triagem-controles">
+                <label for="janela-incidentes">Janela</label>
+                <select id="janela-incidentes" name="janela_h">
+                  <option value="6">Últimas 6 horas</option>
+                  <option value="24" selected>Últimas 24 horas</option>
+                  <option value="168">Últimos 7 dias</option>
+                </select>
+                <button type="button" class="enviar" id="gerar-triagem"><span>Gerar triagem</span></button>
+              </div>
+            </div>
+            <div id="resultado-triagem" class="resultado-triagem" aria-live="polite">
+              <p class="ajuda">Clique em "Gerar triagem" para analisar os eventos da janela selecionada.</p>
+            </div>
+          </section>
+          <div id="tabela-eventos"></div>
+        </div>
       </section>
 
       <p class="estado-painel" id="estado-painel" role="status"></p>
@@ -55,7 +79,7 @@
 
   <footer class="rodape">
     <div class="rodape-conteudo">
-      <p>Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. O painel não guarda IP nem dados de acesso das pessoas que perguntam.</p>
+      <p>Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. O log de respostas não guarda IP. Só os eventos de segurança (varredura, força bruta, entrada suspeita) guardam o IP de origem, para a triagem.</p>
     </div>
   </footer>
 

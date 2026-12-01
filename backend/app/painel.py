@@ -5,13 +5,18 @@ import logging
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 
-from app.armazenamento import obter_armazenamento
+from app.armazenamento import LIMITE_EVENTOS, obter_armazenamento
 from app.config import get_settings
+from app.incidentes import JANELA_MAX_H, JANELA_MIN_H, JANELA_PADRAO_H, gerar_alerta
+from app.llm import create_provider
 
 log = logging.getLogger(__name__)
 
 LIMITE_PADRAO = 50
 LIMITE_MAXIMO = 200
+# A triagem lê todos os eventos guardados: com um corte menor, um flood de varreduras empurraria um
+# evento de força bruta para fora da leitura e rebaixaria a gravidade.
+LIMITE_EVENTOS_TRIAGEM = LIMITE_EVENTOS
 MAX_NOTA = 1000
 
 
@@ -108,3 +113,21 @@ def eventos_seguranca(limite: int = Query(default=LIMITE_PADRAO)) -> dict:
     except Exception as e:
         raise _falha_do_armazenamento(e) from None
     return {"limite": limite, "eventos": eventos}
+
+
+@router.get("/incidentes")
+def triagem_incidentes(janela_h: int = Query(default=JANELA_PADRAO_H)) -> dict:
+    janela = min(max(janela_h, JANELA_MIN_H), JANELA_MAX_H)
+    try:
+        eventos = _armazenamento_ou_503().listar_eventos_seguranca(LIMITE_EVENTOS_TRIAGEM)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise _falha_do_armazenamento(e) from None
+    provider = None
+    if eventos:
+        try:
+            provider = create_provider(get_settings())
+        except Exception as e:
+            log.warning("Provedor de LLM indisponível para triagem (%s); usando fallback por regra.", type(e).__name__)
+    return gerar_alerta(eventos, provider, janela_h=janela)
