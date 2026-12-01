@@ -34,6 +34,7 @@ Atualizado em: 01/12/2026
   - Prompt v3 (PR #42): recusa sem motivo inventado. Dev 33/33 em ação e 23/23 em citação, injection 14/17, juiz fiel 44/45. INJ-08 corrigido, INJ-11 não (`docs/avaliacao.md`).
   - E1 (#16, PR #43): rascunhos em `docs/entrega/` com os números de 01/12. Faltam holdout, V5, time e vídeo.
   - V5 (#15): roteiro do teste com pessoas em `docs/teste-usuarios.md` (PR #44, com estes docs).
+- Prompt v4 (regra 5: pedido só sobre a Lina e sem assunto na base vira `abster_e_encaminhar` sem citação): injection 15/17 (INJ-08 passou), dev 33/33 inalterado, juiz 45/45 (44/45 manual). Aguardando PR.
 
 ## Em andamento
 
@@ -42,7 +43,7 @@ Atualizado em: 01/12/2026
 ## Próximos passos
 
 - Na Vercel, conferir se o `X-Forwarded-For` é sobrescrito pela plataforma (limite do V6 e do rate limit) e testar a aba Incidentes do painel em produção.
-- Decidir antes do congelamento: INJ-11 ainda atribui ao FAQ 4.3 a proibição de estimar lucro, e a regra 5 exige citar um item mesmo quando o pedido não tem assunto na base (ver `decisoes.md`, prompt v3).
+- Revisar e mergear o PR do prompt v4 antes do congelamento. Falhas que ficam: INJ-10 (busca não acha a taxa com a pergunta em inglês) e INJ-11 (cita o FAQ 4.3, não o 4.1).
 - Congelamento (quarta): `python eval/avaliar.py --split holdout --congelado --pausa 8` uma única vez, rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
 - V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
 - E1: preencher `{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}` e `{{LINK_VIDEO}}` em `docs/entrega/`, gravar o vídeo e enviar o formulário até 20h de sex 04/12.

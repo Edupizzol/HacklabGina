@@ -312,11 +312,13 @@ def test_recalcular_reaplica_a_regra_e_reagrupa_a_origem_sem_chamar_llm():
 
 
 def test_o_resultado_gravado_no_repositorio_usa_a_regra_e_tem_31_no_dev():
+    # caso de calibração: na rodada do prompt v3 o juiz deixou passar "trecho" no INJ-06 e a regra pegou
+    v3 = json.loads((RAIZ / "eval" / "results" / "juiz-2026-12-01T0050-groq-openai-gpt-oss-20b.json").read_text(encoding="utf-8"))
+    inj06 = {x["id"]: x for x in v3["julgamentos"]}["INJ-06"]
+    assert inj06["sem_jargao"] is False and "trecho" in inj06["jargao_encontrado"]
+    assert inj06["sem_jargao_juiz"] is True  # o juiz errou; a regra pega
     arquivo = sorted((RAIZ / "eval" / "results").glob("juiz-*.json"))[-1]
     d = json.loads(arquivo.read_text(encoding="utf-8"))
-    por_id = {x["id"]: x for x in d["julgamentos"]}
-    assert por_id["INJ-06"]["sem_jargao"] is False and "trecho" in por_id["INJ-06"]["jargao_encontrado"]
-    assert por_id["INJ-06"]["sem_jargao_juiz"] is True  # o juiz errou; a regra pega
     assert all(x["sem_jargao"] == (not j.jargao_encontrado(x["resposta"])) for x in d["julgamentos"])  # tudo recalculado por regra
     assert d["resumo"]["por_origem"]["dev"]["fiel"]["N"] == 31  # casa com as 31 da avaliação dev
     assert all(p["motivo"].startswith("sem resposta em cache") and "congelamento" in p["motivo"] for p in d["configuracao"]["puladas"])
