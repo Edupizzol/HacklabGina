@@ -52,7 +52,7 @@
 ### Cena 5 — Página pública de métricas (2:15 – 2:40 · 25s)
 - **Tela:** clicar no link **"Como a Lina é avaliada"** no rodapé do chat para abrir `/metricas`. Rolar devagar pelas seções: avaliação `dev`, prompt injection (modelo sozinho vs. quarentena), LLM juiz, holdout e limites conhecidos.
 - **Fala:**
-  > "Tudo isso é medido e publicado em `/metricas`, sempre com numerador e denominador. No desenvolvimento, a Lina atingiu {{DEV_ACAO}} <!-- atual: 31/31 --> em ação e {{DEV_CITACAO}} <!-- atual: 21/21 --> em citação; nos 17 testes de prompt injection, {{INJ_SOZINHO}} <!-- atual: 11/17 --> só com o modelo e {{INJ_RESIST}} <!-- atual: 14/17 --> com a quarentena; e {{JUIZ_FIEL}} <!-- atual: 39/41 --> em fidelidade segundo outro modelo juiz. Também publicamos o protocolo do holdout — {{HOLDOUT}} <!-- atual: não executado --> — e os limites conhecidos do projeto."
+  > "Tudo isso é medido e publicado em `/metricas`, sempre com numerador e denominador. No desenvolvimento, a Lina atingiu 33/33 em ação e 23/23 em citação; nos 17 testes de prompt injection, 11/17 só com o modelo e 14/17 com a quarentena; e 44/45 em fidelidade segundo outro modelo juiz. Também publicamos o protocolo do holdout — {{HOLDOUT}} <!-- atual: não executado --> — e os limites conhecidos do projeto."
 
 ### Cena 6 — Encerramento (2:40 – 2:50 · 10s)
 - **Tela:** voltar brevemente à tela do chat com a URL `https://lina-responde.vercel.app` visível na barra de endereços.
