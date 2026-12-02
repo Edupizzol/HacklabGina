@@ -19,6 +19,7 @@
         <p>Dúvidas sobre as regras da Estrutura Horizonte, com fonte em cada resposta.</p>
       </div>
       <div class="topo-acoes">
+        <a class="botao-topo" href="/metricas">Como é avaliada</a>
         <button type="button" class="botao-topo" id="abrir-protocolo" aria-expanded="false" aria-controls="painel-protocolo">Acompanhar protocolo</button>
       </div>
     </div>
@@ -38,6 +39,22 @@
           <button type="button" class="atalho" data-data="2026-09-15">15/09/2026 (regra antiga)</button>
           <button type="button" class="atalho" data-data="2027-01-10">10/01/2027 (regra futura)</button>
         </div>
+        <details class="base-oficial" id="base-oficial">
+          <summary><span>Documentos da base (7 fictícios)</span><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="base-painel">
+            <ul class="base-lista">
+              <li><strong>Regulamento:</strong> v1.0 (01/01/2026 a 30/09/2026 · 60 dias) · v2.0 (01/10/2026 a 31/12/2026 · 30 dias) · v3.0 (a partir de 01/01/2027 · 15 dias)</li>
+              <li><strong>Perguntas frequentes (FAQ):</strong> v1.0 (01/10/2026 a 31/12/2026) · v2.0 (a partir de 01/01/2027)</li>
+              <li><strong>Tabela de taxas:</strong> v1.0 (a partir de 01/01/2026 · taxa fixa US$ 10 e cálculo de cotas)</li>
+              <li><strong>Política KYC:</strong> v1.0 (a partir de 01/01/2026 · documentos cadastrais e pendência)</li>
+            </ul>
+            <p class="base-nota">Assuntos ausentes (como imposto de renda ou prazo de liquidação) geram encaminhamento para a equipe.</p>
+          </div>
+        </details>
+      </div>
+      <div class="reperguntar-barra" id="reperguntar-barra" hidden aria-live="polite">
+        <span class="reperguntar-texto" id="reperguntar-texto"></span>
+        <button type="button" class="botao-reperguntar" id="botao-reperguntar">Repetir última pergunta nesta data</button>
       </div>
     </div>
   </section>
@@ -88,10 +105,13 @@
 
   <form class="compositor" id="formulario" novalidate>
     <div class="compositor-conteudo">
-      <details class="exemplos-barra" id="exemplos-barra" hidden>
-        <summary><span>Perguntas de exemplo</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-        <div id="exemplos-destino"></div>
-      </details>
+      <div class="compositor-topo-acoes" id="compositor-topo-acoes" hidden>
+        <details class="exemplos-barra" id="exemplos-barra" hidden>
+          <summary><span>Perguntas de exemplo</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div id="exemplos-destino"></div>
+        </details>
+        <button type="button" class="botao-limpar" id="limpar-conversa" hidden>Limpar conversa</button>
+      </div>
       <div class="linha-rotulo">
         <label for="pergunta">Sua pergunta</label>
         <span class="dica" id="dica-envio">Enter envia · Shift+Enter quebra a linha</span>

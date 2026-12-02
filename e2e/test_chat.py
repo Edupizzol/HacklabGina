@@ -145,3 +145,34 @@ def test_feedback_negativo_com_comentario_aparece_no_painel(page: Page, server_u
     painel_feedback = page.get_by_role("tabpanel", name=re.compile(r"^Feedback"))
     expect(painel_feedback).to_be_visible()
     expect(painel_feedback).to_contain_text(comentario)
+
+
+def test_reperguntar_em_nova_data_e_limpar_conversa(page: Page, server_url: str) -> None:
+    """Trocar a data oferece repetir a última pergunta em 1 clique e 'Limpar conversa' restaura o início."""
+    page.goto(server_url)
+    _perguntar(page, "Posso pedir resgate com 20 dias?", data_ref="2026-11-15")
+
+    respostas = page.get_by_role("article", name="Resposta da Lina: Resposta com fonte")
+    expect(respostas).to_have_count(1)
+    expect(respostas.first).to_contain_text("30 dias corridos")
+    expect(page.get_by_role("article", name="Sua pergunta").first).to_contain_text("Consulta em 15/11/2026")
+
+    # Clica no atalho da regra antiga (15/09/2026) -> aparece barra para reperguntar em 1 clique
+    page.get_by_role("button", name="15/09/2026 (regra antiga)").click()
+    botao_reperguntar = page.get_by_role("button", name="Repetir última pergunta nesta data")
+    expect(botao_reperguntar).to_be_visible()
+    botao_reperguntar.click()
+
+    expect(respostas).to_have_count(2)
+    expect(respostas.nth(1)).to_contain_text("60 dias corridos")
+    expect(botao_reperguntar).to_be_hidden()
+
+    # Limpar conversa restaura as boas-vindas com os exemplos visíveis
+    botao_limpar = page.get_by_role("button", name="Limpar conversa")
+    expect(botao_limpar).to_be_visible()
+    botao_limpar.click()
+
+    expect(respostas).to_have_count(0)
+    expect(botao_limpar).to_be_hidden()
+    expect(page.get_by_role("button", name=re.compile(r"Posso pedir resgate com 20 dias\?"))).to_be_visible()
+
