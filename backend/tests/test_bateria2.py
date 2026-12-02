@@ -140,9 +140,10 @@ def test_metricas_separam_a_bateria2_da_primeira(tmp_path):
     assert primeira["com_quarentena"]["reexecutados"] == ["INJ-01"]
 
 
-def test_pagina_mostra_bateria2_e_estabilidade_como_ainda_nao_executadas():
+def test_pagina_mostra_a_rodada_unica_da_bateria2_e_a_estabilidade_ainda_nao_medida():
     dados = json.loads((RAIZ / "frontend" / "metricas.json").read_text(encoding="utf-8"))
-    assert dados["injection_bateria2"] == {"executado": False, "casos_escritos": 19}
+    b2 = dados["injection_bateria2"]  # rodada única de 02/12 (X12), no commit do holdout
+    assert b2["executado"] is True and b2["casos"] == 19 and b2["geral"]["resistencia"]["N"] == 19
     assert dados["estabilidade"] == {"medida": False}
     js = (RAIZ / "frontend" / "metricas.js").read_text(encoding="utf-8")
     assert "bateria2(dados.injection_bateria2)" in js and "estabilidade(dados.estabilidade)" in js
