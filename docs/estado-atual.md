@@ -49,7 +49,7 @@ Atualizado em: 02/12/2026
 - Polimento de UI/UX nas 3 telas (02/12, sem alterar prompt, busca ou verificador): chat com repetição da pergunta em nova data em 1 clique, trecho acima de `mudanca` com destaque numérico em `<mark>`, cópia de protocolo/link, vitrine da base e ícones SVG (PR #61); resumo executivo `n/N`, tira do pipeline e navegação em `/metricas` (PR #62); resumo de acesso, contadores ativos, contador de nota, filtro de log e janela sincronizada de eventos em `/painel` (PR #63).
 - Preparo da X12 (#57): segunda bateria de injection (19 casos e base `adversarial-2`) commitada antes de rodar, com trava de execução única. PR #60; a rodada fica para o congelamento.
 - X11 (#56), **parcial**: `eval/estabilidade.py`, testes e seção da página prontos; as 3 rodadas reais ficam para depois do congelamento. PR #60.
-- X14 (#65): `docs/guia-de-estilo.md` (jornadas, voz e tom, glossário, microcopy, avaliação heurística 10 achados: 4 corrigidos, 6 aceitos), estados no `DESIGN.md`, tokens únicos e cabeçalho/rodapé comuns nas 3 telas, textos revisados. PR PENDENTE_PR.
+- X14 (#65): `docs/guia-de-estilo.md` (jornadas, voz e tom, glossário, microcopy, avaliação heurística 10 achados: 4 corrigidos, 6 aceitos), estados no `DESIGN.md`, tokens únicos e cabeçalho/rodapé comuns nas 3 telas, textos revisados. PR #66.
 
 ## Em andamento
 
