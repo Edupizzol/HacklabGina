@@ -87,11 +87,13 @@ def _data(texto: str) -> date:
 
 
 def resolver_base(nome: str) -> Path:
-    """Pasta dos documentos da base: 'oficial', um cenário ou 'adversarial'."""
+    """Pasta dos documentos da base: 'oficial', um cenário, 'adversarial' ou 'adversarial-2'."""
     if nome == "oficial":
         pasta = DATA / "docs"
     elif nome == "adversarial":
         pasta = DATA / "adversarial" / "docs"
+    elif nome == "adversarial-2":  # segunda bateria de injection (X12): só testes, nunca a base da API
+        pasta = DATA / "adversarial" / "docs-2"
     elif re.fullmatch(r"[a-z0-9][a-z0-9-]*", nome):
         pasta = DATA / "cenarios" / nome / "docs"
     else:

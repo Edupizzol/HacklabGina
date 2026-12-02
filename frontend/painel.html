@@ -21,9 +21,12 @@
           <h1>Painel do humano</h1>
           <p>Dúvidas que a Lina encaminhou para a equipe e as últimas respostas.</p>
         </div>
-        <div class="topo-acoes" id="acoes-sessao" hidden>
-          <button type="button" class="botao-claro" id="atualizar">Atualizar</button>
-          <button type="button" class="botao-claro" id="sair">Sair</button>
+        <div class="topo-direita">
+          <a class="botao-claro" href="/metricas">Como é avaliada</a>
+          <div class="topo-acoes" id="acoes-sessao" hidden>
+            <button type="button" class="botao-claro" id="atualizar">Atualizar</button>
+            <button type="button" class="botao-claro" id="sair">Sair</button>
+          </div>
         </div>
       </div>
     </header>
@@ -39,6 +42,15 @@
           </div>
           <p class="ajuda" id="ajuda-token">O token fica só nesta aba do navegador (sessionStorage) e é apagado ao sair.</p>
         </form>
+        <div class="acesso-resumo">
+          <p class="acesso-resumo-titulo">O que a equipe acompanha neste painel:</p>
+          <ul class="acesso-lista">
+            <li><strong>Fila humana:</strong> atendimento das dúvidas sem regra na base, vinculadas ao protocolo <code>L-xxxxxx</code>.</li>
+            <li><strong>Observabilidade e uso:</strong> últimas respostas (sem IP), retorno de utilidade e lacunas da base com dados pessoais mascarados.</li>
+            <li><strong>Segurança e incidentes:</strong> eventos de varredura ou força bruta e triagem assistida por IA sob demanda.</li>
+          </ul>
+          <p class="acesso-publico">Resultados públicos da avaliação (sem necessidade de token): <a href="/metricas">Como a Lina é avaliada</a>.</p>
+        </div>
       </section>
 
       <section class="painel" id="painel" hidden>

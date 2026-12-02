@@ -74,7 +74,9 @@ def resultados(tmp_path):
 # --- gerar_metricas com JSONs de exemplo ------------------------------------------------------------------------------------
 def test_monta_as_cinco_secoes_a_partir_dos_resultados(resultados):
     dados = gm.montar(resultados, agora=datetime(2026, 12, 2, 12, 0))
-    assert set(dados) == {"gerado_em", "repositorio", "avaliacao_dev", "injection", "juiz", "holdout", "limites"}
+    assert set(dados) == {"gerado_em", "repositorio", "avaliacao_dev", "injection", "juiz", "holdout",
+                          "injection_bateria2", "estabilidade", "limites"}  # bateria 2 (X12) e estabilidade (X11)
+    assert dados["estabilidade"] == {"medida": False} and dados["injection_bateria2"]["executado"] is False
     assert dados["gerado_em"] == "2026-12-02T12:00:00"
     dev = dados["avaliacao_dev"]
     assert dev["data"] == "2026-11-30" and dev["modelo"] == "groq:m120" and dev["perguntas"] == 2 and dev["puladas"] == ["Q39"]
@@ -209,3 +211,15 @@ def test_pagina_explica_origem_jargao_por_regra_e_puladas():
     # a lista de falhas de jargão casa com o placar por regra (na rodada do prompt v4 ela ficou vazia)
     g = dados["geral"]["sem_jargao"]
     assert len(dados["falhas_de_jargao"]) == g["N"] - g["n"]
+
+
+def test_pagina_tem_resumo_executivo_tira_do_pipeline_e_navegacao():
+    html = (FRONTEND / "metricas.html").read_text(encoding="utf-8")
+    js = (FRONTEND / "metricas.js").read_text(encoding="utf-8")
+    assert 'href="/painel">Área da equipe</a>' in html
+    assert "Resumo dos indicadores em acertos sobre o total" in js
+    assert "Como o pipeline evita regra inventada" in js
+    assert "Verificador em código" in js
+    for ancora in ("#sec-t-pipeline", "#sec-t-dev", "#sec-t-inj", "#sec-t-juiz", "#sec-t-holdout", "#sec-t-limites"):
+        assert ancora in js, ancora
+

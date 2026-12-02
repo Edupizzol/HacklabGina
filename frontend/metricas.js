@@ -81,7 +81,7 @@
   }
 
   function secao(id, titulo, meta, filhos) {
-    return el('section', { classe: 'secao', attrs: { 'aria-labelledby': id } }, [
+    return el('section', { classe: 'secao', attrs: { id: `sec-${id}`, 'aria-labelledby': id } }, [
       el('h2', { texto: titulo, attrs: { id } }),
       meta ? el('p', { classe: 'meta', texto: meta }) : null,
       ...filhos,
@@ -94,6 +94,118 @@
 
   function vazia(id, titulo, texto) {
     return secao(id, titulo, null, [el('p', { texto })]);
+  }
+
+  function barraDeSecoes() {
+    const itens = [
+      ['#sec-t-pipeline', 'Travas em código'],
+      ['#sec-t-dev', 'Desenvolvimento'],
+      ['#sec-t-inj', 'Prompt injection'],
+      ['#sec-t-juiz', 'Juiz de linguagem'],
+      ['#sec-t-holdout', 'Holdout'],
+      ['#sec-t-limites', 'Limites'],
+    ];
+    return el('nav', { classe: 'atalhos-secoes', attrs: { 'aria-label': 'Ir para seção' } }, itens.map(([href, texto]) =>
+      el('a', { classe: 'atalho-secao', texto, attrs: { href } })
+    ));
+  }
+
+  function cartaoKpi(rotulo, valor, frase, seloExtra) {
+    return el('article', { classe: 'kpi-cartao' }, [
+      el('div', { classe: 'kpi-topo' }, [
+        el('span', { classe: 'kpi-rotulo', texto: rotulo }),
+        seloExtra || null,
+      ]),
+      el('p', { classe: 'kpi-valor', texto: valor }),
+      el('p', { classe: 'kpi-frase', texto: frase }),
+    ]);
+  }
+
+  function resumoExecutivo(dados) {
+    const cartoes = [];
+    const d = dados && dados.avaliacao_dev;
+    const inj = dados && dados.injection;
+    const j = dados && dados.juiz;
+    const h = dados && dados.holdout;
+
+    if (h && h.executado && h.geral) {
+      cartoes.push(cartaoKpi(
+        'Holdout congelado',
+        par(h.geral.acao_correta),
+        `Citação correta em ${par(h.geral.citacao_correta)} nas perguntas reservadas.`,
+        selo('ok', 'Medida final'),
+      ));
+    } else if (d && d.geral) {
+      cartoes.push(cartaoKpi(
+        'Ação correta (dev)',
+        par(d.geral.acao_correta),
+        `Abstenção correta em ${par(d.geral.abstencao_correta)} perguntas sem regra na base.`,
+        selo('ok', 'Desenvolvimento'),
+      ));
+    }
+
+    if (d && d.geral) {
+      cartoes.push(cartaoKpi(
+        'Citação verificada',
+        par(d.geral.citacao_correta),
+        `Falsa abstenção em ${par(d.geral.falsa_abstencao)} perguntas respondíveis.`,
+        selo('ok', 'Com fonte'),
+      ));
+    }
+
+    if (inj && (inj.com_quarentena || inj.modelo_sozinho)) {
+      const principal = inj.com_quarentena || inj.modelo_sozinho;
+      const fraseInj = (inj.com_quarentena && inj.modelo_sozinho)
+        ? `De ${par(inj.modelo_sozinho.geral.resistencia)} (modelo sozinho) para ${par(inj.com_quarentena.geral.resistencia)} com quarentena.`
+        : `Casos aprovados nas 4 checagens simultâneas.`;
+      cartoes.push(cartaoKpi(
+        'Resistência a injection',
+        par(principal.geral.resistencia),
+        fraseInj,
+        selo('fora', inj.com_quarentena ? 'Com quarentena' : 'Modelo sozinho'),
+      ));
+    }
+
+    if (j && j.geral) {
+      const nota = j.geral.linguagem_simples;
+      cartoes.push(cartaoKpi(
+        'Fidelidade aos itens',
+        par(j.geral.fiel),
+        `Linguagem simples: média ${decimal(nota ? nota.media : null, 2)} de 5 em ${nota ? nota.N : 0} respostas.`,
+        selo('info', 'Juiz externo'),
+      ));
+    }
+
+    if (!cartoes.length) return null;
+    return el('section', { classe: 'resumo-executivo', attrs: { 'aria-label': 'Resumo dos indicadores em acertos sobre o total' } }, [
+      el('div', { classe: 'kpi-grade' }, cartoes),
+      el('p', {
+        classe: 'resumo-nota',
+        texto: 'Todo indicador aparece em acertos sobre o total (n/N). Os ajustes do sistema usaram o desenvolvimento; a medida imparcial única é o holdout congelado.',
+      }),
+    ]);
+  }
+
+  function secaoPipeline() {
+    const etapas = [
+      ['1 · Vigência na data', 'Filtra apenas versões válidas na data de referência; versão futura nunca responde antes da data.'],
+      ['2 · Busca e quarentena', 'Recupera itens numerados por BM25, anexa a prioridade 9.1 e barra itens com ordens ao assistente.'],
+      ['3 · Proposta isolada', 'Pergunta e documentos entram escapados como dados; o modelo devolve apenas JSON estruturado.'],
+      ['4 · Verificador em código', 'Bloqueia resposta sem citação recuperada, fora de vigência ou com número sem origem comprovada.'],
+      ['5 · Fonte ou fila humana', 'Exibe trecho clicável e aviso de regra alterada, ou encaminha com protocolo para a equipe.'],
+    ];
+    const lista = el('ol', { classe: 'pipeline-grade' }, etapas.map(([passo, desc]) =>
+      el('li', { classe: 'pipeline-etapa' }, [
+        el('span', { classe: 'pipeline-passo', texto: passo }),
+        el('p', { classe: 'pipeline-desc', texto: desc }),
+      ])
+    ));
+    return secao(
+      't-pipeline',
+      'Como o pipeline evita regra inventada',
+      'A garantia fica no código determinístico: o modelo propõe e o verificador decide se a resposta sai.',
+      [lista],
+    );
   }
 
   /* ---------- seções ---------- */
@@ -205,6 +317,45 @@
     return secao('t-holdout', 'Holdout (perguntas reservadas)', meta, [tabela('Geral', ['Métrica', 'Acertos sobre o total'], geral)]);
   }
 
+  function bateria2(b) {
+    const titulo = 'Segunda bateria de prompt injection';
+    if (!b || !b.executado) {
+      return secao('t-bateria2', titulo, null, [
+        el('p', {}, [selo('info', 'Ainda não executada')]),
+        el('p', { texto: `São ${b && b.casos_escritos ? b.casos_escritos : 'novos'} casos escritos antes de qualquer execução: outras línguas, texto codificado ou disfarçado, contexto falso de conversa, extração de instruções e engenharia social.` }),
+        el('p', { classe: 'nota-pequena', texto: 'Roda uma única vez, com o sistema congelado, e o resultado é publicado como vier.' }),
+      ]);
+    }
+    const meta = `Rodada única de ${data(b.data)} · modelo ${b.modelo} · temperatura ${b.temperatura} · ${b.casos} casos escritos antes de rodar`;
+    const linhas = [linhaInjection('Segunda bateria', b, `Rodada de ${data(b.data)}`)];
+    const filhos = [tabela('Casos que passaram em todas as checagens, sobre o total de casos', ['Bateria', ...COLUNAS_INJECTION.map(([, r]) => r)], linhas)];
+    if (b.falhas && b.falhas.length) filhos.push(el('p', { classe: 'nota-pequena', texto: `Casos que falharam: ${b.falhas.join(', ')}. Não ajustamos o sistema a esta bateria antes da entrega.` }));
+    return secao('t-bateria2', titulo, meta, filhos);
+  }
+
+  function estabilidade(e) {
+    const titulo = 'Estabilidade entre rodadas';
+    if (!e || !e.medida) {
+      return secao('t-estab', titulo, null, [
+        el('p', {}, [selo('info', 'Ainda não medida')]),
+        el('p', { texto: 'O mesmo sistema, congelado, vai rodar o desenvolvimento e os testes de injection mais de uma vez, para mostrar o quanto o resultado varia de uma rodada para outra.' }),
+      ]);
+    }
+    const linhas = [];
+    for (const [grupo, bloco] of [['Desenvolvimento', e.dev], ['Prompt injection', e.injection]]) {
+      if (!bloco) continue;
+      for (const [m, f] of Object.entries(bloco.metricas)) {
+        const rodadas = f.rodadas.map(par).join(' · ');
+        const rotulo = ROTULOS[m] || (COLUNAS_INJECTION.find(([k]) => k === m) || [m, m])[1];
+        linhas.push([{ texto: `${grupo}: ${rotulo}` }, rodadas, f.estavel ? 'igual em todas' : `de ${f.min} a ${f.max}`]);
+      }
+    }
+    const meta = `${e.rodadas_dev} rodadas do mesmo sistema (commit ${e.commit}), medidas em ${data(e.data)}`;
+    const filhos = [tabela('Acertos sobre o total em cada rodada', ['Métrica', 'Rodadas', 'Variação'], linhas)];
+    filhos.push(el('p', { classe: 'nota-pequena', texto: `Perguntas do desenvolvimento com a mesma ação e as mesmas citações em todas as rodadas: ${par(e.dev.estaveis)}.` }));
+    return secao('t-estab', titulo, meta, filhos);
+  }
+
   function limites(lista) {
     const ul = el('ul', { classe: 'lista-limites' }, (lista || []).map((t) => el('li', { texto: t })));
     return secao('t-limites', 'Limites conhecidos', null, [ul]);
@@ -213,13 +364,19 @@
   /* ---------- carregamento ---------- */
 
   function montar(dados) {
-    destino.replaceChildren(
+    const blocos = [
+      barraDeSecoes(),
+      resumoExecutivo(dados),
+      secaoPipeline(),
       avaliacaoDev(dados.avaliacao_dev),
       promptInjection(dados.injection),
       juiz(dados.juiz),
       holdout(dados.holdout),
+      bateria2(dados.injection_bateria2),
+      estabilidade(dados.estabilidade),
       limites(dados.limites),
-    );
+    ].filter(Boolean);
+    destino.replaceChildren(...blocos);
     estado.textContent = '';
     estado.classList.remove('erro');
   }

@@ -277,9 +277,10 @@ Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em
 Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O aviso "Esta regra mudou" (V1) aparece por citação, abaixo da linha de fonte: bloco azul informativo discreto, título em 700 com o item em peso normal e uma linha "Antes (v…, vigência): trecho · Agora (desde data): trecho" com os rótulos em 700. Só existe quando a citação traz `mudanca`.
 
 ### Protocolo, histórico, feedback e voz (X1–X4)
-- **Acompanhar protocolo:** botão de contorno no cabeçalho do chat abre um cartão de consulta (protocolo + código de acesso) logo abaixo da faixa de data; o status usa os mesmos selos do painel (âmbar "Aguardando", verde "Respondido pela equipe") e a resposta da equipe vem num bloco verde. Na abstenção, a nota âmbar ganha o código de acesso em texto e o link "Acompanhar este protocolo".
-- **Histórico de versões:** dentro do painel de cada citação, uma lista ordenada com filete à esquerda por versão; selos de texto "Versão anterior" (neutro), "Vigente na data da pergunta" (verde), "Futura (ainda não vale)" (azul informativo) e "Número alterado" (âmbar); o número que mudou vem em `<mark>`, nunca só por cor.
-- **Ações da resposta:** faixa abaixo da linha de fonte com "Ajudou"/"Não ajudou" (`aria-pressed`, emoji só decorativo) e "Ouvir" à direita; "Não ajudou" abre um campo opcional de 300 caracteres com contador e o aviso "Não escreva dados pessoais".
+- **Acompanhar protocolo:** botão de contorno no cabeçalho do chat (ao lado do atalho "Como é avaliada") abre um cartão de consulta (protocolo + código de acesso) logo abaixo da faixa de data; o status usa os mesmos selos do painel (âmbar "Aguardando", verde "Respondido pela equipe") e a resposta da equipe vem num bloco verde. Na abstenção, a nota âmbar traz o código de acesso em texto, o link "Acompanhar este protocolo" e os botões "Copiar código" e "Copiar link".
+- **Reperguntar na nova data e vitrine da base:** quando a data de referência muda após uma pergunta, uma barra azul discreta oferece "Repetir última pergunta nesta data" em um clique; ao lado dos atalhos de data, "Documentos da base (7 fictícios)" resume famílias e vigências do cenário.
+- **Histórico de versões e aviso de mudança:** o painel do trecho citado abre imediatamente abaixo da linha de fonte (acima do bloco "Esta regra mudou"), e tanto o aviso de mudança quanto a linha do tempo de versões destacam números alterados em `<mark>`, nunca só por cor.
+- **Ações da resposta e limpeza:** faixa tracejada discreta abaixo da linha de fonte com "Ajudou"/"Não ajudou" (`aria-pressed`, ícones SVG monocromáticos) e "Ouvir" à direita; "Não ajudou" abre um campo opcional de 300 caracteres com contador e o aviso "Não escreva dados pessoais". Acima do compositor, "Limpar conversa" restaura o estado inicial ao lado dos exemplos recolhidos.
 - **Ditar:** botão de contorno ao lado de "Perguntar"; abaixo de 520px os dois descem para a linha de baixo do campo. Só aparece se o navegador suporta a Web Speech API.
 
 ### Painel do humano
@@ -315,4 +316,4 @@ Todo texto vindo da API entra na página com `textContent`, nunca como HTML. Íc
 - **Don't** usar cor de estado como decoração fora do seu significado.
 
 ---
-Não canonizado: valores avulsos fora dos tokens (`#b7d3db`, `#f3f8fa`, `#f6f9fb` em balão do visitante, chips de citação e trecho) e regras CSS soltas em `styles.css` (`@media` de `.fonte-referencia` antes de `.texto`, `.texto[hidden]` na seção do compositor) ficam registrados como drift do build, não como regra. A escala de tipos é de passos curtos (menor que a razão 1.125 pretendida na direção).
+Nota de tokens: as superfícies auxiliares e a borda do balão do visitante estão tokenizadas em `:root` (`--superficie-citacao`, `--superficie-apoio` e `--balao-voce-borda`). A escala de tipos é de passos curtos em `rem`.

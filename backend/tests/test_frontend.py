@@ -190,3 +190,23 @@ def test_painel_tem_o_link_voltar_ao_chat():
     html = (FRONTEND / "painel.html").read_text(encoding="utf-8")
     assert '<a class="voltar" href="/">Voltar ao chat</a>' in html
     assert html.index("Voltar ao chat") < html.index("<h1>")  # visível já na tela de acesso, antes do título
+
+
+def test_chat_tem_vitrine_da_base_reperguntar_copia_limpar_e_icones_svg():
+    html = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    js = (FRONTEND / "app.js").read_text(encoding="utf-8")
+    css = (FRONTEND / "styles.css").read_text(encoding="utf-8")
+    assert 'href="/metricas">Como é avaliada</a>' in html
+    assert "Documentos da base (7 fictícios)" in html
+    assert "Repetir última pergunta nesta data" in html
+    assert "Limpar conversa" in html
+    # Painel de trecho citado vem imediatamente após a linha de fonte (antes do bloco de mudança)
+    bloco_fonte = js.split("function linhaDeFonte")[1].split("/* ---------- histórico")[0]
+    assert bloco_fonte.index("painelDestino") < bloco_fonte.index("...avisos")
+    # Cópia rápida de código/link no protocolo e ícones SVG monocromáticos no lugar de emojis
+    assert "Copiar código" in js and "Copiar link" in js
+    assert "👍" not in js and "👎" not in js
+    assert "polegarCima" in js and "polegarBaixo" in js
+    # Tokens antes soltos agora declarados em :root
+    assert "--superficie-citacao:" in css and "--superficie-apoio:" in css and "--balao-voce-borda:" in css
+

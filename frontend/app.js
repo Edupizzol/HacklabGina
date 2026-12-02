@@ -22,6 +22,12 @@
   const listaExemplos = $('exemplos');
   const barraExemplos = $('exemplos-barra');
   const destinoExemplos = $('exemplos-destino');
+  const compositorTopoAcoes = $('compositor-topo-acoes');
+  const botaoLimpar = $('limpar-conversa');
+  const barraReperguntar = $('reperguntar-barra');
+  const textoReperguntar = $('reperguntar-texto');
+  const botaoReperguntar = $('botao-reperguntar');
+  const boasVindas = $('boas-vindas');
   const botaoAbrirProtocolo = $('abrir-protocolo');
   const botaoFecharProtocolo = $('fechar-protocolo');
   const painelProtocolo = $('painel-protocolo');
@@ -39,6 +45,8 @@
   let enviando = false;
   let contadorCitacoes = 0;
   let contadorFeedback = 0;
+  let ultimaPergunta = '';
+  let ultimaDataPergunta = '';
 
   /* ---------- utilidades ---------- */
 
@@ -61,6 +69,9 @@
     seta: ['M6 9l6 6 6-6'],
     historico: ['M12 8v4l3 2', 'M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5'],
     som: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M19 5a10 10 0 0 1 0 14'],
+    polegarCima: ['M7 10v12', 'M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z'],
+    polegarBaixo: ['M17 14V2', 'M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z'],
+    copiar: ['M9 9h10v11H9z', 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'],
   };
 
   function icone(nome, tamanho = 16) {
@@ -157,21 +168,62 @@
     return no;
   }
 
-  function mensagemVoce(texto) {
+  function mensagemVoce(texto, dataReferencia) {
+    const filhos = [el('p', { classe: 'texto', texto })];
+    if (dataReferencia) {
+      filhos.push(el('p', { classe: 'meta-pergunta', texto: `Consulta em ${formatarData(dataReferencia)}` }));
+    }
     const no = el('article', { classe: 'mensagem voce', attrs: { 'aria-label': 'Sua pergunta' } }, [
-      el('div', { classe: 'balao' }, [el('p', { classe: 'texto', texto })]),
+      el('div', { classe: 'balao' }, filhos),
     ]);
     mensagens.appendChild(no);
     return no;
   }
 
-  function mensagemConsultando() {
+  function mensagemConsultando(dataReferencia) {
+    const detalhe = dataReferencia
+      ? `Conferindo vigência em ${formatarData(dataReferencia)} e citações oficiais.`
+      : 'Conferindo vigência e citações oficiais.';
     const no = mensagemLina([
-      el('p', { classe: 'texto', texto: 'A Lina está consultando os documentos...' }),
+      el('p', { classe: 'texto' }, [
+        el('span', { classe: 'pulso-consulta', attrs: { 'aria-hidden': 'true' } }),
+        el('span', { texto: 'A Lina está consultando os documentos...' }),
+      ]),
+      el('p', { classe: 'consultando-detalhe', texto: detalhe }),
     ], 'A Lina está consultando os documentos');
     no.classList.add('consultando');
     no.setAttribute('aria-hidden', 'true'); // o aviso falado vem do elemento role="status"
     return no;
+  }
+
+  function nomeCurtoDocumento(documento) {
+    return String(documento || '').replace(/\s*[—-]\s*FICT[ÍI]CIO$/i, '').trim();
+  }
+
+  function extrairNumeros(texto) {
+    const encontrados = String(texto || '').match(/\d+(?:[.,]\d+)*/g) || [];
+    return new Set(encontrados);
+  }
+
+  function nosComNumerosDestacados(textoAlvo, textoComparado, classeMarca = 'numero-mudou') {
+    const referencia = extrairNumeros(textoComparado);
+    const regex = /\d+(?:[.,]\d+)*/g;
+    const str = String(textoAlvo || '');
+    const nos = [];
+    let ultimo = 0;
+    let m;
+    while ((m = regex.exec(str)) !== null) {
+      if (m.index > ultimo) nos.push(document.createTextNode(str.slice(ultimo, m.index)));
+      const token = m[0];
+      if (!referencia.has(token)) {
+        nos.push(el('mark', { classe: classeMarca, texto: token }));
+      } else {
+        nos.push(document.createTextNode(token));
+      }
+      ultimo = regex.lastIndex;
+    }
+    if (ultimo < str.length) nos.push(document.createTextNode(str.slice(ultimo)));
+    return nos;
   }
 
   // Aviso de regra alterada: a citação traz `mudanca` quando o texto do item mudou em relação à versão anterior.
@@ -179,16 +231,17 @@
     const m = c.mudanca;
     return el('div', { classe: 'mudanca', attrs: { role: 'group', 'aria-label': `Regra alterada, item ${c.item}` } }, [
       el('p', { classe: 'mudanca-titulo' }, [
+        icone('historico', 14),
         el('span', { texto: 'Esta regra mudou' }),
         el('span', { classe: 'mudanca-item', texto: `item ${c.item}` }),
       ]),
       el('p', { classe: 'mudanca-linha' }, [
         el('span', { classe: 'mudanca-rotulo', texto: `Antes (v${m.versao_anterior}, ${m.vigencia_anterior}): ` }),
-        el('span', { texto: m.trecho_anterior }),
+        ...nosComNumerosDestacados(m.trecho_anterior, c.trecho, 'numero-mudou-antes'),
       ]),
       el('p', { classe: 'mudanca-linha' }, [
         el('span', { classe: 'mudanca-rotulo', texto: `Agora (desde ${m.desde}): ` }),
-        el('span', { texto: c.trecho || '' }),
+        ...nosComNumerosDestacados(c.trecho || '', m.trecho_anterior, 'numero-mudou'),
       ]),
     ]);
   }
@@ -201,11 +254,12 @@
       const idPainel = `trecho-${contadorCitacoes}`;
       const idHistorico = `historico-${contadorCitacoes}`;
       const documento = c.documento || c.doc || '';
+      const nomeChip = nomeCurtoDocumento(documento) || documento;
       const botao = el('button', {
         classe: 'citacao',
         attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': idPainel },
       }, [
-        el('span', { texto: `${documento} · v${c.versao} · item ${c.item}` }),
+        el('span', { texto: `${nomeChip} · v${c.versao} · item ${c.item}` }),
         icone('seta', 14),
       ]);
       const rotuloHistorico = el('span', { texto: 'Ver histórico' });
@@ -236,11 +290,12 @@
           historicoCarregando = false;
         }
       });
+      const origemTexto = documento ? `${documento}, versão ${c.versao}.` : `Trecho do documento, versão ${c.versao}.`;
       const painel = el('div', { classe: 'trecho', attrs: { id: idPainel, hidden: '' } }, [
         el('p', { classe: 'trecho-titulo', texto: `Item ${c.item}${c.titulo ? ` · ${c.titulo}` : ''}` }),
         el('p', { classe: 'trecho-texto', texto: c.trecho || '' }),
         el('div', { classe: 'trecho-rodape' }, [
-          el('p', { classe: 'trecho-origem', texto: `Trecho do documento, versão ${c.versao}.` }),
+          el('p', { classe: 'trecho-origem', texto: origemTexto }),
           botaoHistorico,
         ]),
         caixaHistorico,
@@ -265,8 +320,8 @@
         conteudoFonte,
         el('p', { classe: 'fonte-referencia', texto: `Referência: ${formatarData(dataReferencia)}` }),
       ]),
-      ...avisos,
       painelDestino,
+      ...avisos,
     ]);
   }
 
@@ -278,30 +333,8 @@
     anterior: { classe: 'neutro', rotulo: 'Versão anterior' },
   };
 
-  function extrairNumeros(texto) {
-    const encontrados = String(texto || '').match(/\d+(?:[.,]\d+)*/g) || [];
-    return new Set(encontrados);
-  }
-
   function construirTextoComNumerosDestacados(textoAtual, textoAnterior) {
-    const p = el('p', { classe: 'historico-texto' });
-    const anteriores = extrairNumeros(textoAnterior);
-    const regex = /\d+(?:[.,]\d+)*/g;
-    const str = String(textoAtual || '');
-    let ultimo = 0;
-    let m;
-    while ((m = regex.exec(str)) !== null) {
-      if (m.index > ultimo) p.appendChild(document.createTextNode(str.slice(ultimo, m.index)));
-      const token = m[0];
-      if (!anteriores.has(token)) {
-        p.appendChild(el('mark', { classe: 'numero-mudou', texto: token }));
-      } else {
-        p.appendChild(document.createTextNode(token));
-      }
-      ultimo = regex.lastIndex;
-    }
-    if (ultimo < str.length) p.appendChild(document.createTextNode(str.slice(ultimo)));
-    return p;
+    return el('p', { classe: 'historico-texto' }, nosComNumerosDestacados(textoAtual, textoAnterior, 'numero-mudou'));
   }
 
   function formatarVigenciaHistorico(inicio, fim) {
@@ -397,7 +430,7 @@
       classe: 'botao-feedback',
       attrs: { type: 'button', 'aria-pressed': 'false' },
     }, [
-      el('span', { classe: 'feedback-emoji', texto: '👍', attrs: { 'aria-hidden': 'true' } }),
+      icone('polegarCima', 15),
       el('span', { texto: 'Ajudou' }),
     ]);
 
@@ -405,7 +438,7 @@
       classe: 'botao-feedback',
       attrs: { type: 'button', 'aria-pressed': 'false' },
     }, [
-      el('span', { classe: 'feedback-emoji', texto: '👎', attrs: { 'aria-hidden': 'true' } }),
+      icone('polegarBaixo', 15),
       el('span', { texto: 'Não ajudou' }),
     ]);
 
@@ -555,22 +588,59 @@
     };
   }
 
+  function paragrafosResposta(texto) {
+    const bruto = String(texto || '');
+    const partes = bruto.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    if (!partes.length) return [el('p', { classe: 'texto', texto: bruto })];
+    return partes.map((linha) => el('p', { classe: 'texto', texto: linha }));
+  }
+
+  function botaoCopiar(valor, rotuloPadrao, rotuloCopiado) {
+    const rotulo = el('span', { texto: rotuloPadrao });
+    const botao = el('button', {
+      classe: 'botao-copiar',
+      attrs: { type: 'button' },
+    }, [icone('copiar', 13), rotulo]);
+    let temporizador = null;
+    botao.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(String(valor || ''));
+        } else {
+          return;
+        }
+        rotulo.textContent = rotuloCopiado;
+        estado.textContent = `${rotuloCopiado}.`;
+        if (temporizador) clearTimeout(temporizador);
+        temporizador = setTimeout(() => {
+          rotulo.textContent = rotuloPadrao;
+        }, 2000);
+      } catch (e) { /* ambiente sem permissão de área de transferência */ }
+    });
+    return botao;
+  }
+
   function mensagemResposta(dados) {
     const visual = ESTADOS[dados.acao] || ESTADO_PADRAO;
     const conteudo = [
       el('div', { classe: 'cabecalho-resposta' }, [selo(visual)]),
-      el('p', { classe: 'texto', texto: dados.resposta }),
+      ...paragrafosResposta(dados.resposta),
     ];
     if (dados.acao === 'abster_e_encaminhar') {
       const textoNota = [el('span', { texto: 'Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.' })];
       if (dados.protocolo) textoNota.push(el('span', { classe: 'protocolo', texto: `Protocolo: ${dados.protocolo}` }));
       if (dados.protocolo && dados.codigo_acesso) {
         const href = `/#protocolo=${encodeURIComponent(dados.protocolo)}&codigo=${encodeURIComponent(dados.codigo_acesso)}`;
-        // O código só existe nesta resposta: mostrar em texto para a pessoa anotar (o link pode se perder).
+        const linkCompleto = `${window.location.origin}${href}`;
+        // O código só existe nesta resposta: mostrar em texto e oferecer cópia direta para evitar erro de digitação.
         textoNota.push(el('span', { classe: 'protocolo', texto: `Código de acesso: ${dados.codigo_acesso} (anote para consultar depois)` }));
-        textoNota.push(el('a', { classe: 'link-protocolo', texto: 'Acompanhar este protocolo', attrs: { href } }));
+        textoNota.push(el('div', { classe: 'protocolo-acoes-nota' }, [
+          el('a', { classe: 'link-protocolo', texto: 'Acompanhar este protocolo', attrs: { href } }),
+          botaoCopiar(dados.codigo_acesso, 'Copiar código', 'Código copiado'),
+          botaoCopiar(linkCompleto, 'Copiar link', 'Link copiado'),
+        ]));
       }
-      conteudo.push(el('p', { classe: 'nota enc' }, [icone('encaminhar'), el('span', { classe: 'nota-texto' }, textoNota)]));
+      conteudo.push(el('div', { classe: 'nota enc' }, [icone('encaminhar'), el('span', { classe: 'nota-texto' }, textoNota)]));
     }
     if (dados.motivo_verificador) {
       conteudo.push(el('p', { classe: 'nota discreta' }, [
@@ -669,19 +739,62 @@
 
   /* ---------- fluxo de envio ---------- */
 
+  function atualizarBarraReperguntar() {
+    if (!barraReperguntar || !textoReperguntar) return;
+    const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(campoData.value);
+    const mostrar = !enviando && Boolean(ultimaPergunta) && dataValida && campoData.value !== ultimaDataPergunta;
+    barraReperguntar.hidden = !mostrar;
+    if (mostrar) {
+      textoReperguntar.textContent = `Data alterada para ${formatarData(campoData.value)} (última consulta em ${formatarData(ultimaDataPergunta)}).`;
+    } else {
+      textoReperguntar.textContent = '';
+    }
+  }
+
   function definirEnviando(valor) {
     enviando = valor;
     estado.textContent = valor ? 'A Lina está consultando os documentos...' : '';
     atualizarCompositor();
+    atualizarBarraReperguntar();
+    if (botaoLimpar) botaoLimpar.disabled = valor;
+    if (botaoReperguntar) botaoReperguntar.disabled = valor;
     for (const botao of document.querySelectorAll('.exemplo')) botao.disabled = valor;
   }
 
   function moverExemplosParaABarra() {
     if (!barraExemplos.hidden) return;
     destinoExemplos.appendChild(listaExemplos);
+    if (compositorTopoAcoes) compositorTopoAcoes.hidden = false;
     barraExemplos.hidden = false;
-    const chamada = document.querySelector('.chamada');
-    if (chamada) chamada.remove(); // a chamada falava dos exemplos que acabaram de sair daqui
+    if (botaoLimpar) botaoLimpar.hidden = false;
+    const chamada = boasVindas ? boasVindas.querySelector('.chamada') : document.querySelector('.chamada');
+    if (chamada) chamada.hidden = true; // a chamada falava dos exemplos que acabaram de sair daqui
+  }
+
+  function limparConversa() {
+    if (enviando) return;
+    if (LinaVoz) {
+      LinaVoz.pararLeitura();
+      LinaVoz.pararDitado();
+    }
+    for (const item of Array.from(mensagens.querySelectorAll('.mensagem'))) {
+      if (item.id !== 'boas-vindas') item.remove();
+    }
+    if (boasVindas) {
+      const balaoBoasVindas = boasVindas.querySelector('.balao');
+      const chamada = boasVindas.querySelector('.chamada');
+      if (chamada) chamada.hidden = false;
+      if (balaoBoasVindas && listaExemplos) balaoBoasVindas.appendChild(listaExemplos);
+    }
+    barraExemplos.open = false;
+    barraExemplos.hidden = true;
+    if (botaoLimpar) botaoLimpar.hidden = true;
+    if (compositorTopoAcoes) compositorTopoAcoes.hidden = true;
+    ultimaPergunta = '';
+    ultimaDataPergunta = '';
+    atualizarBarraReperguntar();
+    estado.textContent = 'Conversa limpa.';
+    if (!window.matchMedia('(pointer: coarse)').matches) campoPergunta.focus({ preventScroll: true });
   }
 
   async function perguntar(texto) {
@@ -691,20 +804,25 @@
       LinaVoz.pararLeitura();
       LinaVoz.pararDitado();
     }
+    const dataUsada = /^\d{4}-\d{2}-\d{2}$/.test(campoData.value) ? campoData.value : hojeEmSaoPaulo();
     const corpo = { pergunta };
     if (/^\d{4}-\d{2}-\d{2}$/.test(campoData.value)) corpo.data_referencia = campoData.value;
 
+    ultimaPergunta = pergunta;
+    ultimaDataPergunta = dataUsada;
+
     definirEnviando(true);
     moverExemplosParaABarra();
-    mensagemVoce(pergunta);
+    mensagemVoce(pergunta, dataUsada);
     campoPergunta.value = '';
     atualizarCompositor();
-    const espera = mensagemConsultando();
+    const espera = mensagemConsultando(dataUsada);
     rolarPara(espera, 'end');
 
     let novaMensagem;
     try {
       const dados = await chamarApi(corpo);
+      if (dados && dados.data_referencia) ultimaDataPergunta = dados.data_referencia;
       novaMensagem = mensagemResposta(dados);
     } catch (erro) {
       novaMensagem = mensagemErro(erro && erro.tipo, erro && erro.texto);
@@ -764,6 +882,7 @@
     for (const botao of document.querySelectorAll('.atalho')) {
       botao.setAttribute('aria-pressed', String(valorDoAtalho(botao) === campoData.value));
     }
+    atualizarBarraReperguntar();
   }
 
   for (const botao of document.querySelectorAll('.atalho')) {
@@ -773,6 +892,14 @@
     });
   }
   campoData.addEventListener('input', marcarAtalhos);
+  if (botaoReperguntar) {
+    botaoReperguntar.addEventListener('click', () => {
+      if (ultimaPergunta && !enviando) perguntar(ultimaPergunta);
+    });
+  }
+  if (botaoLimpar) {
+    botaoLimpar.addEventListener('click', limparConversa);
+  }
 
   /* ---------- consulta de protocolo (X1) ---------- */
 

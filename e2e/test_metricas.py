@@ -18,3 +18,15 @@ def test_pagina_metricas_mostra_n_sobre_N_e_holdout(page: Page, server_url: str)
     secao_holdout = page.get_by_role("region", name="Holdout (perguntas reservadas)")
     expect(secao_holdout).to_be_visible()
     expect(secao_holdout).to_contain_text("Ainda não executado")
+
+    resumo = page.get_by_role("region", name="Resumo dos indicadores em acertos sobre o total")
+    expect(resumo).to_be_visible()
+    expect(resumo).to_contain_text(re.compile(r"\b\d+/\d+\b"))
+
+    pipeline = page.get_by_role("region", name="Como o pipeline evita regra inventada")
+    expect(pipeline).to_be_visible()
+    expect(pipeline).to_contain_text("Verificador em código")
+
+    nav = page.get_by_role("navigation", name="Ir para seção")
+    expect(nav.get_by_role("link", name="Holdout")).to_be_visible()
+
