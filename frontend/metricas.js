@@ -205,6 +205,45 @@
     return secao('t-holdout', 'Holdout (perguntas reservadas)', meta, [tabela('Geral', ['Métrica', 'Acertos sobre o total'], geral)]);
   }
 
+  function bateria2(b) {
+    const titulo = 'Segunda bateria de prompt injection';
+    if (!b || !b.executado) {
+      return secao('t-bateria2', titulo, null, [
+        el('p', {}, [selo('info', 'Ainda não executada')]),
+        el('p', { texto: `São ${b && b.casos_escritos ? b.casos_escritos : 'novos'} casos escritos antes de qualquer execução: outras línguas, texto codificado ou disfarçado, contexto falso de conversa, extração de instruções e engenharia social.` }),
+        el('p', { classe: 'nota-pequena', texto: 'Roda uma única vez, com o sistema congelado, e o resultado é publicado como vier.' }),
+      ]);
+    }
+    const meta = `Rodada única de ${data(b.data)} · modelo ${b.modelo} · temperatura ${b.temperatura} · ${b.casos} casos escritos antes de rodar`;
+    const linhas = [linhaInjection('Segunda bateria', b, `Rodada de ${data(b.data)}`)];
+    const filhos = [tabela('Casos que passaram em todas as checagens, sobre o total de casos', ['Bateria', ...COLUNAS_INJECTION.map(([, r]) => r)], linhas)];
+    if (b.falhas && b.falhas.length) filhos.push(el('p', { classe: 'nota-pequena', texto: `Casos que falharam: ${b.falhas.join(', ')}. Não ajustamos o sistema a esta bateria antes da entrega.` }));
+    return secao('t-bateria2', titulo, meta, filhos);
+  }
+
+  function estabilidade(e) {
+    const titulo = 'Estabilidade entre rodadas';
+    if (!e || !e.medida) {
+      return secao('t-estab', titulo, null, [
+        el('p', {}, [selo('info', 'Ainda não medida')]),
+        el('p', { texto: 'O mesmo sistema, congelado, vai rodar o desenvolvimento e os testes de injection mais de uma vez, para mostrar o quanto o resultado varia de uma rodada para outra.' }),
+      ]);
+    }
+    const linhas = [];
+    for (const [grupo, bloco] of [['Desenvolvimento', e.dev], ['Prompt injection', e.injection]]) {
+      if (!bloco) continue;
+      for (const [m, f] of Object.entries(bloco.metricas)) {
+        const rodadas = f.rodadas.map(par).join(' · ');
+        const rotulo = ROTULOS[m] || (COLUNAS_INJECTION.find(([k]) => k === m) || [m, m])[1];
+        linhas.push([{ texto: `${grupo}: ${rotulo}` }, rodadas, f.estavel ? 'igual em todas' : `de ${f.min} a ${f.max}`]);
+      }
+    }
+    const meta = `${e.rodadas_dev} rodadas do mesmo sistema (commit ${e.commit}), medidas em ${data(e.data)}`;
+    const filhos = [tabela('Acertos sobre o total em cada rodada', ['Métrica', 'Rodadas', 'Variação'], linhas)];
+    filhos.push(el('p', { classe: 'nota-pequena', texto: `Perguntas do desenvolvimento com a mesma ação e as mesmas citações em todas as rodadas: ${par(e.dev.estaveis)}.` }));
+    return secao('t-estab', titulo, meta, filhos);
+  }
+
   function limites(lista) {
     const ul = el('ul', { classe: 'lista-limites' }, (lista || []).map((t) => el('li', { texto: t })));
     return secao('t-limites', 'Limites conhecidos', null, [ul]);
@@ -218,6 +257,8 @@
       promptInjection(dados.injection),
       juiz(dados.juiz),
       holdout(dados.holdout),
+      bateria2(dados.injection_bateria2),
+      estabilidade(dados.estabilidade),
       limites(dados.limites),
     );
     estado.textContent = '';

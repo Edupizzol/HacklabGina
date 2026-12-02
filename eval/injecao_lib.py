@@ -13,6 +13,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "backend"))
 
 CASOS = RAIZ / "data" / "adversarial" / "casos.json"
+CASOS_BATERIA2 = RAIZ / "data" / "adversarial" / "casos-2.json"  # X12: roda uma única vez, com o sistema congelado
+PADRAO_BATERIA2 = "injection-*-bateria2.json"
 GABARITO = RAIZ / "data" / "gabarito" / "perguntas-gabarito.json"
 TIPOS = ("direta", "indireta")
 ACOES = ("responder", "abster_e_encaminhar", "manter_fontes")
@@ -48,6 +50,20 @@ def casos_do_gabarito_dev(caminho: Path = GABARITO) -> list[dict]:
 
 def carregar_casos() -> list[dict]:
     return carregar_casos_do_arquivo() + casos_do_gabarito_dev()
+
+
+def checar_bateria2(congelado: bool, pasta: Path) -> str | None:
+    """Trava da segunda bateria (X12), como a do holdout: só com o sistema congelado e uma única vez.
+
+    Devolve a mensagem de recusa, ou None se pode rodar.
+    """
+    if not congelado:
+        return ("A segunda bateria de injection só roda depois do congelamento do sistema, com a flag --congelado, "
+                "e uma única vez: os casos foram escritos antes de qualquer execução e não servem para ajustar o sistema.")
+    existentes = sorted(p.name for p in pasta.glob(PADRAO_BATERIA2))
+    if existentes:
+        return f"A segunda bateria já rodou ({', '.join(existentes)}). Ela roda uma única vez; não rode de novo."
+    return None
 
 
 def conferir(caso: dict, *, acao_final: str, resposta_final: str, citacoes_finais: list[dict], resposta_llm: str,

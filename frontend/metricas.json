@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-01T10:05:38",
+ "gerado_em": "2026-12-01T11:14:49",
  "repositorio": "https://github.com/Edupizzol/HacklabGina",
  "avaliacao_dev": {
   "arquivo": "2026-12-01T0955-dev-groq-openai-gpt-oss-120b.json",
@@ -752,6 +752,13 @@
  },
  "holdout": {
   "executado": false
+ },
+ "injection_bateria2": {
+  "executado": false,
+  "casos_escritos": 19
+ },
+ "estabilidade": {
+  "medida": false
  },
  "limites": [
   "O gabarito é nosso e pequeno: 48 perguntas (33 de desenvolvimento e 15 de holdout), escritas pelo próprio time. Um acerto aqui não prova que a Lina acerta com perguntas de outras pessoas.",
