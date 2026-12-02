@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-02 — Melhorias de UI/UX isoladas por superfície sem tocar no pipeline (PRs #61, #62, #63)
+
+Três PRs independentes a partir da `main` (`feat/uix-chat`, `feat/uix-metricas` e `feat/uix-painel`, sem sobreposição de arquivos, inclusive `backend/tests/test_painel_ui.py` separado) para evitar conflitos de merge e manter 100% intocados o prompt, a busca BM25 e o verificador antes do holdout. No chat (`/`), a troca de data oferece repetir a última consulta em 1 clique, o painel do trecho abre antes do bloco `Esta regra mudou` (que passa a destacar números alterados com `<mark>`), o protocolo ganha botões de cópia e os emojis de feedback viram ícones SVG monocromáticos. Em `/metricas`, entra um resumo executivo em `n/N` (sem porcentagens soltas) e a tira de 5 etapas do pipeline. Em `/painel`, a tela de acesso explica o escopo para avaliadores, o log ganha filtro por ação em memória e a tabela de eventos acompanha a janela da aba Incidentes. Sem dependência nova.
+
 ## 2026-12-01 — Segunda bateria travada como o holdout; estabilidade só com o mesmo sistema (X12, X11)
 
 **X12:** os 19 casos da segunda bateria e a base `adversarial-2` foram commitados antes de rodar, e o `testar_injection.py --bateria2` tem a mesma trava do holdout (`--congelado`, uma única vez, rodada interrompida vai para `incompleto-*`). Motivo: a primeira bateria e a quarentena foram escritas olhando as falhas; a segunda só mede algo novo se ninguém a usar para ajustar o sistema. A seção da página é separada, para a bateria 2 não se misturar à sobreposição de rodadas da primeira. A base nova é só de teste (`resolver_base("adversarial-2")`, fora do deploy); a API continua sempre na base oficial.

@@ -1,6 +1,6 @@
 # Estado atual
 
-Atualizado em: 01/12/2026
+Atualizado em: 02/12/2026
 
 ## Feito
 
@@ -46,8 +46,9 @@ Atualizado em: 01/12/2026
   - X13 (#58): aba Uso no painel (`GET /api/painel/uso`), com lacunas da base mascaradas.
   - X9 (#54): 11 testes E2E em Playwright (`e2e/`), com job no CI.
   - X10 (#55): auditoria WCAG 2.2 AA; Lighthouse Accessibility 100 nas 3 páginas e axe-core sem violações (`docs/acessibilidade.md`).
-- Preparo da X12 (#57): segunda bateria de injection (19 casos e base `adversarial-2`) commitada antes de rodar, com trava de execução única. Aguardando PR; a rodada fica para o congelamento.
-- X11 (#56), **parcial**: `eval/estabilidade.py`, testes e seção da página prontos; as 3 rodadas reais ficam para depois do congelamento. Aguardando PR.
+- Polimento de UI/UX nas 3 telas (02/12, sem alterar prompt, busca ou verificador): chat com repetição da pergunta em nova data em 1 clique, trecho acima de `mudanca` com destaque numérico em `<mark>`, cópia de protocolo/link, vitrine da base e ícones SVG (PR #61); resumo executivo `n/N`, tira do pipeline e navegação em `/metricas` (PR #62); resumo de acesso, contadores ativos, contador de nota, filtro de log e janela sincronizada de eventos em `/painel` (PR #63).
+- Preparo da X12 (#57): segunda bateria de injection (19 casos e base `adversarial-2`) commitada antes de rodar, com trava de execução única. PR #60; a rodada fica para o congelamento.
+- X11 (#56), **parcial**: `eval/estabilidade.py`, testes e seção da página prontos; as 3 rodadas reais ficam para depois do congelamento. PR #60.
 
 ## Em andamento
 
