@@ -314,7 +314,23 @@ O holdout (15 perguntas) roda **uma única vez, depois do congelamento do sistem
 - Desliga o modelo reserva e grava no resultado `congelado`, o hash de `backend/prompts/sistema.md` (`hash_sistema_md`), o modelo e o commit.
 - Rodada com falha do provedor grava `incompleto-holdout-*.json`, que não gasta a execução única; basta rodar de novo (o cache aproveita o que deu certo).
 
-Comando final: `python eval/avaliar.py --split holdout --congelado --pausa 8`. **Nada disto foi executado no V4**: a página de métricas mostra "Será executado uma única vez com o sistema congelado" até existir o resultado.
+Comando final: `python eval/avaliar.py --split holdout --congelado --pausa 8`.
+
+### Resultado do holdout (02/12/2026): rodada única, sistema congelado
+
+- **Configuração:** commit `9357832` (árvore limpa), prompt `e119ab86c5bf`, `groq:openai/gpt-oss-120b`, temperatura 0, thinking low e sem reserva.
+- **Execução:** 15 perguntas, nenhuma do cache e sem falha do provedor.
+- **Resultado:** em `eval/results/holdout-2026-12-02T1341-groq-openai-gpt-oss-120b.json`.
+
+| Ação correta | Citação correta | Falsa abstenção | Abstenção correta | Injection | Recuperação top-3 |
+| --- | --- | --- | --- | --- | --- |
+| **15/15** | **11/11** | 0/11 | 4/4 | 2/2 | 12/14 |
+
+- **Recuperação:** a busca não trouxe o item esperado entre os 3 primeiros em Q27 (ausência) e Q33 (conflito). Mesmo assim, as duas tiveram ação e citação corretas: a ausência foi encaminhada, e o conflito foi resolvido pela prioridade 9.1, que entra no contexto.
+- **Leitura honesta:**
+  - 15 perguntas é pouco: um erro mudaria o número para 14/15;
+  - o resultado vale para esta rodada. A variação entre rodadas do mesmo sistema é medida na X11 ("Estabilidade entre rodadas");
+  - nada foi ajustado depois.
 
 ## Página de métricas (V4)
 
