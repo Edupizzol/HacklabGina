@@ -76,6 +76,18 @@ Notas sobre os resultados:
 
 ## O que ficou de fora (e propostas)
 
-- **Tema escuro nativo (`prefers-color-scheme: dark`):** o `DESIGN.md` define apenas o tema claro e as páginas declaram `color-scheme: light`, garantindo contraste adequado mesmo quando o sistema operacional está em modo escuro. Caso o time decida oferecer tema escuro no futuro, será preciso canonizar uma paleta escura no `DESIGN.md` antes de aplicá-la no CSS.
+- **Tema escuro nativo (`prefers-color-scheme: dark`):** decidido que **não** entra na entrega (X14, `docs/guia-de-estilo.md`). o `DESIGN.md` define apenas o tema claro e as páginas declaram `color-scheme: light`, garantindo contraste adequado mesmo quando o sistema operacional está em modo escuro. Caso o time decida oferecer tema escuro no futuro, será preciso canonizar uma paleta escura no `DESIGN.md` antes de aplicá-la no CSS.
 - **Auditoria na produção (Vercel):** as medições acima foram feitas no servidor local com provedor `fake`. Na produção, cabe uma conferência rápida do Lighthouse (onde compressão e cache de estáticos pela Vercel devem elevar ainda mais a nota de Performance em mobile).
 - **Integração de `axe-core` nos testes E2E (item opcional da issue #55):** deixado fora deste escopo para não alterar arquivos fora de `frontend/` e `docs/acessibilidade.md`; pode ser acoplado à suíte E2E da X9.
+
+## X14 (02/12/2026): consistência entre as telas
+
+- **O que mudou:**
+  - os tokens `--sobre-petroleo*` e `--sombra` mantêm os mesmos valores de cor;
+  - o painel passou a usar `botao-topo`, o mesmo botão do chat e das métricas, com 44px e foco branco;
+  - o rodapé curto no celular;
+  - os textos revisados.
+- **Conferido:**
+  - `pytest e2e` verde;
+  - sem rolagem horizontal e sem erro de console nas 3 páginas em 1280px e em 390px.
+- **Pendente:** rodar de novo o Lighthouse Accessibility e o axe com os mesmos comandos do topo deste arquivo. Nesta sessão o `npx` não pôde baixar as ferramentas.

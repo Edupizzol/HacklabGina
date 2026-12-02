@@ -46,4 +46,4 @@ def test_erro_503_provedor_quebrado_mostra_mensagem_clara(
 
     aviso = page.get_by_role("article", name="Aviso da Lina: Indisponível")
     expect(aviso).to_be_visible()
-    expect(aviso).to_contain_text("Assistente indisponível no momento.")
+    expect(aviso).to_contain_text("A Lina está indisponível no momento. Tente de novo em instantes.")

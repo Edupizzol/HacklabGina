@@ -187,7 +187,7 @@
     const no = mensagemLina([
       el('p', { classe: 'texto' }, [
         el('span', { classe: 'pulso-consulta', attrs: { 'aria-hidden': 'true' } }),
-        el('span', { texto: 'A Lina está consultando os documentos...' }),
+        el('span', { texto: 'A Lina está consultando os documentos…' }),
       ]),
       el('p', { classe: 'consultando-detalhe', texto: detalhe }),
     ], 'A Lina está consultando os documentos');
@@ -310,7 +310,7 @@
     }
     const conteudoFonte = citacoes.length
       ? chips
-      : el('span', { classe: 'fonte-nenhuma', texto: encaminhado ? 'nenhum item encontrado' : 'nenhum item da base' });
+      : el('span', { classe: 'fonte-nenhuma', texto: encaminhado ? 'nenhum item encontrado' : 'nenhum item citado' });
     // Na abstenção o rótulo diz o que a Lina fez (consultou a base); nos demais estados, de onde veio a resposta.
     const rotulo = encaminhado ? 'Base consultada:' : (citacoes.length > 1 ? 'Fontes:' : 'Fonte:');
     const avisos = citacoes.filter((c) => c.mudanca).map(blocoMudanca);
@@ -344,7 +344,7 @@
   }
 
   async function carregarHistorico(citacao, dataReferencia, container) {
-    container.replaceChildren(el('p', { classe: 'historico-estado', texto: 'Carregando histórico...' }));
+    container.replaceChildren(el('p', { classe: 'historico-estado', texto: 'Carregando o histórico…' }));
     const params = new URLSearchParams({
       doc: citacao.doc || '',
       item: citacao.item || '',
@@ -355,8 +355,8 @@
     try {
       const resposta = await fetch(`/api/historico?${params.toString()}`);
       if (!resposta.ok) {
-        let detalhe = 'Não foi possível carregar o histórico deste item.';
-        if (resposta.status === 429) detalhe = 'Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente.';
+        let detalhe = 'Não consegui carregar o histórico deste item. Tente de novo.';
+        if (resposta.status === 429) detalhe = 'Muitas consultas em pouco tempo. Aguarde um minuto e tente de novo.';
         else if (resposta.status === 404) detalhe = 'Histórico não encontrado para este item.';
         container.replaceChildren(el('p', { classe: 'historico-erro', texto: detalhe }));
         return false;
@@ -408,7 +408,7 @@
       container.replaceChildren(...filhos);
       return true;
     } catch (e) {
-      container.replaceChildren(el('p', { classe: 'historico-erro', texto: 'Sem conexão para carregar o histórico. Tente novamente.' }));
+      container.replaceChildren(el('p', { classe: 'historico-erro', texto: 'Não consegui falar com o servidor para carregar o histórico. Tente de novo.' }));
       return false;
     }
   }
@@ -506,7 +506,7 @@
       botaoSim.disabled = true;
       botaoNao.disabled = true;
       botaoEnviarRetorno.disabled = true;
-      mostrarStatus('Enviando retorno...');
+      mostrarStatus('Enviando retorno…');
 
       try {
         const resposta = await fetch('/api/feedback', {
@@ -526,21 +526,21 @@
           mostrarStatus('Obrigado pelo retorno');
           return;
         }
-        let mensagem = 'Não foi possível enviar seu retorno agora. Tente novamente.';
+        let mensagem = 'Não consegui enviar seu retorno agora. Tente de novo.';
         if (resposta.status === 422) {
           try {
             const json = await resposta.json();
             if (typeof json.detail === 'string' && json.detail) mensagem = json.detail;
           } catch (e) { /* mantém padrão */ }
         } else if (resposta.status === 429) {
-          mensagem = 'Muitos envios em pouco tempo. Aguarde um minuto e tente novamente.';
+          mensagem = 'Muitos envios em pouco tempo. Aguarde um minuto e tente de novo.';
         }
         mostrarStatus(mensagem, true);
         botaoSim.disabled = false;
         botaoNao.disabled = false;
         botaoEnviarRetorno.disabled = false;
       } catch (e) {
-        mostrarStatus('Sem conexão para enviar o retorno. Tente novamente.', true);
+        mostrarStatus('Não consegui falar com o servidor para enviar o retorno. Tente de novo.', true);
         botaoSim.disabled = false;
         botaoNao.disabled = false;
         botaoEnviarRetorno.disabled = false;
@@ -580,7 +580,7 @@
     });
 
     return {
-      botoes: el('div', { classe: 'feedback-botoes', attrs: { role: 'group', 'aria-label': 'Avaliar resposta' } }, [
+      botoes: el('div', { classe: 'feedback-botoes', attrs: { role: 'group', 'aria-label': 'Esta resposta ajudou?' } }, [
         botaoSim,
         botaoNao,
       ]),
@@ -753,7 +753,7 @@
 
   function definirEnviando(valor) {
     enviando = valor;
-    estado.textContent = valor ? 'A Lina está consultando os documentos...' : '';
+    estado.textContent = valor ? 'A Lina está consultando os documentos…' : '';
     atualizarCompositor();
     atualizarBarraReperguntar();
     if (botaoLimpar) botaoLimpar.disabled = valor;
@@ -1001,7 +1001,7 @@
       return;
     }
     if (botaoConsultarProtocolo) botaoConsultarProtocolo.disabled = true;
-    resultadoProtocolo.replaceChildren(el('p', { classe: 'protocolo-carregando', texto: 'Consultando protocolo...' }));
+    resultadoProtocolo.replaceChildren(el('p', { classe: 'protocolo-carregando', texto: 'Consultando o protocolo…' }));
     try {
       const resposta = await fetch(`/api/protocolo/${encodeURIComponent(protocolo)}`, {
         method: 'GET',
@@ -1023,7 +1023,7 @@
       } else if (resposta.status === 429) {
         mostrarNotaProtocolo('info', 'info', detalhe || 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.');
       } else {
-        mostrarNotaProtocolo('erro', 'aviso', detalhe || 'Não foi possível consultar o protocolo agora. Tente de novo em instantes.');
+        mostrarNotaProtocolo('erro', 'aviso', detalhe || 'Não consegui consultar o protocolo agora. Tente de novo em instantes.');
       }
     } catch (e) {
       mostrarNotaProtocolo('erro', 'aviso', 'Não consegui falar com o servidor para consultar o protocolo. Tente de novo.');

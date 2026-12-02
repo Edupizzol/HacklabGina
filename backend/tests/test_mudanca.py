@@ -175,7 +175,7 @@ def test_503_de_configuracao_continua_com_detail(monkeypatch):
     monkeypatch.setattr(main, "get_settings", lambda: Settings(llm_provider="groq"))
     monkeypatch.setattr(main, "create_provider", quebra)
     r = TestClient(main.app).post("/api/perguntar", json={"pergunta": PERGUNTA})
-    assert r.status_code == 503 and r.json() == {"detail": "Assistente indisponível no momento."}
+    assert r.status_code == 503 and r.json() == {"detail": "A Lina está indisponível no momento. Tente de novo em instantes."}
 
 
 def test_resposta_normal_continua_200_com_o_contrato(cliente, monkeypatch):

@@ -121,15 +121,15 @@
       return 'Permissão de microfone negada. Libere o microfone no navegador para ditar.';
     }
     if (codigo === 'no-speech') {
-      return 'Não ouvi nenhuma fala. Tente novamente.';
+      return 'Não ouvi nenhuma fala. Tente de novo, falando perto do microfone.';
     }
     if (codigo === 'audio-capture') {
       return 'Nenhum microfone foi encontrado neste dispositivo.';
     }
     if (codigo === 'network') {
-      return 'Sem conexão para o reconhecimento de voz. Tente novamente.';
+      return 'Não consegui falar com o serviço de reconhecimento de voz. Digite a pergunta ou tente de novo.';
     }
-    return 'Não foi possível usar o ditado agora.';
+    return 'Não consegui usar o ditado agora. Digite a pergunta ou tente de novo.';
   }
 
   function marcarAvisoPrivacidadeVisto() {
@@ -207,7 +207,7 @@
       return true;
     } catch (e) {
       reconhecimentoAtivo = null;
-      if (typeof opcoes.onErro === 'function') opcoes.onErro('Não foi possível iniciar o microfone agora.');
+      if (typeof opcoes.onErro === 'function') opcoes.onErro('Não consegui ligar o microfone. Digite a pergunta ou tente de novo.');
       if (typeof opcoes.onFim === 'function') opcoes.onFim({ recebeuResultado: false, teveErro: true });
       return false;
     }

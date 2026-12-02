@@ -109,7 +109,7 @@ def test_endpoint_erro_de_configuracao_vira_503_sem_detalhes(monkeypatch):
     monkeypatch.setattr(main, "create_provider", quebra)
     r = TestClient(main.app).post("/api/perguntar", json={"pergunta": Q01})
     assert r.status_code == 503
-    assert r.json() == {"detail": "Assistente indisponível no momento."}
+    assert r.json() == {"detail": "A Lina está indisponível no momento. Tente de novo em instantes."}
     assert "GROQ" not in r.text
 
 

@@ -284,5 +284,5 @@ def metricas_uso(janela_h: int = Query(default=JANELA_PADRAO_H)) -> dict:
         raise
     except Exception as e:
         log.warning("Falha do armazenamento no painel (%s).", type(e).__name__)
-        raise HTTPException(503, "Armazenamento indisponível no momento.") from None
+        raise HTTPException(503, "Armazenamento indisponível no momento. Tente de novo em instantes.") from None
     return calcular_metricas_uso(registros, janela_h=janela, feedbacks=feedbacks)

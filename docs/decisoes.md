@@ -2,6 +2,19 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-02 — Guia de estilo, jornadas e consistência entre as telas (X14, #65)
+
+Proposta para o time confirmar no PR (detalhes em `docs/guia-de-estilo.md`):
+- **Jornadas:** 3 do investidor (regra vigente com fonte, o que mudou, encaminhar e acompanhar o protocolo), 2 do assessor (comparar datas, conferir conta) e 1 da equipe.
+- **Identidade:** continua a letra "L". Não há risco de marca nem custo de produção, e a troca segue possível por `--avatar-imagem`. A regra "Sem Brasão" fica.
+- **Tema escuro:** não. Uma segunda paleta exigiria nova rodada de contraste a 2 dias da entrega.
+- **Celular:** o que aparece sem rolar e o que recolhe; no rodapé do painel e das métricas, a frase própria recolhe abaixo de 520px.
+- **Glossário:** um termo para cada ideia. "Retorno" é o Ajudou/Não ajudou (sai "feedback"), "avaliação" é a medição do sistema e "Área da equipe" é o nome do painel. Os selos do painel ficam iguais aos do chat.
+- **Tokens:** branco sobre petróleo e sombra viram `--sobre-petroleo*` e `--sombra`. Cor só se declara em `:root` de `styles.css`, e há teste para isso.
+- **Fora do escopo:** prompt, busca e verificador não mudam. As mensagens 4xx/5xx que aparecem na tela ganharam o próximo passo.
+
+Sem dependência nova.
+
 ## 2026-12-02 — Melhorias de UI/UX isoladas por superfície sem tocar no pipeline (PRs #61, #62, #63)
 
 Três PRs independentes a partir da `main` (`feat/uix-chat`, `feat/uix-metricas` e `feat/uix-painel`, sem sobreposição de arquivos, inclusive `backend/tests/test_painel_ui.py` separado) para evitar conflitos de merge e manter 100% intocados o prompt, a busca BM25 e o verificador antes do holdout. No chat (`/`), a troca de data oferece repetir a última consulta em 1 clique, o painel do trecho abre antes do bloco `Esta regra mudou` (que passa a destacar números alterados com `<mark>`), o protocolo ganha botões de cópia e os emojis de feedback viram ícones SVG monocromáticos. Em `/metricas`, entra um resumo executivo em `n/N` (sem porcentagens soltas) e a tira de 5 etapas do pipeline. Em `/painel`, a tela de acesso explica o escopo para avaliadores, o log ganha filtro por ação em memória e a tabela de eventos acompanha a janela da aba Incidentes. Sem dependência nova.

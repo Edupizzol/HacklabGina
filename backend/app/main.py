@@ -254,7 +254,7 @@ def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
         try:
             provider = create_provider(get_settings())  # um por requisição: ultimo_modelo não é compartilhado
         except ValueError:
-            raise HTTPException(503, "Assistente indisponível no momento.") from None
+            raise HTTPException(503, MENSAGEM_INDISPONIVEL) from None
         resultado = responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
         status_evento = 200
         return resultado

@@ -90,8 +90,8 @@
 
   const ACOES = {
     responder: { classe: 'ok', rotulo: 'Resposta com fonte' },
-    abster_e_encaminhar: { classe: 'enc', rotulo: 'Encaminhado' },
-    manter_fontes: { classe: 'fora', rotulo: 'Fora das regras' },
+    abster_e_encaminhar: { classe: 'enc', rotulo: 'Encaminhado para a equipe' },
+    manter_fontes: { classe: 'fora', rotulo: 'Pedido fora das regras' },
   };
 
   const GRAVIDADES = {
@@ -191,7 +191,7 @@
     } else {
       filhos.push(formularioDeNota(item));
     }
-    return el('article', { classe: 'cartao', attrs: { 'aria-label': `Encaminhamento ${item.id}` } }, filhos);
+    return el('article', { classe: 'cartao', attrs: { 'aria-label': `Protocolo ${item.id}` } }, filhos);
   }
 
   function formularioDeNota(item) {
@@ -307,8 +307,8 @@
     const opcoes = [
       ['todas', 'Todas', registros.length],
       ['responder', 'Resposta com fonte', registros.filter((r) => r.acao === 'responder').length],
-      ['abster_e_encaminhar', 'Encaminhado', registros.filter((r) => r.acao === 'abster_e_encaminhar').length],
-      ['manter_fontes', 'Fora das regras', registros.filter((r) => r.acao === 'manter_fontes').length],
+      ['abster_e_encaminhar', 'Encaminhado para a equipe', registros.filter((r) => r.acao === 'abster_e_encaminhar').length],
+      ['manter_fontes', 'Pedido fora das regras', registros.filter((r) => r.acao === 'manter_fontes').length],
     ];
     const barraFiltros = el('div', { classe: 'filtros-log', attrs: { role: 'group', 'aria-label': 'Filtrar respostas por ação' } },
       opcoes.map(([chave, rotulo, contagem]) => {
@@ -402,7 +402,7 @@
   function desenharTriagem(alerta) {
     resultadoTriagem.textContent = '';
     if (!alerta) {
-      resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Clique em "Gerar triagem" para analisar os eventos da janela selecionada.' }));
+      resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Escolha a janela e use "Gerar triagem" para analisar os eventos.' }));
       return;
     }
     const grav = GRAVIDADES[alerta.gravidade] || { classe: 'info', rotulo: alerta.gravidade || '—' };
@@ -448,7 +448,7 @@
     if (!feedback || !feedback.total) {
       return el('p', {
         classe: 'vazio',
-        texto: 'Nenhum feedback registrado ainda. Quando alguém avaliar uma resposta no chat, o resumo aparece aqui.',
+        texto: 'Nenhum retorno registrado ainda. Quando alguém marcar "Ajudou" ou "Não ajudou" no chat, o resumo aparece aqui.',
       });
     }
 
@@ -457,8 +457,8 @@
     const porAcao = feedback.por_acao || {};
     const negativos = Array.isArray(feedback.recentes_negativos) ? feedback.recentes_negativos : [];
 
-    const resumoGeral = el('section', { classe: 'cartao feedback-resumo-geral', attrs: { 'aria-label': 'Resumo geral de feedback' } }, [
-      el('h2', { classe: 'triagem-titulo', texto: 'Feedback das respostas' }),
+    const resumoGeral = el('section', { classe: 'cartao feedback-resumo-geral', attrs: { 'aria-label': 'Resumo geral dos retornos' } }, [
+      el('h2', { classe: 'triagem-titulo', texto: 'Retorno das respostas' }),
       el('p', { classe: 'metrica-valor', texto: `${uteis}/${total}` }),
       el('p', {
         classe: 'metrica-frase',
@@ -474,8 +474,8 @@
       const N = Number(bucket.N || 0);
       const acao = ACOES[chave] || { classe: 'info', rotulo: chave };
       const frase = N === 0
-        ? 'Nenhuma avaliação nesta ação.'
-        : `${n} de ${N} ${plural(N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`;
+        ? 'Nenhum retorno nesta ação.'
+        : `${n} de ${N} ${plural(N, 'retorno disse que ajudou', 'retornos disseram que ajudou')}.`;
       return cartaoDeMetrica('Taxa de "ajudou"', `${n}/${N}`, frase, selo(acao.classe, acao.rotulo));
     });
 
@@ -486,7 +486,7 @@
 
     let listaNegativos;
     if (!negativos.length) {
-      listaNegativos = el('p', { classe: 'vazio', texto: 'Nenhuma avaliação negativa registrada.' });
+      listaNegativos = el('p', { classe: 'vazio', texto: 'Nenhum retorno "não ajudou" registrado.' });
     } else {
       listaNegativos = el('div', {}, negativos.map((item) => {
         const acao = ACOES[item.acao] || { classe: 'info', rotulo: item.acao || '—' };
@@ -509,7 +509,7 @@
               el('span', { texto: item.comentario }),
             ])
           : el('p', { classe: 'ajuda feedback-bloco', texto: 'Sem comentário.' });
-        return el('article', { classe: 'cartao', attrs: { 'aria-label': `Feedback negativo ${item.id_resposta || ''}`.trim() } }, [
+        return el('article', { classe: 'cartao', attrs: { 'aria-label': `Retorno negativo ${item.id_resposta || ''}`.trim() } }, [
           topo,
           blocoPergunta,
           blocoResposta,
@@ -598,9 +598,9 @@
         conteudoUso.appendChild(
           el('div', { classe: 'uso-grade' }, [
             cartaoDeMetrica(
-              'Feedback na janela',
+              'Retornos na janela',
               `${fb.n}/${fb.N}`,
-              `${fb.n} de ${fb.N} ${plural(fb.N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`
+              `${fb.n} de ${fb.N} ${plural(fb.N, 'retorno disse que ajudou', 'retornos disseram que ajudou')}.`
             ),
           ])
         );
@@ -659,9 +659,9 @@
     if (uso.feedback !== null && uso.feedback !== undefined) {
       const fb = uso.feedback;
       const fraseFb = fb.N === 0
-        ? 'Nenhuma avaliação de feedback nesta janela.'
-        : `${fb.n} de ${fb.N} ${plural(fb.N, 'avaliação marcou que ajudou', 'avaliações marcaram que ajudou')}.`;
-      cartoes.push(cartaoDeMetrica('Feedback na janela', `${fb.n}/${fb.N}`, fraseFb));
+        ? 'Nenhum retorno nesta janela.'
+        : `${fb.n} de ${fb.N} ${plural(fb.N, 'retorno disse que ajudou', 'retornos disseram que ajudou')}.`;
+      cartoes.push(cartaoDeMetrica('Retornos na janela', `${fb.n}/${fb.N}`, fraseFb));
     }
 
     conteudoUso.appendChild(el('div', { classe: 'uso-grade' }, cartoes));
@@ -729,7 +729,7 @@
       mostrarAcesso('Token inválido ou expirado. Entre de novo.', true);
       return;
     }
-    mostrar((erro && erro.texto) || 'Algo deu errado. Tente de novo.', true);
+    mostrar((erro && erro.texto) || 'Não consegui carregar a área da equipe. Tente de novo em instantes.', true);
   }
 
   // Cada "Sair" invalida as respostas ainda pendentes: sem isso, um "Atualizar" em voo reabria o painel.
@@ -765,7 +765,7 @@
     const janela = Number(seletorJanela.value) || 24;
     botaoTriagem.disabled = true;
     resultadoTriagem.textContent = '';
-    resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Analisando os eventos de segurança...' }));
+    resultadoTriagem.appendChild(el('p', { classe: 'ajuda', texto: 'Analisando os eventos de segurança…' }));
     try {
       const minhaSessao = sessao;
       const alerta = await api(`/api/painel/incidentes?janela_h=${encodeURIComponent(janela)}`);
@@ -785,7 +785,7 @@
     const janela = Number(seletorJanelaUso.value) || 24;
     seletorJanelaUso.disabled = true;
     conteudoUso.textContent = '';
-    conteudoUso.appendChild(el('p', { classe: 'ajuda', texto: 'Carregando métricas de uso...' }));
+    conteudoUso.appendChild(el('p', { classe: 'ajuda', texto: 'Carregando o uso…' }));
     try {
       const minhaSessao = sessao;
       const uso = await api(`/api/painel/uso?janela_h=${encodeURIComponent(janela)}`);
@@ -803,7 +803,7 @@
 
   async function entrar(token) {
     guardarToken(token);
-    mostrar('Carregando painel...');
+    mostrar('Carregando a área da equipe…');
     try {
       await carregar();
       mostrar('');
@@ -812,7 +812,7 @@
         apagarToken();
         mostrarAcesso('Token inválido. Confira e tente de novo.', true);
       } else {
-        mostrarAcesso((erro && erro.texto) || 'Algo deu errado. Tente de novo.', true);
+        mostrarAcesso((erro && erro.texto) || 'Não consegui carregar a área da equipe. Tente de novo em instantes.', true);
       }
     }
   }
@@ -840,7 +840,7 @@
   botaoTriagem.addEventListener('click', gerarTriagem);
 
   $('atualizar').addEventListener('click', async () => {
-    mostrar('Atualizando...');
+    mostrar('Atualizando…');
     try { await carregar(); mostrar('Atualizado.'); } catch (erro) { tratarErro(erro); }
   });
 

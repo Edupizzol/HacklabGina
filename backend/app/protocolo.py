@@ -31,7 +31,7 @@ def consultar_protocolo(
         item = obter_armazenamento().obter_encaminhamento(protocolo)
     except Exception as e:
         log.warning("Falha do armazenamento na consulta de protocolo (%s).", type(e).__name__)
-        raise HTTPException(503, "Consulta de protocolo indisponível no momento.") from None
+        raise HTTPException(503, "Consulta de protocolo indisponível no momento. Tente de novo em instantes.") from None
 
     esperado = item.get("codigo_hash") if isinstance(item, dict) else None
     tem_hash = isinstance(esperado, str) and bool(esperado)

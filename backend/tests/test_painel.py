@@ -197,6 +197,6 @@ def test_rate_limit_vale_para_o_painel(cliente, monkeypatch):
 def test_pagina_do_painel_e_servida_sem_token(cliente):
     r = cliente.get("/painel")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert "Painel do humano" in r.text and 'name="robots"' in r.text
+    assert "Área da equipe" in r.text and 'name="robots"' in r.text
     for caminho in ("/painel.js", "/painel.css", "/painel.html"):
         assert cliente.get(caminho).status_code == 200
