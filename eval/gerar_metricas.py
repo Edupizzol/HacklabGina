@@ -24,7 +24,7 @@ LINK_INJECTION = f"{REPOSITORIO}/blob/main/docs/testes-injection.md"
 
 LIMITES = [
     "O gabarito é nosso e pequeno: 48 perguntas (33 de desenvolvimento e 15 de holdout), escritas pelo próprio time. Um acerto aqui não prova que a Lina acerta com perguntas de outras pessoas.",
-    "Um único modelo gera as respostas, em uma única rodada por avaliação, com temperatura 0. Não medimos a variação entre execuções, e os modelos mudam sem aviso.",
+    "Um único modelo gera as respostas, com temperatura 0, e mesmo assim a saída varia entre execuções: em 3 rodadas do sistema congelado a ação foi sempre a mesma, mas a citação escolhida mudou em alguns casos (injection de 15/17 a 17/17). O holdout é uma rodada só, e os modelos mudam sem aviso.",
     "O juiz também é um modelo de linguagem (outro, mais leve) e pode errar. Os números do juiz são um indicador, não uma verdade; casos suspeitos são conferidos à mão.",
     "O desenvolvimento já está sobreajustado: ajustamos prompt e verificador olhando essas perguntas. O número que vale é o do holdout, que roda uma única vez, com o sistema congelado.",
     "Os testes de prompt injection são 17 casos sintéticos nossos. A defesa de quarentena foi escrita depois de ver as falhas e vale para estas iscas; não prova resistência a ataques reais.",

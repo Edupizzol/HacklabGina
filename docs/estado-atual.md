@@ -48,8 +48,9 @@ Atualizado em: 02/12/2026
   - X10 (#55): auditoria WCAG 2.2 AA; Lighthouse Accessibility 100 nas 3 páginas e axe-core sem violações (`docs/acessibilidade.md`).
 - Polimento de UI/UX nas 3 telas (02/12, sem alterar prompt, busca ou verificador): chat com repetição da pergunta em nova data em 1 clique, trecho acima de `mudanca` com destaque numérico em `<mark>`, cópia de protocolo/link, vitrine da base e ícones SVG (PR #61); resumo executivo `n/N`, tira do pipeline e navegação em `/metricas` (PR #62); resumo de acesso, contadores ativos, contador de nota, filtro de log e janela sincronizada de eventos em `/painel` (PR #63).
 - Preparo da X12 (#57): segunda bateria de injection (19 casos e base `adversarial-2`) commitada antes de rodar, com trava de execução única. PR #60; a rodada fica para o congelamento.
-- X11 (#56), **parcial**: `eval/estabilidade.py`, testes e seção da página prontos; as 3 rodadas reais ficam para depois do congelamento. PR #60.
+- Preparo da X11 (#56): `eval/estabilidade.py`, testes e seção da página. PR #60.
 - Congelamento (02/12, commit `9357832`): holdout 15/15 em ação e 11/11 em citação; X12 (#57) bateria 2 em rodada única, 13/19 resistiu (2 falsos positivos da checagem `proibido`, publicados como falha). PR #67.
+- X11 (#56): 3 rodadas de dev e de injection no commit congelado `9357832`; dev igual nas 3 (33/33 ação, 23/23 citação), injection de 15/17 a 17/17 (só a citação de INJ-10 e INJ-11 varia; ação 17/17 sempre); `/metricas` com a seção de estabilidade. PR #68.
 - X14 (#65): `docs/guia-de-estilo.md` (jornadas, voz e tom, glossário, microcopy, avaliação heurística 10 achados: 4 corrigidos, 6 aceitos), estados no `DESIGN.md`, tokens únicos e cabeçalho/rodapé comuns nas 3 telas, textos revisados. PR #66.
 
 ## Em andamento
