@@ -13,6 +13,10 @@ colors:
   filete: "#cfd9df"
   filete-forte: "#9fb1bb"
   foco: "#1558b0"
+  sobre-petroleo: "#ffffff"
+  sobre-petroleo-2: "rgba(255, 255, 255, 0.9)"
+  sobre-petroleo-borda: "rgba(255, 255, 255, 0.72)"
+  sobre-petroleo-hover: "rgba(255, 255, 255, 0.16)"
   ok-fundo: "#e4f3ea"
   ok-tinta: "#14532d"
   ok-borda: "#8fc4a5"
@@ -202,6 +206,7 @@ Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de est
 - **Tinta** (`--tinta`): texto principal, quase preto azulado. **Tinta 2** (`--tinta-2`) para rótulos e linha de fonte; **Tinta 3** (`--tinta-3`) para ajuda, contador, placeholder e origem do trecho.
 - **Filete** (`--filete`): divisórias e bordas de balão. **Filete Forte** (`--filete-forte`): bordas de campos e botões, fio superior do compositor.
 - **Foco Azul** (`--foco`): anel de foco `:focus-visible` de 3px com offset de 2px, em todo elemento interativo.
+- **Sobre o Petróleo** (`--sobre-petroleo`, `-2`, `-borda`, `-hover`): texto branco, subtítulo a 90%, contorno a 72% e hover a 16% sobre o cabeçalho e os botões cheios. É o único branco fora de `--superficie`.
 
 ### Estado (fundo / tinta / borda)
 - **Verde, resposta com fonte** (`--ok-*`): selo "Resposta com fonte".
@@ -271,7 +276,7 @@ Pílula com ícone SVG e rótulo: "Resposta com fonte" (verde), "Encaminhado par
 Balão da Lina: branco, filete, 14px 16px de padding. Balão do visitante: `--petroleo-suave` com borda `#b7d3db`. Avatar "L" em círculo petróleo de 36px (32px em telas estreitas), com `--avatar-imagem` como ponto de troca por imagem. Entrada com fade e 4px de deslocamento em 180ms; desligada em `prefers-reduced-motion`.
 
 ### Linha de fonte (componente-assinatura)
-Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
+Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"; nos demais estados, "nenhum item citado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
 
 ### Notas e antes/agora
 Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O aviso "Esta regra mudou" (V1) aparece por citação, abaixo da linha de fonte: bloco azul informativo discreto, título em 700 com o item em peso normal e uma linha "Antes (v…, vigência): trecho · Agora (desde data): trecho" com os rótulos em 700. Só existe quando a citação traz `mudanca`.
@@ -283,8 +288,8 @@ Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para obs
 - **Ações da resposta e limpeza:** faixa tracejada discreta abaixo da linha de fonte com "Ajudou"/"Não ajudou" (`aria-pressed`, ícones SVG monocromáticos) e "Ouvir" à direita; "Não ajudou" abre um campo opcional de 300 caracteres com contador e o aviso "Não escreva dados pessoais". Acima do compositor, "Limpar conversa" restaura o estado inicial ao lado dos exemplos recolhidos.
 - **Ditar:** botão de contorno ao lado de "Perguntar"; abaixo de 520px os dois descem para a linha de baixo do campo. Só aparece se o navegador suporta a Web Speech API.
 
-### Painel do humano
-Página própria (`/painel`) no mesmo sistema do chat, em Operate: cabeçalho petróleo com "Atualizar" e "Sair" (contorno claro, só depois de entrar), conteúdo mais largo (72rem) porque o log é uma tabela de 8 colunas. Antes do token, um cartão de acesso com um campo de senha. Abas em pílula como os chips (ativa em `--petroleo-suave`, contagem em pílula branca), cartões brancos com filete e a sombra do balão: protocolo em 700, selo "Pendente" (âmbar, a mesma família do encaminhamento) ou "Respondido" (verde), horário à direita, pergunta, linha de data e motivo, e o campo "Nota" com o botão primário "Marcar como respondido". A nota registrada aparece em verde, e um aviso azul junto do campo lembra que a nota será lida pela pessoa que consultar o protocolo. Abas Feedback (taxa de "ajudou" em n/N e cartões dos "não ajudou") e Uso (números grandes em n/N com a frase por extenso, latência p50/p95, modelos, bloqueios e a tabela "Lacunas da base", com seletor de janela). O log é tabela com cabeçalho em 700, selos de ação nas mesmas cores do chat (verde, âmbar, ardósia-violeta), sem quebra de linha nos selos e rolagem horizontal só se faltar largura. Vermelho só para erro de token ou de rede.
+### Área da equipe (painel)
+Página própria (`/painel`, título "Área da equipe") no mesmo sistema do chat, em Operate: cabeçalho petróleo igual ao das outras páginas ("Voltar ao chat" acima do título e botões `botao-topo`), com "Como é avaliada" e, só depois de entrar, "Atualizar" e "Sair", conteúdo mais largo (72rem) porque o log é uma tabela de 8 colunas. Antes do token, um cartão de acesso com um campo de senha. Abas em pílula como os chips (ativa em `--petroleo-suave`, contagem em pílula branca), cartões brancos com filete e a sombra do balão: protocolo em 700, selo "Pendente" (âmbar, a mesma família do encaminhamento) ou "Respondido" (verde), horário à direita, pergunta, linha de data e motivo, e o campo "Nota" com o botão primário "Marcar como respondido". A nota registrada aparece em verde, e um aviso azul junto do campo lembra que a nota será lida pela pessoa que consultar o protocolo. Abas Retornos (taxa de "ajudou" em n/N e cartões dos "não ajudou") e Uso (números grandes em n/N com a frase por extenso, latência p50/p95, modelos, bloqueios e a tabela "Lacunas da base", com seletor de janela). O log é tabela com cabeçalho em 700, selos de ação nas mesmas cores do chat (verde, âmbar, ardósia-violeta), sem quebra de linha nos selos e rolagem horizontal só se faltar largura. Vermelho só para erro de token ou de rede.
 
 ### Página de métricas
 Página própria e pública (`/metricas`, "Como a Lina é avaliada") no mesmo sistema, em modo Read: cabeçalho petróleo com "Voltar ao chat" acima do título, coluna de 64rem e cinco seções em cartões brancos com filete e a sombra do balão (desenvolvimento, prompt injection, juiz, holdout, limites). Cada seção abre com uma linha de contexto (data da rodada, modelo, temperatura) e traz tabelas com legenda, cabeçalho em 700 e números em `tabular-nums`. Todo número é n/N, nunca porcentagem sem denominador; a única média (linguagem simples) mostra o N. O holdout ainda não executado usa o selo azul informativo "Ainda não executado" (não é abstenção nem erro). A página lê `/metricas.json` e insere tudo com `textContent`; falha de rede mostra a mensagem em `--erro-*`.
@@ -292,8 +297,29 @@ Página própria e pública (`/metricas`, "Como a Lina é avaliada") no mesmo si
 ### Campos
 Data: 44px, 6px de raio, borda `--filete-forte`, `accent-color` e cursor petróleo. Pergunta: textarea de 1 a 9rem, 8px de raio, limite de 500 caracteres com contador "x/500" (âmbar escuro em negrito no limite). Foco: anel `--foco` global.
 
+### Cabeçalho e rodapé comuns
+As 3 páginas usam o mesmo cabeçalho (`topo-linha`: título e subtítulo à esquerda, `topo-acoes` com `botao-topo` à direita; "Voltar ao chat" acima do título fora do chat) e o mesmo rodapé: a frase "Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais.", uma frase própria da página e os links para as outras páginas, com o repositório por último. Abaixo de 520px a frase própria do painel e das métricas (`.rodape-extra`) recolhe; a do chat (sem recomendação de investimento) fica.
+
+### Estados
+Cada componente que carrega dados tem os estados abaixo. A redação segue `docs/guia-de-estilo.md`: carregando no gerúndio com "…", vazio dizendo quando deixa de estar, erro com o que fazer.
+
+| Componente | Carregando | Vazio | Erro | Outros |
+| --- | --- | --- | --- | --- |
+| Chat (resposta) | Balão "A Lina está consultando os documentos…" com "Conferindo vigência em dd/mm/aaaa e citações oficiais." | Boas-vindas com perguntas de exemplo | Selo vermelho "Sem conexão com o servidor" ou "Indisponível" (rede e 5xx); azul "Confira sua pergunta" (422) e "Aguarde um pouco" (429) | Abstenção em âmbar, nunca como erro |
+| Histórico do item | "Carregando o histórico…" | "Nenhuma versão encontrada." | "Não consegui carregar o histórico deste item. Tente de novo." | "Sem mudança de regra (versão única)." |
+| Retorno (Ajudou/Não ajudou) | "Enviando retorno…" | — | "Não consegui enviar seu retorno agora. Tente de novo." | "Obrigado pelo retorno"; `409` quando a resposta já recebeu retorno |
+| Acompanhar protocolo | "Consultando o protocolo…" | Campos vazios: "Informe o número do protocolo e o código de acesso." | `404` igual para inexistente e código errado: "Protocolo não encontrado. Confira o número do protocolo e o código de acesso." | Selo âmbar "Aguardando resposta" ou verde "Respondido pela equipe" |
+| Área da equipe | "Carregando a área da equipe…", "Atualizando…" | Por aba ("Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.") em `.vazio` tracejado | Vermelho em `estado-painel`: "Não consegui carregar a área da equipe. Tente de novo em instantes." | **Sem permissão:** volta ao cartão de acesso com "Token inválido ou expirado. Entre de novo." (`aria-invalid` no campo); `503` sem `PAINEL_TOKEN` mostra a mensagem do servidor |
+| Uso e Incidentes | "Carregando o uso…", "Analisando os eventos de segurança…" | "Nenhuma pergunta registrada (janela)." e "Nenhum evento de segurança nas últimas 24 h." | O mesmo do painel | Antes da triagem: "Escolha a janela e use "Gerar triagem" para analisar os eventos." |
+| Métricas | "Carregando os números…" | Seção sem rodada: selo azul "Ainda não executado" (holdout), "Ainda não executada" (bateria 2), "Ainda não medida" (estabilidade) | Vermelho: "Não consegui carregar os números agora. Tente de novo em instantes." | — |
+| Voz | — | — | Mensagem curta com o que fazer ("Não consegui ligar o microfone. Digite a pergunta ou tente de novo.") | **Sem suporte:** "Ditar" só aparece com a Web Speech API e "Ouvir" só com `speechSynthesis`; sem eles, o botão não existe (nada de botão desabilitado sem explicação) |
+
 ### Segurança de renderização
 Todo texto vindo da API entra na página com `textContent`, nunca como HTML. Ícones são SVG inline gerados no código; a pergunta do visitante e as respostas nunca são interpolados como marcação.
+
+## Voz e tom
+
+A Lina é calma, didática e direta: primeira pessoa, "você", frases curtas, sem jargão, sem recomendação e sem promessa. A abstenção é afirmativa, e o erro diz o que fazer. O guia completo, com tom por situação, glossário (um termo para cada ideia: encaminhar, protocolo, código de acesso, data de referência, vigente, retorno) e padrões de microcopy, está em `docs/guia-de-estilo.md`.
 
 ## Do's and Don'ts
 
@@ -302,7 +328,8 @@ Todo texto vindo da API entra na página com `textContent`, nunca como HTML. Íc
 - **Do** usar âmbar (`--enc-*`) para "Encaminhado para a equipe" e escrever a abstenção como acerto, em texto afirmativo.
 - **Do** reservar `--erro-*` para erro de rede ou servidor.
 - **Do** usar só `--fonte` (pilha do sistema) e manter `tabular-nums`.
-- **Do** referenciar cores por variável (`--petroleo`, `--ground`, `--tinta`, família de estado) e manter o par rótulo + ícone em todo selo.
+- **Do** referenciar cores por variável (`--petroleo`, `--ground`, `--tinta`, `--sobre-petroleo`, `--sombra`, família de estado): cor só se declara em `:root` de `styles.css` (há teste). Manter o par rótulo + ícone em todo selo.
+- **Do** escrever a interface pelo `docs/guia-de-estilo.md` (voz e tom, glossário e microcopy).
 - **Do** inserir texto da API com `textContent`.
 - **Do** manter 44px de alvo nos controles primários e o anel de foco `--foco`.
 - **Do** manter o aviso FICTÍCIO visível no rodapé.
@@ -316,4 +343,4 @@ Todo texto vindo da API entra na página com `textContent`, nunca como HTML. Íc
 - **Don't** usar cor de estado como decoração fora do seu significado.
 
 ---
-Nota de tokens: as superfícies auxiliares e a borda do balão do visitante estão tokenizadas em `:root` (`--superficie-citacao`, `--superficie-apoio` e `--balao-voce-borda`). A escala de tipos é de passos curtos em `rem`.
+Nota de tokens: as superfícies auxiliares e a borda do balão do visitante estão tokenizadas em `:root` (`--superficie-citacao`, `--superficie-apoio` e `--balao-voce-borda`), assim como o branco sobre o petróleo (`--sobre-petroleo*`) e a sombra (`--sombra`). `painel.css` e `metricas.css` não declaram cor. A escala de tipos é de passos curtos em `rem`.

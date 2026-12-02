@@ -255,7 +255,7 @@
     if (c && c.reexecutados && c.reexecutados.length && c.reexecutados.length < c.casos) {
       filhos.push(el('p', { classe: 'nota-pequena', texto: `Com a quarentena, só os casos que falharam foram reexecutados (${c.reexecutados.join(', ')}); os demais usam o resultado da rodada do modelo sozinho.` }));
     } else if (c && c.reexecutados && c.reexecutados.length) {
-      filhos.push(el('p', { classe: 'nota-pequena', texto: `Com a quarentena, todos os ${c.casos} casos rodaram juntos na mesma rodada (${c.data}). A linha do modelo sozinho é de uma rodada anterior, com outro prompt.` }));
+      filhos.push(el('p', { classe: 'nota-pequena', texto: `Com a quarentena, todos os ${c.casos} casos rodaram juntos na mesma rodada (${data(c.data)}). A linha do modelo sozinho é de uma rodada anterior, com outro prompt.` }));
     }
     const ancora = el('p', { classe: 'nota-pequena' }, [el('span', { texto: 'Casos, defesas e limites em detalhe: ' })]);
     if (typeof inj.link === 'string' && inj.link.startsWith(LINK_PERMITIDO)) {

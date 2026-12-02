@@ -138,11 +138,11 @@ def test_feedback_negativo_com_comentario_aparece_no_painel(page: Page, server_u
     page.get_by_label("Token de acesso").fill(PAINEL_TOKEN_TESTE)
     page.get_by_role("button", name="Entrar").click()
 
-    aba_feedback = page.get_by_role("tab", name=re.compile(r"^Feedback"))
+    aba_feedback = page.get_by_role("tab", name=re.compile(r"^Retornos"))
     expect(aba_feedback).to_be_visible()
     aba_feedback.click()
 
-    painel_feedback = page.get_by_role("tabpanel", name=re.compile(r"^Feedback"))
+    painel_feedback = page.get_by_role("tabpanel", name=re.compile(r"^Retornos"))
     expect(painel_feedback).to_be_visible()
     expect(painel_feedback).to_contain_text(comentario)
 

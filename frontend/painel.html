@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Painel restrito da equipe da Lina Responde para acompanhar encaminhamentos, respostas, uso e eventos.">
   <meta name="color-scheme" content="light">
-  <title>Painel do humano · Lina Responde</title>
+  <title>Área da equipe · Lina Responde</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230e4a5a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23ffffff'%3EL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/painel.css">
@@ -15,17 +15,17 @@
   <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo principal</a>
   <div class="rolagem painel-rolagem">
     <header class="topo">
-      <div class="topo-conteudo topo-painel">
+      <div class="topo-conteudo topo-linha">
         <div>
           <a class="voltar" href="/">Voltar ao chat</a>
-          <h1>Painel do humano</h1>
+          <h1>Área da equipe</h1>
           <p>Dúvidas que a Lina encaminhou para a equipe e as últimas respostas.</p>
         </div>
-        <div class="topo-direita">
-          <a class="botao-claro" href="/metricas">Como é avaliada</a>
-          <div class="topo-acoes" id="acoes-sessao" hidden>
-            <button type="button" class="botao-claro" id="atualizar">Atualizar</button>
-            <button type="button" class="botao-claro" id="sair">Sair</button>
+        <div class="topo-acoes">
+          <a class="botao-topo" href="/metricas">Como é avaliada</a>
+          <div class="topo-acoes-sessao" id="acoes-sessao" hidden>
+            <button type="button" class="botao-topo" id="atualizar">Atualizar</button>
+            <button type="button" class="botao-topo" id="sair">Sair</button>
           </div>
         </div>
       </div>
@@ -58,7 +58,7 @@
           <button type="button" role="tab" class="aba" id="aba-pendentes" aria-controls="lista-pendentes" aria-selected="true">Pendentes <span class="contagem" id="n-pendentes">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-respondidos" aria-controls="lista-respondidos" aria-selected="false" tabindex="-1">Respondidos <span class="contagem" id="n-respondidos">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-log" aria-controls="lista-log" aria-selected="false" tabindex="-1">Últimas respostas</button>
-          <button type="button" role="tab" class="aba" id="aba-feedback" aria-controls="lista-feedback" aria-selected="false" tabindex="-1">Feedback <span class="contagem" id="n-feedback">0</span></button>
+          <button type="button" role="tab" class="aba" id="aba-feedback" aria-controls="lista-feedback" aria-selected="false" tabindex="-1">Retornos <span class="contagem" id="n-feedback">0</span></button>
           <button type="button" role="tab" class="aba" id="aba-uso" aria-controls="lista-uso" aria-selected="false" tabindex="-1">Uso</button>
           <button type="button" role="tab" class="aba" id="aba-incidentes" aria-controls="lista-incidentes" aria-selected="false" tabindex="-1">Incidentes <span class="contagem" id="n-incidentes">0</span></button>
         </div>
@@ -116,7 +116,7 @@
 
   <footer class="rodape">
     <div class="rodape-conteudo">
-      <p>Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. O log de respostas não guarda IP. Só os eventos de segurança (varredura, força bruta, entrada suspeita) guardam o IP de origem, para a triagem.</p>
+      <p>Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. <span class="rodape-extra">O log de respostas não guarda IP. Só os eventos de segurança (varredura, força bruta, entrada suspeita) guardam o IP de origem, para a triagem.</span> <a href="/">Chat da Lina</a> · <a href="/metricas">Como a Lina é avaliada</a> · <a href="https://github.com/Edupizzol/HacklabGina" target="_blank" rel="noopener noreferrer">Repositório no GitHub</a></p>
     </div>
   </footer>
 

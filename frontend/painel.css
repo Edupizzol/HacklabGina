@@ -1,31 +1,13 @@
 /* Painel do humano: reutiliza os tokens de styles.css (DESIGN.md). Operate: densidade e clareza, sem ornamento. */
 .pagina-painel { grid-template-rows: minmax(0, 1fr) auto; }
 
-.topo-painel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.topo-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.topo-acoes { display: flex; gap: 8px; }
-.topo-acoes[hidden] { display: none; }  /* o display:flex acima anularia o atributo hidden */
-.botao-claro {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 8px;
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 150ms ease-out;
-}
-.botao-claro:hover { background: rgba(255, 255, 255, 0.14); }
-.botao-claro:focus-visible { outline-color: #ffffff; }
+.topo-acoes-sessao { display: flex; flex-wrap: wrap; gap: 8px; }
+.topo-acoes-sessao[hidden] { display: none; }  /* o display:flex acima anularia o atributo hidden */
 
 .pagina-painel .topo-conteudo, .painel-conteudo { max-width: 72rem; }  /* mais larga que o chat: a tabela do log tem 8 colunas */
 .painel-conteudo { margin: 0 auto; padding: 20px var(--espaco) 28px; }
 
-.acesso { max-width: 36rem; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
+.acesso { max-width: 36rem; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; box-shadow: var(--sombra); }
 .acesso h2 { margin: 0 0 10px; font-size: 1rem; }
 .acesso label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .linha-acesso { display: flex; gap: 10px; }
@@ -60,7 +42,7 @@
 .contagem { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 6px; background: var(--superficie); border: 1px solid var(--filete-forte); border-radius: 999px; font-size: 0.75rem; text-align: center; }
 .contagem.ativa { background: var(--enc-fundo); color: var(--enc-tinta); border-color: var(--enc-borda); font-weight: 700; }
 
-.cartao { background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
+.cartao { background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--sombra); }
 .cartao-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
 .cartao-protocolo { font-weight: 700; }
 .cartao-hora { margin-left: auto; font-size: 0.8125rem; color: var(--tinta-3); }
@@ -152,7 +134,7 @@
   border: 1px solid var(--filete);
   border-radius: var(--raio);
   padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08);
+  box-shadow: var(--sombra);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -231,10 +213,7 @@
 }
 .pagina-painel .rodape-conteudo { max-width: 72rem; }
 
-.voltar { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 0; margin-bottom: 4px; font-size: 0.875rem; color: #ffffff; text-decoration: underline; text-underline-offset: 2px; }
-.voltar:hover { text-decoration-thickness: 2px; }
-.voltar:focus-visible { outline-color: #ffffff; }
 
 @media (pointer: coarse) {
-  .voltar, .filtro-acao { min-height: 44px; }
+  .filtro-acao { min-height: 44px; }
 }

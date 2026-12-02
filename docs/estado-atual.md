@@ -49,6 +49,7 @@ Atualizado em: 02/12/2026
 - Polimento de UI/UX nas 3 telas (02/12, sem alterar prompt, busca ou verificador): chat com repetição da pergunta em nova data em 1 clique, trecho acima de `mudanca` com destaque numérico em `<mark>`, cópia de protocolo/link, vitrine da base e ícones SVG (PR #61); resumo executivo `n/N`, tira do pipeline e navegação em `/metricas` (PR #62); resumo de acesso, contadores ativos, contador de nota, filtro de log e janela sincronizada de eventos em `/painel` (PR #63).
 - Preparo da X12 (#57): segunda bateria de injection (19 casos e base `adversarial-2`) commitada antes de rodar, com trava de execução única. PR #60; a rodada fica para o congelamento.
 - X11 (#56), **parcial**: `eval/estabilidade.py`, testes e seção da página prontos; as 3 rodadas reais ficam para depois do congelamento. PR #60.
+- X14 (#65): `docs/guia-de-estilo.md` (jornadas, voz e tom, glossário, microcopy, avaliação heurística 10 achados: 4 corrigidos, 6 aceitos), estados no `DESIGN.md`, tokens únicos e cabeçalho/rodapé comuns nas 3 telas, textos revisados. PR #66.
 
 ## Em andamento
 
@@ -62,6 +63,7 @@ Atualizado em: 02/12/2026
 - No congelamento, nesta ordem e com o mesmo commit: holdout (`--split holdout --congelado`), X12 (`testar_injection.py --bateria2 --congelado`), X11 (3 rodadas de dev e de injection + `estabilidade.py`), juiz e `gerar_metricas.py`.
 - Congelamento (quarta): `python eval/avaliar.py --split holdout --congelado --pausa 8` uma única vez, rerodar o juiz, `python eval/gerar_metricas.py` e commitar `frontend/metricas.json`.
 - V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
+- X14: o time confirmar as decisões de `docs/guia-de-estilo.md` (seção 1) e rodar Lighthouse e axe de novo nas 3 páginas.
 - E1: preencher `{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}` e `{{LINK_VIDEO}}` em `docs/entrega/`, gravar o vídeo e enviar o formulário até 20h de sex 04/12.
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
 

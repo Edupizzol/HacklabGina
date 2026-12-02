@@ -77,7 +77,7 @@ def test_js_trata_os_estados_e_erros_pedidos():
         "Resposta com fonte", "Encaminhado para a equipe", "Pedido fora das regras",
         "Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.",
         "O verificador barrou uma resposta sem fonte confirmada.",
-        "A Lina está consultando os documentos...",
+        "A Lina está consultando os documentos…",
         "Muitas perguntas em pouco tempo. Aguarde um minuto e tente de novo.",
         "A Lina está indisponível no momento. Tente de novo em instantes.",
         "Não consegui falar com o servidor. Tente de novo.",
@@ -170,7 +170,7 @@ def test_painel_html_tem_rotulos_abas_e_nao_e_indexado():
     assert 'for="janela-incidentes"' in html and 'id="janela-incidentes"' in html
     assert 'for="janela-uso"' in html and 'id="janela-uso"' in html
     assert 'role="tablist"' in html and html.count('role="tab"') == 6 and html.count('role="tabpanel"') == 6
-    for aba in ("Pendentes", "Respondidos", "Últimas respostas", "Feedback", "Uso", "Incidentes"):
+    for aba in ("Pendentes", "Respondidos", "Últimas respostas", "Retornos", "Uso", "Incidentes"):
         assert aba in html, aba
     assert "Gerar triagem" in html
     assert 'name="robots" content="noindex, nofollow"' in html
@@ -183,7 +183,34 @@ def test_chat_tem_o_link_discreto_para_a_area_da_equipe_ao_lado_do_repositorio()
     rodape = html.split('<footer class="rodape">')[1].split("</footer>")[0]
     assert '<a href="/painel">Área da equipe</a>' in rodape
     assert '<a href="/metricas">Como a Lina é avaliada</a> · <a href="/painel">Área da equipe</a>' in rodape  # lado a lado
-    assert "Repositório no GitHub</a> · <a href=\"/metricas\">" in rodape  # no mesmo parágrafo e estilo
+    assert '<a href="/painel">Área da equipe</a> · <a href="https://github.com/' in rodape  # mesmo parágrafo; o repositório fecha a lista
+
+
+def test_as_tres_paginas_tem_o_mesmo_rodape_e_cabecalho():
+    """X14: rodapé com a mesma frase FICTÍCIO e links para as outras páginas; cabeçalho com os mesmos botões."""
+    fixa = "Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais."
+    links = {"index": ("/metricas", "/painel"), "painel": ('href="/"', "/metricas"), "metricas": ('href="/"', "/painel")}
+    for pagina, esperados in links.items():
+        html = (FRONTEND / f"{pagina}.html").read_text(encoding="utf-8")
+        rodape = html.split('<footer class="rodape">')[1].split("</footer>")[0]
+        assert fixa in rodape and "Repositório no GitHub" in rodape, pagina
+        for link in esperados:
+            assert link in rodape, (pagina, link)
+        assert 'class="topo-conteudo topo-linha"' in html and 'class="botao-topo"' in html, pagina
+        assert "botao-claro" not in html, pagina
+
+
+def test_cores_soltas_so_nos_tokens_de_root():
+    """X14: painel.css e metricas.css não têm cor solta; styles.css só declara cor em :root."""
+    import re
+    for nome in ("painel.css", "metricas.css"):
+        css = (FRONTEND / nome).read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), nome
+    css = (FRONTEND / "styles.css").read_text(encoding="utf-8")
+    raiz, resto = css.split(":root {", 1)[1].split("}", 1)
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", resto)
+    for nome, valor in re.findall(r"(--[\w-]+):\s*([^;]+);", raiz):
+        assert f"var({nome})" not in valor, nome  # token que aponta para si mesmo fica vazio
 
 
 def test_painel_tem_o_link_voltar_ao_chat():

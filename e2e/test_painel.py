@@ -11,7 +11,7 @@ def test_painel_autenticacao_fila_e_abas(
     server_url: str,
     permitir_erro_console: list[re.Pattern[str]],
 ) -> None:
-    """Cenário 6: token errado mostra erro; token certo mostra a fila e carrega Incidentes, Uso e Feedback."""
+    """Cenário 6: token errado mostra erro; token certo mostra a fila e carrega Incidentes, Uso e Retornos."""
     # O teste testa explicitamente um token inválido (HTTP 401), que o Chromium registra no console.
     permitir_erro_console.append(re.compile(r"status of 401"))
 
@@ -42,7 +42,7 @@ def test_painel_autenticacao_fila_e_abas(
     painel_pendentes = page.get_by_role("tabpanel", name=re.compile(r"^Pendentes"))
     expect(painel_pendentes).to_be_visible()
 
-    cartao = painel_pendentes.get_by_role("article", name=f"Encaminhamento {protocolo}")
+    cartao = painel_pendentes.get_by_role("article", name=f"Protocolo {protocolo}")
     expect(cartao).to_be_visible()
     expect(cartao).to_contain_text(pergunta_pendente)
 
@@ -58,7 +58,7 @@ def test_painel_autenticacao_fila_e_abas(
     page.get_by_role("tab", name=re.compile(r"^Respondidos")).click()
     painel_respondidos = page.get_by_role("tabpanel", name=re.compile(r"^Respondidos"))
     expect(painel_respondidos).to_be_visible()
-    expect(painel_respondidos.get_by_role("article", name=f"Encaminhamento {protocolo}")).to_contain_text(nota_teste)
+    expect(painel_respondidos.get_by_role("article", name=f"Protocolo {protocolo}")).to_contain_text(nota_teste)
 
     # 4. Aba Últimas respostas (log) carrega e filtra por ação
     page.get_by_role("tab", name="Últimas respostas").click()
@@ -67,14 +67,14 @@ def test_painel_autenticacao_fila_e_abas(
     expect(painel_log.get_by_role("table")).to_be_visible()
     filtros_log = painel_log.get_by_role("group", name="Filtrar respostas por ação")
     expect(filtros_log).to_be_visible()
-    filtros_log.get_by_role("button", name=re.compile(r"^Fora das regras")).click()
+    filtros_log.get_by_role("button", name=re.compile(r"^Pedido fora das regras")).click()
     expect(painel_log).to_contain_text("Nenhuma resposta registrada nesta ação.")
     filtros_log.get_by_role("button", name=re.compile(r"^Encaminhado")).click()
     expect(painel_log.get_by_role("table")).to_contain_text(pergunta_pendente)
 
-    # 5. Aba Feedback carrega
-    page.get_by_role("tab", name=re.compile(r"^Feedback")).click()
-    painel_feedback = page.get_by_role("tabpanel", name=re.compile(r"^Feedback"))
+    # 5. Aba Retornos carrega
+    page.get_by_role("tab", name=re.compile(r"^Retornos")).click()
+    painel_feedback = page.get_by_role("tabpanel", name=re.compile(r"^Retornos"))
     expect(painel_feedback).to_be_visible()
 
     # 6. Aba Uso carrega

@@ -19,6 +19,14 @@
   --filete-forte: #9fb1bb;
   --foco: #1558b0;
 
+  /* Sobre o petróleo (cabeçalho e botões cheios): texto, texto secundário, contorno e hover. */
+  --sobre-petroleo: #ffffff;
+  --sobre-petroleo-2: rgba(255, 255, 255, 0.9);
+  --sobre-petroleo-borda: rgba(255, 255, 255, 0.72);
+  --sobre-petroleo-hover: rgba(255, 255, 255, 0.16);
+  /* A única sombra do sistema (a do balão), também usada nos cartões do painel e das métricas. */
+  --sombra: 0 1px 2px rgba(20, 35, 43, 0.08);
+
   --ok-fundo: #e4f3ea;
   --ok-tinta: #14532d;
   --ok-borda: #8fc4a5;
@@ -78,8 +86,8 @@ body {
   display: inline-flex;
   align-items: center;
   background: var(--petroleo);
-  color: #ffffff;
-  border: 2px solid #ffffff;
+  color: var(--sobre-petroleo);
+  border: 2px solid var(--sobre-petroleo);
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -116,7 +124,7 @@ button { cursor: pointer; }
 }
 
 /* Cabeçalho */
-.topo { background: var(--petroleo); color: #ffffff; }
+.topo { background: var(--petroleo); color: var(--sobre-petroleo); }
 .topo-conteudo, .referencia-conteudo, .protocolo-conteudo, .conversa-conteudo, .compositor-conteudo, .rodape-conteudo {
   max-width: var(--medida);
   margin: 0 auto;
@@ -132,18 +140,21 @@ button { cursor: pointer; }
   min-height: 44px;
   padding: 0 14px;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--sobre-petroleo-borda);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--sobre-petroleo);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   transition: background-color 150ms ease-out;
 }
-.botao-topo:hover, .botao-topo[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); }
-.botao-topo:focus-visible { outline-color: #ffffff; }
+.botao-topo:hover, .botao-topo[aria-expanded="true"] { background: var(--sobre-petroleo-hover); }
+.botao-topo:focus-visible { outline-color: var(--sobre-petroleo); }
 .topo h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
-.topo p { margin: 2px 0 0; font-size: 0.9375rem; color: rgba(255, 255, 255, 0.9); max-width: 80ch; }
+.voltar { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 0; margin-bottom: 4px; font-size: 0.875rem; color: var(--sobre-petroleo); text-decoration: underline; text-underline-offset: 2px; }
+.voltar:hover { text-decoration-thickness: 2px; }
+.voltar:focus-visible { outline-color: var(--sobre-petroleo); }
+.topo p { margin: 2px 0 0; font-size: 0.9375rem; color: var(--sobre-petroleo-2); max-width: 80ch; }
 
 /* Data de referência */
 .referencia { background: var(--superficie); border-bottom: 1px solid var(--filete); }
@@ -234,7 +245,7 @@ input[type="date"] {
   background: var(--petroleo);
   border: 1px solid var(--petroleo);
   border-radius: 6px;
-  color: #ffffff;
+  color: var(--sobre-petroleo);
   font-size: 0.8125rem;
   font-weight: 600;
   transition: background-color 150ms ease-out;
@@ -268,7 +279,7 @@ input[type="date"] {
   height: 36px;
   border-radius: 50%;
   background: var(--petroleo) var(--avatar-imagem) center / cover no-repeat;
-  color: #ffffff;
+  color: var(--sobre-petroleo);
   font-weight: 700;
   font-size: 1.0625rem;
   line-height: 1;
@@ -283,7 +294,7 @@ input[type="date"] {
   border: 1px solid var(--filete);
   border-radius: 2px var(--raio) var(--raio) var(--raio);
   padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08);
+  box-shadow: var(--sombra);
   overflow-wrap: anywhere;
 }
 .mensagem.voce .balao { flex: 0 1 auto; }
@@ -377,7 +388,7 @@ input[type="date"] {
   border: 1px solid var(--filete);
   border-radius: var(--raio);
   padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08);
+  box-shadow: var(--sombra);
 }
 .protocolo-cabecalho {
   display: flex;
@@ -785,7 +796,7 @@ textarea::placeholder { color: var(--tinta-3); }
   background: var(--petroleo);
   border: 1px solid var(--petroleo);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--sobre-petroleo);
   font-weight: 600;
   transition: background-color 150ms ease-out;
 }
@@ -828,6 +839,8 @@ textarea::placeholder { color: var(--tinta-3); }
 .rodape { background: var(--superficie); border-top: 1px solid var(--filete); }
 .rodape-conteudo { padding-top: 8px; padding-bottom: 10px; }
 .rodape p { margin: 0; font-size: 0.75rem; line-height: 1.4; color: var(--tinta-2); }
+/* Celular: o rodapé fixo fica em 3 linhas; a frase própria de cada página (exceto o aviso de recomendação do chat) recolhe. */
+@media (max-width: 520px) { .rodape-extra { display: none; } }
 .rodape a { color: var(--petroleo-escuro); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Telas largas: a faixa de data fica visível enquanto a conversa rola */
@@ -840,7 +853,7 @@ textarea::placeholder { color: var(--tinta-3); }
 
 @media (pointer: coarse) {
   .dica { display: none; }
-  .citacao, .botao-historico, .botao-feedback, .botao-ouvir, .botao-fechar, .botao-secundario, .exemplos-barra summary, .link-protocolo, .base-oficial summary, .botao-reperguntar, .botao-copiar, .botao-limpar { min-height: 44px; }
+  .citacao, .botao-historico, .botao-feedback, .botao-ouvir, .botao-fechar, .botao-secundario, .exemplos-barra summary, .link-protocolo, .base-oficial summary, .botao-reperguntar, .botao-copiar, .botao-limpar, .voltar { min-height: 44px; }
 }
 
 @media (max-width: 520px) {

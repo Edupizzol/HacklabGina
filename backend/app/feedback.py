@@ -50,7 +50,7 @@ def enviar_feedback(corpo: FeedbackIn) -> dict:
         emitida = arm.obter_resposta_emitida(id_resposta)
     except Exception as e:
         log.warning("Falha do armazenamento ao consultar resposta para feedback (%s).", type(e).__name__)
-        raise HTTPException(503, "Armazenamento indisponível no momento.") from None
+        raise HTTPException(503, "Armazenamento indisponível no momento. Tente de novo em instantes.") from None
 
     if emitida is None:
         raise HTTPException(404, "Resposta não encontrada.")
@@ -69,10 +69,10 @@ def enviar_feedback(corpo: FeedbackIn) -> dict:
         gravado = arm.registrar_feedback(registro)
     except Exception as e:
         log.warning("Falha do armazenamento ao registrar feedback (%s).", type(e).__name__)
-        raise HTTPException(503, "Armazenamento indisponível no momento.") from None
+        raise HTTPException(503, "Armazenamento indisponível no momento. Tente de novo em instantes.") from None
 
     if not gravado:
-        raise HTTPException(409, "Esta resposta já recebeu feedback.")
+        raise HTTPException(409, "Esta resposta já recebeu um retorno.")
 
     return {"ok": True}
 

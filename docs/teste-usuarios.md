@@ -4,6 +4,8 @@ Roteiro curto para testar a Lina com 2 a 3 pessoas que não conhecem o projeto, 
 
 **Sem dado pessoal:** não registramos nome, e-mail, idade nem empresa. Cada pessoa vira "P1", "P2", "P3". No máximo, anotamos o perfil em uma palavra (ex.: "investe", "não investe", "área de TI").
 
+As tarefas seguem as jornadas de `docs/guia-de-estilo.md` (seção 1). Os achados entram na tabela da avaliação heurística desse guia, como ajuste ou como limite conhecido.
+
 ## Antes da sessão
 
 - [ ] Abrir https://lina-responde.vercel.app numa janela anônima e fazer uma pergunta, para confirmar que está no ar.

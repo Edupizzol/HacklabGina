@@ -44,12 +44,12 @@ def _armazenamento_ou_503():
         return obter_armazenamento()
     except Exception as e:
         log.warning("Armazenamento indisponível no painel (%s).", type(e).__name__)
-        raise HTTPException(503, "Armazenamento indisponível no momento.") from None
+        raise HTTPException(503, "Armazenamento indisponível no momento. Tente de novo em instantes.") from None
 
 
 def _falha_do_armazenamento(e: Exception) -> HTTPException:
     log.warning("Falha do armazenamento no painel (%s).", type(e).__name__)
-    return HTTPException(503, "Armazenamento indisponível no momento.")
+    return HTTPException(503, "Armazenamento indisponível no momento. Tente de novo em instantes.")
 
 
 def _sem_codigo_hash(item: dict) -> dict:
@@ -91,7 +91,7 @@ def responder(id: str, corpo: NotaIn) -> dict:
         if atual is None:
             raise HTTPException(404, "Protocolo não encontrado.")
         if atual.get("status") == "respondido":
-            raise HTTPException(409, "Este encaminhamento já foi respondido.")
+            raise HTTPException(409, "Este protocolo já foi respondido. Use Atualizar para ver a lista nova.")
         item = arm.responder_encaminhamento(id, nota)
     except HTTPException:
         raise
