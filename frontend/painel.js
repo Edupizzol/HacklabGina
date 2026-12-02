@@ -31,6 +31,7 @@
   const tabelaEventos = $('tabela-eventos');
 
   let dados = { pendentes: [], respondidos: [], log: [], feedback: null, uso: null, eventos: [], incidente: null };
+  let filtroLogAcao = 'todas';
 
   /* ---------- utilidades ---------- */
 
@@ -196,6 +197,7 @@
   function formularioDeNota(item) {
     const idCampo = `nota-${item.id}`;
     const idAjuda = `ajuda-nota-${item.id}`;
+    const idContador = `contador-nota-${item.id}`;
     const idErro = `erro-nota-${item.id}`;
     const aviso = el('p', {
       classe: 'ajuda-nota-publica',
@@ -208,23 +210,36 @@
         rows: '2',
         maxlength: '1000',
         placeholder: 'O que foi respondido à pessoa',
-        'aria-describedby': idAjuda,
+        'aria-describedby': `${idAjuda} ${idContador}`,
       },
     });
+    const contadorNota = el('span', {
+      classe: 'contador',
+      texto: '0/1000',
+      attrs: { id: idContador, 'aria-live': 'off' },
+    });
+    const rodapeCampo = el('div', { classe: 'nota-rodape-campo' }, [
+      el('span', { classe: 'ajuda', texto: 'Não inclua dados pessoais.' }),
+      contadorNota,
+    ]);
     const erroCampo = el('p', { classe: 'erro-campo', attrs: { id: idErro, role: 'alert' } });
     const botao = el('button', { classe: 'enviar', attrs: { type: 'submit' } }, [el('span', { texto: 'Marcar como respondido' })]);
     const form = el('form', { classe: 'form-nota', attrs: { novalidate: '' } }, [
       el('label', { texto: 'Nota', attrs: { for: idCampo } }),
       aviso,
       campo,
+      rodapeCampo,
       erroCampo,
       botao,
     ]);
     campo.addEventListener('input', () => {
+      const tam = campo.value.length;
+      contadorNota.textContent = `${tam}/1000`;
+      contadorNota.classList.toggle('limite', tam >= 1000);
       if (erroCampo.textContent) {
         erroCampo.textContent = '';
         campo.removeAttribute('aria-invalid');
-        campo.setAttribute('aria-describedby', idAjuda);
+        campo.setAttribute('aria-describedby', `${idAjuda} ${idContador}`);
       }
     });
     form.addEventListener('submit', async (evento) => {
@@ -234,14 +249,14 @@
         const msg = 'Escreva uma nota sobre o que foi respondido.';
         erroCampo.textContent = msg;
         campo.setAttribute('aria-invalid', 'true');
-        campo.setAttribute('aria-describedby', `${idAjuda} ${idErro}`);
+        campo.setAttribute('aria-describedby', `${idAjuda} ${idContador} ${idErro}`);
         mostrar(msg, true);
         campo.focus();
         return;
       }
       erroCampo.textContent = '';
       campo.removeAttribute('aria-invalid');
-      campo.setAttribute('aria-describedby', idAjuda);
+      campo.setAttribute('aria-describedby', `${idAjuda} ${idContador}`);
       botao.disabled = true;
       try {
         await api(`/api/painel/fila/${encodeURIComponent(item.id)}/responder`, { method: 'POST', body: JSON.stringify({ nota }) });
@@ -287,8 +302,58 @@
     return el('div', { classe: 'tabela-rolavel', attrs: { tabindex: '0', role: 'region', 'aria-label': 'Últimas respostas (role a tabela na horizontal)' } }, [tabela]);
   }
 
-  function tabelaDosEventos(eventos) {
-    if (!eventos.length) return el('p', { classe: 'vazio', texto: 'Nenhum evento de segurança registrado ainda.' });
+  function secaoLog(registros) {
+    if (!registros.length) return el('p', { classe: 'vazio', texto: 'Ainda não há respostas registradas.' });
+    const opcoes = [
+      ['todas', 'Todas', registros.length],
+      ['responder', 'Resposta com fonte', registros.filter((r) => r.acao === 'responder').length],
+      ['abster_e_encaminhar', 'Encaminhado', registros.filter((r) => r.acao === 'abster_e_encaminhar').length],
+      ['manter_fontes', 'Fora das regras', registros.filter((r) => r.acao === 'manter_fontes').length],
+    ];
+    const barraFiltros = el('div', { classe: 'filtros-log', attrs: { role: 'group', 'aria-label': 'Filtrar respostas por ação' } },
+      opcoes.map(([chave, rotulo, contagem]) => {
+        const btn = el('button', {
+          classe: 'filtro-acao',
+          texto: `${rotulo} (${contagem})`,
+          attrs: { type: 'button', 'aria-pressed': String(filtroLogAcao === chave) },
+        });
+        btn.addEventListener('click', () => {
+          filtroLogAcao = chave;
+          atualizarAbaLog();
+        });
+        return btn;
+      }),
+    );
+    const filtrados = filtroLogAcao === 'todas' ? registros : registros.filter((r) => r.acao === filtroLogAcao);
+    const corpo = filtrados.length
+      ? tabelaDoLog(filtrados)
+      : el('p', { classe: 'vazio', texto: 'Nenhuma resposta registrada nesta ação.' });
+    return el('div', {}, [barraFiltros, corpo]);
+  }
+
+  function atualizarAbaLog() {
+    const listaLog = abas[2].lista;
+    listaLog.textContent = '';
+    listaLog.appendChild(secaoLog(dados.log));
+  }
+
+  function filtrarEventosPorJanela(eventos, janelaH) {
+    const horas = Number(janelaH) || 24;
+    const limiteMs = Date.now() - horas * 3600 * 1000;
+    return (eventos || []).filter((e) => {
+      if (!e || !e.criado_em) return true;
+      const ts = Date.parse(e.criado_em);
+      return Number.isNaN(ts) || ts >= limiteMs;
+    });
+  }
+
+  function tabelaDosEventos(eventos, totalGeral = 0, janelaH = 24) {
+    if (!eventos.length) {
+      const msg = totalGeral > 0
+        ? `Nenhum evento de segurança nas ${rotuloJanela(Number(janelaH) || 24)}.`
+        : 'Nenhum evento de segurança registrado ainda.';
+      return el('p', { classe: 'vazio', texto: msg });
+    }
     const colunas = ['Horário', 'Tipo', 'IP', 'Rota', 'Status', 'Detalhe'];
     const cabecalho = el('tr', {}, colunas.map((c) => el('th', { texto: c, attrs: { scope: 'col' } })));
     const linhas = eventos.map((e) => {
@@ -307,11 +372,21 @@
       ]);
     });
     const tabela = el('table', { classe: 'tabela-log' }, [
-      el('caption', { texto: `Últimos ${eventos.length} eventos de segurança, do mais recente para o mais antigo` }),
+      el('caption', { texto: `Eventos de segurança (${rotuloJanela(Number(janelaH) || 24)}): ${eventos.length}, do mais recente para o mais antigo` }),
       el('thead', {}, [cabecalho]),
       el('tbody', {}, linhas),
     ]);
     return el('div', { classe: 'tabela-rolavel', attrs: { tabindex: '0', role: 'region', 'aria-label': 'Eventos de segurança recentes (role a tabela na horizontal)' } }, [tabela]);
+  }
+
+  function atualizarTabelaEventos() {
+    const janela = Number(seletorJanela.value) || 24;
+    const filtrados = filtrarEventosPorJanela(dados.eventos, janela);
+    const badgeIncidentes = $('n-incidentes');
+    badgeIncidentes.textContent = String(filtrados.length);
+    badgeIncidentes.classList.toggle('ativa', filtrados.length > 0);
+    tabelaEventos.textContent = '';
+    tabelaEventos.appendChild(tabelaDosEventos(filtrados, dados.eventos.length, janela));
   }
 
   function blocoListaAlerta(titulo, itens, textoVazio) {
@@ -610,19 +685,19 @@
   }
 
   function desenhar() {
-    $('n-pendentes').textContent = String(dados.pendentes.length);
+    const badgePendentes = $('n-pendentes');
+    badgePendentes.textContent = String(dados.pendentes.length);
+    badgePendentes.classList.toggle('ativa', dados.pendentes.length > 0);
     $('n-respondidos').textContent = String(dados.respondidos.length);
     $('n-feedback').textContent = String(dados.feedback ? Number(dados.feedback.total || 0) : 0);
-    $('n-incidentes').textContent = String(dados.eventos.length);
     const [pend, resp, log, fb] = abas.map((a) => a.lista);
     for (const lista of [pend, resp, log, fb]) lista.textContent = '';
     pend.appendChild(listaDeCartoes(dados.pendentes, 'Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.'));
     resp.appendChild(listaDeCartoes(dados.respondidos, 'Nenhum encaminhamento respondido ainda.'));
-    log.appendChild(tabelaDoLog(dados.log));
+    log.appendChild(secaoLog(dados.log));
     fb.appendChild(secaoFeedback(dados.feedback));
     desenharUso(dados.uso);
-    tabelaEventos.textContent = '';
-    tabelaEventos.appendChild(tabelaDosEventos(dados.eventos));
+    atualizarTabelaEventos();
   }
 
   function selecionarAba(indice, focar) {
@@ -761,6 +836,7 @@
   });
 
   seletorJanelaUso.addEventListener('change', carregarUso);
+  seletorJanela.addEventListener('change', atualizarTabelaEventos);
   botaoTriagem.addEventListener('click', gerarTriagem);
 
   $('atualizar').addEventListener('click', async () => {
@@ -772,7 +848,13 @@
     sessao += 1;
     apagarToken();
     dados = { pendentes: [], respondidos: [], log: [], feedback: null, uso: null, eventos: [], incidente: null };
+    filtroLogAcao = 'todas';
+    $('n-pendentes').textContent = '0';
+    $('n-pendentes').classList.remove('ativa');
+    $('n-respondidos').textContent = '0';
     $('n-feedback').textContent = '0';
+    $('n-incidentes').textContent = '0';
+    $('n-incidentes').classList.remove('ativa');
     desenharTriagem(null);
     desenharUso(null);
     tabelaEventos.textContent = '';

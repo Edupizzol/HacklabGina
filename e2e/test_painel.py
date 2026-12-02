@@ -48,20 +48,29 @@ def test_painel_autenticacao_fila_e_abas(
 
     # 3. Responder um item pela UI muda o status para Respondidos
     nota_teste = "Essa regra não está no regulamento fictício; encaminhado ao especialista."
+    expect(page.locator("#n-pendentes")).to_have_class(re.compile(r"\bativa\b"))
     cartao.get_by_label("Nota").fill(nota_teste)
+    expect(cartao).to_contain_text(f"{len(nota_teste)}/1000")
     cartao.get_by_role("button", name="Marcar como respondido").click()
     expect(page.get_by_role("status")).to_contain_text(f"Protocolo {protocolo} marcado como respondido.")
+    expect(page.locator("#n-pendentes")).not_to_have_class(re.compile(r"\bativa\b"))
 
     page.get_by_role("tab", name=re.compile(r"^Respondidos")).click()
     painel_respondidos = page.get_by_role("tabpanel", name=re.compile(r"^Respondidos"))
     expect(painel_respondidos).to_be_visible()
     expect(painel_respondidos.get_by_role("article", name=f"Encaminhamento {protocolo}")).to_contain_text(nota_teste)
 
-    # 4. Aba Últimas respostas (log) carrega
+    # 4. Aba Últimas respostas (log) carrega e filtra por ação
     page.get_by_role("tab", name="Últimas respostas").click()
     painel_log = page.get_by_role("tabpanel", name="Últimas respostas")
     expect(painel_log).to_be_visible()
     expect(painel_log.get_by_role("table")).to_be_visible()
+    filtros_log = painel_log.get_by_role("group", name="Filtrar respostas por ação")
+    expect(filtros_log).to_be_visible()
+    filtros_log.get_by_role("button", name=re.compile(r"^Fora das regras")).click()
+    expect(painel_log).to_contain_text("Nenhuma resposta registrada nesta ação.")
+    filtros_log.get_by_role("button", name=re.compile(r"^Encaminhado")).click()
+    expect(painel_log.get_by_role("table")).to_contain_text(pergunta_pendente)
 
     # 5. Aba Feedback carrega
     page.get_by_role("tab", name=re.compile(r"^Feedback")).click()

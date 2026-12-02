@@ -2,16 +2,21 @@
 .pagina-painel { grid-template-rows: minmax(0, 1fr) auto; }
 
 .topo-painel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.topo-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .topo-acoes { display: flex; gap: 8px; }
 .topo-acoes[hidden] { display: none; }  /* o display:flex acima anularia o atributo hidden */
 .botao-claro {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   padding: 0 16px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 8px;
   color: #ffffff;
+  font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
   transition: background-color 150ms ease-out;
 }
 .botao-claro:hover { background: rgba(255, 255, 255, 0.14); }
@@ -20,12 +25,23 @@
 .pagina-painel .topo-conteudo, .painel-conteudo { max-width: 72rem; }  /* mais larga que o chat: a tabela do log tem 8 colunas */
 .painel-conteudo { margin: 0 auto; padding: 20px var(--espaco) 28px; }
 
-.acesso { max-width: 28rem; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
+.acesso { max-width: 36rem; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
 .acesso h2 { margin: 0 0 10px; font-size: 1rem; }
 .acesso label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .linha-acesso { display: flex; gap: 10px; }
 .linha-acesso input { flex: 1 1 auto; min-height: 44px; padding: 0 12px; background: var(--superficie); border: 1px solid var(--filete-forte); border-radius: 8px; caret-color: var(--petroleo); }
 .acesso .ajuda { margin-top: 8px; }
+.acesso-resumo {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--filete);
+  font-size: 0.8125rem;
+  color: var(--tinta-2);
+}
+.acesso-resumo-titulo { margin: 0 0 6px; font-weight: 700; color: var(--tinta); }
+.acesso-lista { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--tinta); }
+.acesso-publico { margin: 10px 0 0; }
+.acesso-publico a { color: var(--petroleo-escuro); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 .abas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .aba {
@@ -42,6 +58,7 @@
 .aba:hover { background: var(--petroleo-suave); }
 .aba[aria-selected="true"] { background: var(--petroleo-suave); border-color: var(--petroleo); }
 .contagem { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 6px; background: var(--superficie); border: 1px solid var(--filete-forte); border-radius: 999px; font-size: 0.75rem; text-align: center; }
+.contagem.ativa { background: var(--enc-fundo); color: var(--enc-tinta); border-color: var(--enc-borda); font-weight: 700; }
 
 .cartao { background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 35, 43, 0.08); }
 .cartao-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
@@ -62,7 +79,36 @@
   font-size: 0.8125rem;
 }
 .form-nota textarea { width: 100%; min-height: 56px; max-height: 9rem; }
+.nota-rodape-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
 .form-nota .enviar { margin-top: 8px; }
+
+.filtros-log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.filtro-acao {
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--superficie);
+  border: 1px solid var(--filete-forte);
+  border-radius: 999px;
+  color: var(--petroleo-escuro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.filtro-acao:hover { background: var(--petroleo-suave); border-color: var(--petroleo); }
+.filtro-acao[aria-pressed="true"] { background: var(--petroleo-suave); border-color: var(--petroleo); }
 
 .vazio { padding: 16px; background: var(--superficie); border: 1px dashed var(--filete-forte); border-radius: var(--raio); color: var(--tinta-2); }
 
@@ -190,5 +236,5 @@
 .voltar:focus-visible { outline-color: #ffffff; }
 
 @media (pointer: coarse) {
-  .voltar { min-height: 44px; }
+  .voltar, .filtro-acao { min-height: 44px; }
 }
