@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-12-02 | Antigravity (Gemini 4 Carbon High) | Auditoria de UI/UX das 3 superfícies e implementação isolada em PRs: chat (`#61`), métricas (`#62`), painel (`#63`) e atualização de `docs/` | Proposta aprovada pelo Pedro antes da implementação; suíte pytest e E2E Playwright executadas localmente; pendente: revisão e merge dos PRs |
 | 2026-12-01 | Claude Code (coordenador, Opus) + Orca | Run de expansão: plano, contratos, specs, verificação de cada worker, revisões cruzadas, correções (reserva órfã do feedback, máscara de telefone, SIGPIPE no script de segredos, colisões do glossário, corrida ao sair do painel, código de acesso visível, força bruta do protocolo em thread), integração no `feat/expansao` e estes docs | Plano e decisões aprovados pelo Heitor antes de começar; pendente: revisão do PR |
 | 2026-12-01 | Antigravity (Gemini 4 Neon), workers do Orca | Backend de X1+X3 e de X2+X13; frontend do chat (X1–X4) e do painel (X1, X3, X13) | Revisão cruzada pelo Copilot (3 achados corrigidos) e conferência dos prints pelo coordenador; pendente: revisão no PR |
 | 2026-12-01 | Claude Code (Opus), workers do Orca | X8 (rate limit global) e X5 (glossário da busca + rodadas no Groq) | Revisão cruzada pelo Copilot (X8: janela fixa aceita) e pelo Antigravity (X5: 4 termos removidos por colisão, com testes); pendente: revisão no PR |

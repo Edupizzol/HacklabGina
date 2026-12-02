@@ -2,6 +2,10 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-02 — Melhorias de UI/UX isoladas por superfície sem tocar no pipeline (PRs #61, #62, #63)
+
+Três PRs independentes a partir da `main` (`feat/uix-chat`, `feat/uix-metricas` e `feat/uix-painel`, sem sobreposição de arquivos, inclusive `backend/tests/test_painel_ui.py` separado) para evitar conflitos de merge e manter 100% intocados o prompt, a busca BM25 e o verificador antes do holdout. No chat (`/`), a troca de data oferece repetir a última consulta em 1 clique, o painel do trecho abre antes do bloco `Esta regra mudou` (que passa a destacar números alterados com `<mark>`), o protocolo ganha botões de cópia e os emojis de feedback viram ícones SVG monocromáticos. Em `/metricas`, entra um resumo executivo em `n/N` (sem porcentagens soltas) e a tira de 5 etapas do pipeline. Em `/painel`, a tela de acesso explica o escopo para avaliadores, o log ganha filtro por ação em memória e a tabela de eventos acompanha a janela da aba Incidentes. Sem dependência nova.
+
 ## 2026-12-01 — Expansão: módulo por feature e docs com o coordenador (Run de expansão)
 
 As issues de expansão (X1–X10, X13) foram feitas numa Run orquestrada, num branch único `feat/expansao`, um commit por issue. Cada feature nova tem módulo e router próprios (`protocolo.py`, `feedback.py`, `historico.py`, `uso.py`, `cabecalhos.py`); o `main.py` só os registra. Os contratos foram fixados antes de o frontend começar. X11 e X12 ficaram para depois do congelamento.
