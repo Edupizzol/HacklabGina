@@ -53,7 +53,7 @@ Atualizado em: 03/12/2026
 - X14 (#65): `docs/guia-de-estilo.md` (jornadas, voz e tom, glossário, microcopy, avaliação heurística 10 achados: 4 corrigidos, 6 aceitos), estados no `DESIGN.md`, tokens únicos e cabeçalho/rodapé comuns nas 3 telas, textos revisados. PR #66.
 - Integração oficial da Lina e refinamento anti-slop de UI/UX (03/12): 10 poses oficiais em PNG transparente otimizado (`frontend/assets/lina/`), palco interativo de boas-vindas com prévia por cenário, seletor interativo de versões na vitrine da base, poses contextuais por ação/mudança/celebração, alinhamento e barras proporcionais em `/metricas`, tela de acesso e estados vazios ilustrados em `/painel`, curvas `--ease-out`, feedback `:active` e zero achados no detector do `impeccable`.
 
-- Redesign local das três telas (03/12): conversa com contexto de vigência próprio, sugestões por assunto, compositor responsivo, navegação compartilhada, avaliação com indicadores em destaque e área da equipe com acesso e abas mais claros.
+- Redesign das três telas (03/12, PR #69): conversa com contexto de vigência próprio, sugestões por assunto, compositor responsivo, navegação compartilhada, avaliação com indicadores em destaque e área da equipe com acesso e abas mais claros.
 
 ## Em andamento
 
