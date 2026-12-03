@@ -6,50 +6,65 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Painel restrito da equipe da Lina Responde para acompanhar encaminhamentos, respostas, uso e eventos.">
   <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#164e48">
   <title>Área da equipe · Lina Responde</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230e4a5a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23ffffff'%3EL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="/assets/lina/lina-rosto.png">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/painel.css">
 </head>
 <body class="pagina-painel">
   <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo principal</a>
+  <header class="topo">
+    <div class="topo-conteudo topo-linha">
+      <a class="topo-identidade" href="/">
+        <span class="topo-mascote-moldura" aria-hidden="true">
+          <img class="topo-mascote" src="/assets/lina/lina-rosto.png" alt="" width="44" height="44" decoding="async">
+        </span>
+        <span>Lina Responde</span>
+      </a>
+      <nav class="topo-acoes" aria-label="Navegação principal">
+        <a class="botao-topo" href="/">Conversa</a>
+        <a class="botao-topo" href="/metricas">Avaliação</a>
+        <a class="botao-topo" href="/painel" aria-current="page">Equipe</a>
+      </nav>
+    </div>
+  </header>
   <div class="rolagem painel-rolagem">
-    <header class="topo">
-      <div class="topo-conteudo topo-linha">
-        <div>
-          <a class="voltar" href="/">Voltar ao chat</a>
-          <h1>Área da equipe</h1>
-          <p>Dúvidas que a Lina encaminhou para a equipe e as últimas respostas.</p>
-        </div>
-        <div class="topo-acoes">
-          <a class="botao-topo" href="/metricas">Como é avaliada</a>
+    <main class="painel-conteudo" id="conteudo" tabindex="-1">
+      <div class="cabecalho-pagina">
+        <a class="voltar" href="/">Voltar ao chat</a>
+        <h1>Área da equipe</h1>
+        <p>Acompanhe as dúvidas que a Lina encaminhou, consulte respostas e monitore o uso.</p>
           <div class="topo-acoes-sessao" id="acoes-sessao" hidden>
             <button type="button" class="botao-topo" id="atualizar">Atualizar</button>
             <button type="button" class="botao-topo" id="sair">Sair</button>
           </div>
-        </div>
       </div>
-    </header>
-
-    <main class="painel-conteudo" id="conteudo" tabindex="-1">
       <section class="acesso" id="acesso" aria-labelledby="titulo-acesso">
-        <h2 id="titulo-acesso">Acesso restrito</h2>
-        <form id="form-acesso" novalidate>
-          <label for="token">Token de acesso</label>
-          <div class="linha-acesso">
-            <input type="password" id="token" name="token" autocomplete="off" aria-describedby="ajuda-token">
-            <button type="submit" class="enviar" id="entrar"><span>Entrar</span></button>
+        <div class="acesso-grade">
+          <div class="acesso-principal">
+            <h2 id="titulo-acesso">Acesso restrito</h2>
+            <form id="form-acesso" novalidate>
+              <label for="token">Token de acesso</label>
+              <div class="linha-acesso">
+                <input type="password" id="token" name="token" autocomplete="off" spellcheck="false" placeholder="Informe o token da equipe…" aria-describedby="ajuda-token">
+                <button type="submit" class="enviar" id="entrar"><span>Entrar</span></button>
+              </div>
+              <p class="ajuda" id="ajuda-token">O token fica só nesta aba do navegador (sessionStorage) e é apagado ao sair.</p>
+            </form>
+            <div class="acesso-resumo">
+              <p class="acesso-resumo-titulo">O que a equipe acompanha neste painel:</p>
+              <ul class="acesso-lista">
+                <li><strong>Fila humana:</strong> atendimento das dúvidas sem regra na base, vinculadas ao protocolo <code>L-xxxxxx</code>.</li>
+                <li><strong>Observabilidade e uso:</strong> últimas respostas (sem IP), retorno de utilidade e lacunas da base com dados pessoais mascarados.</li>
+                <li><strong>Segurança e incidentes:</strong> eventos de varredura ou força bruta e triagem assistida por IA sob demanda.</li>
+              </ul>
+              <p class="acesso-publico">Resultados públicos da avaliação (sem necessidade de token): <a href="/metricas">Como a Lina é avaliada</a>.</p>
+            </div>
           </div>
-          <p class="ajuda" id="ajuda-token">O token fica só nesta aba do navegador (sessionStorage) e é apagado ao sair.</p>
-        </form>
-        <div class="acesso-resumo">
-          <p class="acesso-resumo-titulo">O que a equipe acompanha neste painel:</p>
-          <ul class="acesso-lista">
-            <li><strong>Fila humana:</strong> atendimento das dúvidas sem regra na base, vinculadas ao protocolo <code>L-xxxxxx</code>.</li>
-            <li><strong>Observabilidade e uso:</strong> últimas respostas (sem IP), retorno de utilidade e lacunas da base com dados pessoais mascarados.</li>
-            <li><strong>Segurança e incidentes:</strong> eventos de varredura ou força bruta e triagem assistida por IA sob demanda.</li>
-          </ul>
-          <p class="acesso-publico">Resultados públicos da avaliação (sem necessidade de token): <a href="/metricas">Como a Lina é avaliada</a>.</p>
+          <div class="acesso-figura-palco" aria-hidden="true">
+            <img class="acesso-figura" src="/assets/lina/lina-prancheta.png" alt="" width="128" height="192" loading="lazy" decoding="async">
+          </div>
         </div>
       </section>
 
@@ -103,7 +118,7 @@
               </div>
             </div>
             <div id="resultado-triagem" class="resultado-triagem" aria-live="polite">
-              <p class="ajuda">Clique em "Gerar triagem" para analisar os eventos da janela selecionada.</p>
+              <p class="ajuda">Escolha a janela e use &ldquo;Gerar triagem&rdquo; para analisar os eventos.</p>
             </div>
           </section>
           <div id="tabela-eventos"></div>

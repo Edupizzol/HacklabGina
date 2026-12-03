@@ -114,6 +114,17 @@
     return el('span', { classe: `selo ${classe}` }, [el('span', { texto: rotulo })]);
   }
 
+  function blocoVazio(texto, pose = 'prancheta') {
+    const src = pose === 'comemorando' ? '/assets/lina/lina-comemorando.png' : '/assets/lina/lina-prancheta.png';
+    return el('div', { classe: 'vazio' }, [
+      el('img', {
+        classe: 'vazio-pose',
+        attrs: { src, alt: '', 'aria-hidden': 'true', width: '48', height: '72', loading: 'lazy', decoding: 'async' },
+      }),
+      el('p', { classe: 'vazio-texto', texto }),
+    ]);
+  }
+
   /* ---------- API ---------- */
 
   async function api(caminho, opcoes = {}) {
@@ -209,7 +220,7 @@
         id: idCampo,
         rows: '2',
         maxlength: '1000',
-        placeholder: 'O que foi respondido à pessoa',
+        placeholder: 'O que foi respondido à pessoa…',
         'aria-describedby': `${idAjuda} ${idContador}`,
       },
     });
@@ -271,13 +282,13 @@
     return form;
   }
 
-  function listaDeCartoes(itens, vazio) {
-    if (!itens.length) return el('p', { classe: 'vazio', texto: vazio });
+  function listaDeCartoes(itens, vazio, pose = 'prancheta') {
+    if (!itens.length) return blocoVazio(vazio, pose);
     return el('div', {}, itens.map(cartaoDoEncaminhamento));
   }
 
   function tabelaDoLog(registros) {
-    if (!registros.length) return el('p', { classe: 'vazio', texto: 'Ainda não há respostas registradas.' });
+    if (!registros.length) return blocoVazio('Ainda não há respostas registradas.');
     const colunas = ['Horário', 'Ação', 'Pergunta', 'Referência', 'Citações', 'Modelo', 'Latência', 'Protocolo'];
     const cabecalho = el('tr', {}, colunas.map((c) => el('th', { texto: c, attrs: { scope: 'col' } })));
     const linhas = registros.map((r) => {
@@ -303,7 +314,7 @@
   }
 
   function secaoLog(registros) {
-    if (!registros.length) return el('p', { classe: 'vazio', texto: 'Ainda não há respostas registradas.' });
+    if (!registros.length) return blocoVazio('Ainda não há respostas registradas.');
     const opcoes = [
       ['todas', 'Todas', registros.length],
       ['responder', 'Resposta com fonte', registros.filter((r) => r.acao === 'responder').length],
@@ -327,7 +338,7 @@
     const filtrados = filtroLogAcao === 'todas' ? registros : registros.filter((r) => r.acao === filtroLogAcao);
     const corpo = filtrados.length
       ? tabelaDoLog(filtrados)
-      : el('p', { classe: 'vazio', texto: 'Nenhuma resposta registrada nesta ação.' });
+      : blocoVazio('Nenhuma resposta registrada nesta ação.');
     return el('div', {}, [barraFiltros, corpo]);
   }
 
@@ -352,7 +363,7 @@
       const msg = totalGeral > 0
         ? `Nenhum evento de segurança nas ${rotuloJanela(Number(janelaH) || 24)}.`
         : 'Nenhum evento de segurança registrado ainda.';
-      return el('p', { classe: 'vazio', texto: msg });
+      return blocoVazio(msg, 'comemorando');
     }
     const colunas = ['Horário', 'Tipo', 'IP', 'Rota', 'Status', 'Detalhe'];
     const cabecalho = el('tr', {}, colunas.map((c) => el('th', { texto: c, attrs: { scope: 'col' } })));
@@ -446,10 +457,9 @@
 
   function secaoFeedback(feedback) {
     if (!feedback || !feedback.total) {
-      return el('p', {
-        classe: 'vazio',
-        texto: 'Nenhum retorno registrado ainda. Quando alguém marcar "Ajudou" ou "Não ajudou" no chat, o resumo aparece aqui.',
-      });
+      return blocoVazio(
+        'Nenhum retorno registrado ainda. Quando alguém marcar "Ajudou" ou "Não ajudou" no chat, o resumo aparece aqui.',
+      );
     }
 
     const total = Number(feedback.total || 0);
@@ -486,7 +496,7 @@
 
     let listaNegativos;
     if (!negativos.length) {
-      listaNegativos = el('p', { classe: 'vazio', texto: 'Nenhum retorno "não ajudou" registrado.' });
+      listaNegativos = blocoVazio('Nenhum retorno "não ajudou" registrado.', 'comemorando');
     } else {
       listaNegativos = el('div', {}, negativos.map((item) => {
         const acao = ACOES[item.acao] || { classe: 'info', rotulo: item.acao || '—' };
@@ -550,7 +560,7 @@
     if (!lacunas || !lacunas.length) {
       return el('section', {}, [
         cabecalhoBloco,
-        el('p', { classe: 'vazio', texto: 'Nenhuma lacuna identificada nesta janela.' }),
+        blocoVazio('Nenhuma lacuna identificada nesta janela.', 'comemorando'),
       ]);
     }
     const colunas = ['Termos', 'Perguntas', 'Exemplos (mascarados)'];
@@ -584,7 +594,7 @@
   function desenharUso(uso) {
     conteudoUso.textContent = '';
     if (!uso) {
-      conteudoUso.appendChild(el('p', { classe: 'vazio', texto: 'Selecione uma janela para ver as métricas de uso.' }));
+      conteudoUso.appendChild(blocoVazio('Selecione uma janela para ver as métricas de uso.'));
       return;
     }
 
@@ -592,7 +602,7 @@
     const janelaTexto = rotuloJanela(Number(uso.janela_h || 24));
 
     if (total === 0) {
-      conteudoUso.appendChild(el('p', { classe: 'vazio', texto: `Nenhuma pergunta registrada (${janelaTexto}).` }));
+      conteudoUso.appendChild(blocoVazio(`Nenhuma pergunta registrada (${janelaTexto}).`));
       if (uso.feedback && uso.feedback.N > 0) {
         const fb = uso.feedback;
         conteudoUso.appendChild(
@@ -692,7 +702,7 @@
     $('n-feedback').textContent = String(dados.feedback ? Number(dados.feedback.total || 0) : 0);
     const [pend, resp, log, fb] = abas.map((a) => a.lista);
     for (const lista of [pend, resp, log, fb]) lista.textContent = '';
-    pend.appendChild(listaDeCartoes(dados.pendentes, 'Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.'));
+    pend.appendChild(listaDeCartoes(dados.pendentes, 'Nenhuma dúvida pendente. Quando a Lina encaminhar uma, ela aparece aqui.', 'comemorando'));
     resp.appendChild(listaDeCartoes(dados.respondidos, 'Nenhum encaminhamento respondido ainda.'));
     log.appendChild(secaoLog(dados.log));
     fb.appendChild(secaoFeedback(dados.feedback));
