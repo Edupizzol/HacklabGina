@@ -91,3 +91,14 @@ Notas sobre os resultados:
   - `pytest e2e` verde;
   - sem rolagem horizontal e sem erro de console nas 3 páginas em 1280px e em 390px.
 - **Pendente:** rodar de novo o Lighthouse Accessibility e o axe com os mesmos comandos do topo deste arquivo. Nesta sessão o `npx` não pôde baixar as ferramentas.
+
+## Voz da Lina (03/12/2026, `fix/voz-da-lina`)
+
+- **O que mudou:**
+  - seletor "Voz da Lina" (`<label for>` + `<select>`, 44px de altura, foco global) no fim do contexto da conversa. Fica `hidden` quando há menos de duas vozes em português, então não aparece controle vazio;
+  - o botão "Ouvir" continua com `aria-pressed` e com o rótulo "Ouvir"/"Parar leitura";
+  - a dica de voz mais natural e o aviso de falta de voz em português saem em `#voz-aviso` (`aria-live="polite"`), só por `textContent`.
+- **Conferido:**
+  - axe-core 4.10 (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` e `wcag22aa`) no chat, com o seletor visível e a leitura ativa: 0 violações em 1280px e em 390px;
+  - E2E em `e2e/test_voz.py`.
+- **Pendente:** Lighthouse Accessibility. O `npx lighthouse` não foi rodado nesta sessão; use os comandos do topo deste arquivo.

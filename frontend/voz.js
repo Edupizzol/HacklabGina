@@ -1,17 +1,32 @@
 /* Lina Responde: voz em pt-BR (X4) usando a Web Speech API do navegador.
-   Sem dependências externas, sem rede própria e sem uso de innerHTML. */
+   Sem dependências externas, sem rede própria e sem uso de innerHTML.
+   A leitura escolhe a voz feminina pt-BR mais natural que o navegador oferece
+   (escolherVoz) e lê um texto preparado para a fala (textoParaFala), dividido em
+   frases curtas, sem alterar o texto exibido. */
 (() => {
   'use strict';
 
   const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const CHAVE_AVISO_VOZ = 'lina_aviso_voz_visto';
+  const CHAVE_VOZ_PREFERIDA = 'lina_voz_preferida';
+  const CHAVE_DICA_VOZ = 'lina_dica_voz_vista';
 
-  const UNIDADES = [
-    'zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove',
-    'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove',
+  const AVISO_SEM_VOZ_PT = 'Este navegador não tem voz em português. Para ouvir a resposta, use o Edge ou o Chrome.';
+  const DICA_VOZ_NATURAL = 'Para uma voz mais natural, use o Edge ou o Chrome.';
+
+  // Ajustes da fala: pitch levemente acima do neutro (no máximo 1.1; mais que isso soa artificial).
+  const AJUSTES_FALA = Object.freeze({ rate: 1.0, pitch: 1.05, volume: 1, lang: 'pt-BR' });
+  const LIMITE_FRASE = 200;
+  const LIMITE_ESPERA_VOZES_MS = 1000;
+
+  // Ordem de preferência por nome (contém, sem diferenciar maiúsculas). "Natural" pega as vozes neurais do Edge.
+  const NOMES_PREFERIDOS = [
+    'francisca', 'thalita', 'natural', 'google português do brasil', 'luciana',
+    'maria', 'fernanda', 'vitória', 'vitoria', 'helena',
   ];
-  const DEZENAS = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
-  const CENTENAS = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  // Voz sintética antiga ou masculina vai para o fim da fila (inclui as vozes masculinas neurais do Edge).
+  const NOMES_REBAIXADOS = /espeak|\b(?:daniel|antonio|antônio|felipe|ricardo|donato|fabio|fábio|humberto|julio|júlio|nicolau|valerio|valério|male)\b/i;
+
   const MESES = [
     '', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
@@ -19,6 +34,9 @@
 
   let reconhecimentoAtivo = null;
   let botaoLeituraAtivo = null;
+  let sessaoLeitura = 0;
+  let vozesCache = [];
+  const ouvintesVozes = [];
 
   function suportaDitado() {
     return typeof SpeechRecognitionCtor === 'function';
@@ -30,88 +48,211 @@
       && typeof window.SpeechSynthesisUtterance === 'function';
   }
 
-  /* ---------- normalização para leitura natural em pt-BR ---------- */
+  /* ---------- escolha da voz (funções puras) ---------- */
 
-  function ateNovecentosENoventaENove(n) {
-    if (n < 20) return UNIDADES[n];
-    if (n < 100) {
-      const d = Math.floor(n / 10);
-      const u = n % 10;
-      return u ? `${DEZENAS[d]} e ${UNIDADES[u]}` : DEZENAS[d];
-    }
-    if (n === 100) return 'cem';
-    const c = Math.floor(n / 100);
-    const resto = n % 100;
-    return resto ? `${CENTENAS[c]} e ${ateNovecentosENoventaENove(resto)}` : CENTENAS[c];
+  function idiomaDe(voz) {
+    return String((voz && voz.lang) || '').replace(/_/g, '-').toLowerCase();
   }
 
-  function inteiroPorExtenso(n) {
-    if (!Number.isFinite(n) || n < 0 || n > 999999) return String(n);
-    if (n < 1000) return ateNovecentosENoventaENove(n);
-    const milhares = Math.floor(n / 1000);
-    const resto = n % 1000;
-    const prefixo = milhares === 1 ? 'mil' : `${ateNovecentosENoventaENove(milhares)} mil`;
-    if (resto === 0) return prefixo;
-    const conector = (resto < 100 || resto % 100 === 0) ? ' e ' : ' ';
-    return `${prefixo}${conector}${ateNovecentosENoventaENove(resto)}`;
+  function ehPtBr(voz) {
+    return idiomaDe(voz) === 'pt-br';
   }
 
-  function formatarMoedaFalada(valorTexto, singular, plural) {
-    const limpo = valorTexto.replace(/\./g, '');
-    const partes = limpo.split(',');
-    const inteiro = parseInt(partes[0], 10);
-    if (Number.isNaN(inteiro)) return valorTexto;
-    const centavos = partes[1] ? parseInt(partes[1].padEnd(2, '0').slice(0, 2), 10) : 0;
-    const unidade = inteiro === 1 ? singular : plural;
-    let saida = `${inteiroPorExtenso(inteiro)} ${unidade}`;
-    if (centavos > 0) {
-      const unCentavo = centavos === 1 ? 'centavo' : 'centavos';
-      saida += ` e ${inteiroPorExtenso(centavos)} ${unCentavo}`;
+  function ehPt(voz) {
+    const lang = idiomaDe(voz);
+    return lang === 'pt' || lang.startsWith('pt-');
+  }
+
+  function indicePreferido(voz) {
+    const nome = String((voz && voz.name) || '').toLowerCase();
+    return NOMES_PREFERIDOS.findIndex((trecho) => nome.includes(trecho));
+  }
+
+  function ehRebaixada(voz) {
+    return NOMES_REBAIXADOS.test(String((voz && voz.name) || ''));
+  }
+
+  function pontuarVoz(voz) {
+    if (ehRebaixada(voz)) return 1000 + (voz.localService === false ? 0 : 1);
+    const indice = indicePreferido(voz);
+    if (indice >= 0) return indice;
+    if (voz.localService === false) return 50;
+    return 100;
+  }
+
+  /* Vozes candidatas, da melhor para a pior: pt-BR; se não houver, qualquer pt. */
+  function ordenarVozes(vozes) {
+    const lista = Array.isArray(vozes) ? vozes.filter(Boolean) : Array.from(vozes || []);
+    const ptBr = lista.filter(ehPtBr);
+    const candidatas = ptBr.length ? ptBr : lista.filter(ehPt);
+    return candidatas
+      .map((voz, posicao) => ({ voz, posicao, nota: pontuarVoz(voz) }))
+      .sort((a, b) => a.nota - b.nota || a.posicao - b.posicao)
+      .map((item) => item.voz);
+  }
+
+  /* Escolhe a voz da Lina. `preferida` é o nome salvo pelo usuário e vence se existir. */
+  function escolherVoz(vozes, preferida) {
+    const candidatas = ordenarVozes(vozes);
+    if (!candidatas.length) return null;
+    if (preferida) {
+      const lista = Array.isArray(vozes) ? vozes : Array.from(vozes || []);
+      const salva = lista.find((v) => v && v.name === preferida && ehPt(v));
+      if (salva) return salva;
     }
+    return candidatas[0];
+  }
+
+  /* Baixa qualidade: eSpeak, ou voz local sem nome conhecido de voz natural. */
+  function ehVozBaixaQualidade(voz) {
+    if (/espeak/i.test(String((voz && voz.name) || ''))) return true;
+    return voz.localService !== false && indicePreferido(voz) < 0;
+  }
+
+  function soVozesBaixaQualidade(vozes) {
+    const candidatas = ordenarVozes(vozes);
+    return candidatas.length > 0 && candidatas.every(ehVozBaixaQualidade);
+  }
+
+  function nomeAmigavelVoz(voz) {
+    return String((voz && voz.name) || '')
+      .replace(/^Microsoft\s+/i, '')
+      .replace(/\s+-\s+Portuguese.*$/i, '')
+      .trim() || String((voz && voz.name) || '');
+  }
+
+  /* ---------- texto preparado para a fala (funções puras) ---------- */
+
+  function moedaFalada(inteiroTexto, centavosTexto, singular, plural) {
+    const inteiro = parseInt(String(inteiroTexto).replace(/\./g, ''), 10);
+    if (Number.isNaN(inteiro)) return inteiroTexto;
+    let saida = `${inteiro} ${inteiro === 1 ? singular : plural}`;
+    const centavos = centavosTexto ? parseInt(centavosTexto.padEnd(2, '0'), 10) : 0;
+    if (centavos > 0) saida += ` e ${centavos} ${centavos === 1 ? 'centavo' : 'centavos'}`;
     return saida;
   }
 
-  function formatarDataFalada(diaStr, mesStr, anoStr) {
-    const dia = parseInt(diaStr, 10);
-    const mes = parseInt(mesStr, 10);
-    if (Number.isNaN(dia) || Number.isNaN(mes) || mes < 1 || mes > 12 || dia < 1 || dia > 31) {
-      return `${diaStr}/${mesStr}/${anoStr}`;
-    }
-    const diaFalado = dia === 1 ? 'primeiro' : String(dia);
-    return `${diaFalado} de ${MESES[mes]} de ${anoStr}`;
+  function dataFalada(diaTexto, mesTexto, anoTexto, original) {
+    const dia = parseInt(diaTexto, 10);
+    const mes = parseInt(mesTexto, 10);
+    if (Number.isNaN(dia) || Number.isNaN(mes) || mes < 1 || mes > 12 || dia < 1 || dia > 31) return original;
+    return `${dia === 1 ? 'primeiro' : dia} de ${MESES[mes]} de ${anoTexto}`;
   }
 
+  const VALOR_MOEDA = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{1,2}))?';
+  const RE_DOLAR = new RegExp(`US\\$\\s*${VALOR_MOEDA}`, 'g');
+  const RE_REAL = new RegExp(`R\\$\\s*${VALOR_MOEDA}`, 'g');
+
   function normalizarParaFala(texto) {
-    let s = String(texto || '');
-    // Moedas: "US$ 10" -> "dez dólares", "R$ 10,50" -> "dez reais e cinquenta centavos"
-    s = s.replace(/\bUS\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/g, (_, val) =>
-      formatarMoedaFalada(val, 'dólar', 'dólares'),
-    );
-    s = s.replace(/\bR\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/g, (_, val) =>
-      formatarMoedaFalada(val, 'real', 'reais'),
-    );
-    // Datas DD/MM/AAAA e AAAA-MM-DD
-    s = s.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, a) => formatarDataFalada(d, m, a));
-    s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, a, m, d) => formatarDataFalada(d, m, a));
-    // Versões e separadores visuais
-    s = s.replace(/\bv(\d+)\.0\b/gi, 'versão $1');
-    s = s.replace(/\bv(\d+\.\d+)\b/gi, 'versão $1');
-    s = s.replace(/\s*·\s*/g, ', ');
+    let s = String(texto || '').replace(/\r/g, '');
+    // Marcadores de lista no início da linha e quebras de linha viram pausas.
+    s = s.replace(/^[ \t]*(?:[-*•▪◦·]|\d+[.)])[ \t]+/gm, '');
+    s = s.replace(/([^\s.!?…:;,])[ \t]*\n+\s*/g, '$1. ').replace(/\s*\n+\s*/g, ' ');
+    // Moedas: "US$ 10" -> "10 dólares"; "R$ 10,50" -> "10 reais e 50 centavos".
+    s = s.replace(RE_DOLAR, (_, i, c) => moedaFalada(i, c, 'dólar', 'dólares'));
+    s = s.replace(RE_REAL, (_, i, c) => moedaFalada(i, c, 'real', 'reais'));
+    // Porcentagem: "15%" -> "15 por cento".
+    s = s.replace(/(\d+(?:,\d+)?)\s*%/g, '$1 por cento');
+    // Datas: dd/mm/aaaa e aaaa-mm-dd -> "3 de dezembro de 2026".
+    s = s.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (m, d, me, a) => dataFalada(d, me, a, m));
+    s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m, a, me, d) => dataFalada(d, me, a, m));
+    // Versões: "v2.0" -> "versão 2"; "v2.1" -> "versão 2 ponto 1"; "versão 2.0" -> "versão 2".
+    s = s.replace(/\bv(\d+)(?:\.(\d+))?\b/gi, (_, maior, menor) => (
+      menor && !/^0+$/.test(menor) ? `versão ${maior} ponto ${menor}` : `versão ${maior}`
+    ));
+    s = s.replace(/\b(versão|versao)\s+(\d+)\.0+\b/gi, '$1 $2');
+    // Números de item: "7.2" -> "7 ponto 2" (milhar tem 3 dígitos e não entra).
+    s = s.replace(/(\d)\.(?=\d{1,2}(?!\d))/g, '$1 ponto ');
+    // Símbolos que o sintetizador soletra ou lê como pausa estranha.
+    s = s.replace(/\s*[·•|]\s*/g, ', ');
+    s = s.replace(/\s*[—–]\s*/g, ', ');
+    s = s.replace(/\s+-\s+/g, ', ');
+    s = s.replace(/\s*(?:→|⇒|->)\s*/g, ' para ');
+    s = s.replace(/\s*&\s*/g, ' e ');
+    s = s.replace(/[*_#`>~^<{}[\]"“”«»]/g, '');
+    // Palavra toda em maiúsculas (ex.: FICTÍCIO) é lida como palavra, não soletrada; siglas curtas ficam.
+    s = s.replace(/(^|[^A-Za-zÀ-ÿ])([A-ZÀ-Ý]{4,})(?=[^A-Za-zÀ-ÿ]|$)/g, (_, antes, palavra) => antes + palavra.toLowerCase());
+    // Limpeza de pontuação e espaços.
+    s = s.replace(/\s+([,.;:!?])/g, '$1');
+    s = s.replace(/,(\s*,)+/g, ',').replace(/,\s*([.;:!?])/g, '$1');
+    s = s.replace(/^[\s,.;:]+/, '');
     return s.replace(/\s{2,}/g, ' ').trim();
   }
 
-  function montarTextoLeitura(dados) {
-    const partes = [String(dados && dados.resposta ? dados.resposta : '')];
-    const citacoes = Array.isArray(dados && dados.citacoes) ? dados.citacoes : [];
-    if (citacoes.length > 0) {
-      const lista = citacoes.map((c) => {
-        const doc = c.documento || c.doc || '';
-        return `${doc}, versão ${c.versao}, item ${c.item}`;
-      });
-      const rotulo = citacoes.length > 1 ? 'Fontes' : 'Fonte';
-      partes.push(`${rotulo}: ${lista.join('; ')}.`);
+  function nomeDaFonte(citacao) {
+    let nome = String(citacao.documento || '')
+      .replace(/\s*[—–-]\s*FICT[ÍI]CIO\s*$/i, '')
+      .replace(/\s+d[aoe]\s+Estrutura Horizonte\b/i, '')
+      .trim();
+    if (!nome) {
+      nome = String(citacao.doc || '')
+        .replace(/\.md$/i, '')
+        .replace(/-v\d+(?:\.\d+)*$/i, '')
+        .replace(/[-_]+/g, ' ')
+        .trim();
     }
-    return normalizarParaFala(partes.join(' '));
+    return nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : '';
+  }
+
+  /* Texto só para o áudio: a resposta da Lina e, ao fim, a fonte principal em uma frase curta.
+     Nunca altera o texto exibido. */
+  function textoParaFala(resposta) {
+    const dados = resposta || {};
+    let corpo = String(dados.resposta || '').trim();
+    if (corpo && !/[.!?…]$/.test(corpo)) corpo += '.';
+    const partes = [corpo];
+    const citacoes = Array.isArray(dados.citacoes) ? dados.citacoes : [];
+    const principal = citacoes[0];
+    if (principal && dados.acao !== 'abster_e_encaminhar') {
+      const nome = nomeDaFonte(principal);
+      const item = principal.item ? `item ${principal.item}` : '';
+      const fonte = [nome, item].filter(Boolean).join(', ');
+      if (fonte) partes.push(`Fonte: ${fonte}.`);
+    }
+    return normalizarParaFala(partes.filter(Boolean).join(' '));
+  }
+
+  function quebrarPorTamanho(pedacosBrutos, max) {
+    const pedacos = pedacosBrutos.filter((p) => p.trim());
+    const saida = [];
+    let atual = '';
+    pedacos.forEach((pedaco) => {
+      const junto = atual ? `${atual} ${pedaco.trim()}` : pedaco.trim();
+      if (junto.length <= max || !atual) {
+        atual = junto;
+      } else {
+        saida.push(atual);
+        atual = pedaco.trim();
+      }
+    });
+    if (atual) saida.push(atual);
+    return saida;
+  }
+
+  /* Divide em frases de até ~200 caracteres: o Chrome corta falas longas. */
+  function dividirEmFrases(texto, max = LIMITE_FRASE) {
+    const frases = String(texto || '').match(/[^.!?…]+(?:[.!?…]+|$)/g) || [];
+    const saida = [];
+    frases.forEach((bruta) => {
+      const frase = bruta.trim();
+      if (!/[0-9A-Za-zÀ-ÿ]/.test(frase)) return;
+      if (frase.length <= max) {
+        saida.push(frase);
+        return;
+      }
+      // Sem lookbehind (Safari antigo não aceita): marca o ponto de corte depois de , ; :
+      const porVirgula = frase.replace(/([,;:])\s+/g, '$1\u0000').split('\u0000');
+      quebrarPorTamanho(porVirgula, max).forEach((parte) => {
+        if (parte.length <= max) saida.push(parte);
+        else quebrarPorTamanho(parte.split(/\s+/), max).forEach((p) => saida.push(p));
+      });
+    });
+    return saida;
+  }
+
+  /* Compatibilidade: nome antigo do texto de leitura. */
+  function montarTextoLeitura(dados) {
+    return textoParaFala(dados);
   }
 
   /* ---------- ditado (SpeechRecognition) ---------- */
@@ -215,12 +356,87 @@
 
   /* ---------- leitura (speechSynthesis) ---------- */
 
-  function escolherVozPtBr() {
-    if (!suportaLeitura()) return null;
-    const vozes = window.speechSynthesis.getVoices() || [];
-    return vozes.find((v) => /^pt[-_]BR$/i.test(v.lang))
-      || vozes.find((v) => /^pt\b/i.test(v.lang))
-      || null;
+  function lerVozes() {
+    if (!suportaLeitura()) return [];
+    try {
+      return Array.from(window.speechSynthesis.getVoices() || []);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function lerPreferida() {
+    try {
+      return localStorage.getItem(CHAVE_VOZ_PREFERIDA) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function salvarPreferida(nome) {
+    try {
+      if (nome) localStorage.setItem(CHAVE_VOZ_PREFERIDA, nome);
+      else localStorage.removeItem(CHAVE_VOZ_PREFERIDA);
+    } catch (e) { /* armazenamento indisponível: vale só nesta página */ }
+  }
+
+  function marcarDicaVozVista() {
+    try {
+      if (localStorage.getItem(CHAVE_DICA_VOZ) === '1') return false;
+      localStorage.setItem(CHAVE_DICA_VOZ, '1');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function avisarVozesMudaram() {
+    vozesCache = lerVozes();
+    ouvintesVozes.forEach((fn) => {
+      try {
+        fn(vozesCache);
+      } catch (e) { /* um ouvinte com erro não derruba os demais */ }
+    });
+  }
+
+  if (suportaLeitura()) {
+    vozesCache = lerVozes();
+    const sintese = window.speechSynthesis;
+    if (typeof sintese.addEventListener === 'function') {
+      sintese.addEventListener('voiceschanged', avisarVozesMudaram);
+    } else if ('onvoiceschanged' in sintese) {
+      sintese.onvoiceschanged = avisarVozesMudaram;
+    }
+  }
+
+  /* As vozes chegam de forma assíncrona: resolve com a lista assim que houver vozes
+     (evento voiceschanged) ou no tempo limite, com o que houver. */
+  function carregarVozes(limiteMs = LIMITE_ESPERA_VOZES_MS) {
+    return new Promise((resolve) => {
+      const atuais = lerVozes();
+      if (atuais.length || !suportaLeitura()) {
+        vozesCache = atuais;
+        resolve(atuais);
+        return;
+      }
+      let concluido = false;
+      let relogio = null;
+      const concluir = () => {
+        if (concluido) return;
+        concluido = true;
+        clearTimeout(relogio);
+        const i = ouvintesVozes.indexOf(concluir);
+        if (i >= 0) ouvintesVozes.splice(i, 1);
+        vozesCache = lerVozes();
+        resolve(vozesCache);
+      };
+      ouvintesVozes.push(concluir);
+      relogio = setTimeout(concluir, limiteMs);
+    });
+  }
+
+  function aoMudarVozes(fn) {
+    if (typeof fn === 'function') ouvintesVozes.push(fn);
   }
 
   function atualizarBotaoLeitura(botao, falando) {
@@ -230,7 +446,9 @@
     if (rotulo) rotulo.textContent = falando ? 'Parar leitura' : 'Ouvir';
   }
 
+  /* Para a leitura e cancela a fila inteira de frases. */
   function pararLeitura() {
+    sessaoLeitura += 1;
     if (botaoLeituraAtivo) {
       atualizarBotaoLeitura(botaoLeituraAtivo, false);
       botaoLeituraAtivo = null;
@@ -242,46 +460,114 @@
     }
   }
 
-  function falarOuParar(texto, botao) {
+  function criarFala(frase, voz) {
+    const fala = new window.SpeechSynthesisUtterance(frase);
+    fala.lang = AJUSTES_FALA.lang;
+    fala.rate = AJUSTES_FALA.rate;
+    fala.pitch = AJUSTES_FALA.pitch;
+    fala.volume = AJUSTES_FALA.volume;
+    if (voz) fala.voice = voz;
+    return fala;
+  }
+
+  /* Lê o texto em frases enfileiradas; um segundo clique no mesmo botão para tudo.
+     opcoes.onAviso(texto) recebe o aviso de falta de voz pt ou a dica de voz mais natural. */
+  function falarOuParar(texto, botao, opcoes = {}) {
     if (!suportaLeitura()) return false;
     const mesmoBotao = botaoLeituraAtivo === botao;
     pararLeitura();
     if (mesmoBotao) return false;
 
-    const fala = new window.SpeechSynthesisUtterance(texto);
-    fala.lang = 'pt-BR';
-    const voz = escolherVozPtBr();
-    if (voz) fala.voice = voz;
+    const frases = dividirEmFrases(texto);
+    if (!frases.length) return false;
 
+    const sessao = sessaoLeitura;
     botaoLeituraAtivo = botao;
     atualizarBotaoLeitura(botao, true);
-
+    const avisar = (mensagem) => {
+      if (typeof opcoes.onAviso === 'function') opcoes.onAviso(mensagem);
+    };
     const encerrar = () => {
+      if (sessao !== sessaoLeitura) return;
       if (botaoLeituraAtivo === botao) {
         atualizarBotaoLeitura(botao, false);
         botaoLeituraAtivo = null;
       }
     };
-    fala.onend = encerrar;
-    fala.onerror = encerrar;
 
-    try {
-      window.speechSynthesis.speak(fala);
-      return true;
-    } catch (e) {
-      encerrar();
-      return false;
-    }
+    const iniciar = (vozes) => {
+      if (sessao !== sessaoLeitura) return; // parou enquanto as vozes carregavam
+      const voz = escolherVoz(vozes, lerPreferida());
+      if (!voz) {
+        encerrar();
+        avisar(AVISO_SEM_VOZ_PT);
+        return;
+      }
+      if (soVozesBaixaQualidade(vozes) && marcarDicaVozVista()) avisar(DICA_VOZ_NATURAL);
+
+      const falas = frases.map((frase) => criarFala(frase, voz));
+      falas.forEach((fala, i) => {
+        fala.onerror = () => {
+          if (sessao !== sessaoLeitura) return;
+          pararLeitura();
+        };
+        if (i === falas.length - 1) fala.onend = encerrar;
+      });
+      try {
+        falas.forEach((fala) => window.speechSynthesis.speak(fala));
+      } catch (e) {
+        pararLeitura();
+      }
+    };
+
+    // Com as vozes já carregadas, fala no mesmo clique; senão, espera pouco e sem travar a página.
+    const vozes = vozesCache.length ? vozesCache : lerVozes();
+    if (vozes.length) iniciar(vozes);
+    else carregarVozes().then(iniciar);
+    return true;
+  }
+
+  /* Seletor "Voz da Lina": só aparece com mais de uma voz pt; a escolha fica salva. */
+  function ligarSeletorVoz(caixa, select) {
+    if (!caixa || !select || !suportaLeitura()) return;
+    const preencher = (vozes) => {
+      const candidatas = ordenarVozes(vozes);
+      if (candidatas.length < 2) {
+        caixa.hidden = true;
+        return;
+      }
+      const escolhida = escolherVoz(vozes, lerPreferida());
+      while (select.firstChild) select.removeChild(select.firstChild);
+      candidatas.forEach((voz) => {
+        const opcao = document.createElement('option');
+        opcao.value = voz.name;
+        opcao.textContent = nomeAmigavelVoz(voz);
+        if (escolhida && voz.name === escolhida.name) opcao.selected = true;
+        select.appendChild(opcao);
+      });
+      caixa.hidden = false;
+    };
+    select.addEventListener('change', () => salvarPreferida(select.value));
+    aoMudarVozes(preencher);
+    preencher(vozesCache.length ? vozesCache : lerVozes());
   }
 
   window.LinaVoz = {
     suportaDitado,
     suportaLeitura,
+    escolherVoz,
+    ordenarVozes,
+    soVozesBaixaQualidade,
+    textoParaFala,
+    dividirEmFrases,
     normalizarParaFala,
     montarTextoLeitura,
+    carregarVozes,
+    ligarSeletorVoz,
     iniciarOuPararDitado,
     pararDitado,
     falarOuParar,
     pararLeitura,
+    AJUSTES_FALA,
   };
 })();
