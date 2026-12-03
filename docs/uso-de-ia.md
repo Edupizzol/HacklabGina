@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-12-03 | Claude Code (Opus) | Voz da Lina: `escolherVoz`, `textoParaFala`, fila de frases, seletor "Voz da Lina", testes em `e2e/test_voz.py` e docs (só frontend) | Pedido pelo Edu; capturas conferidas em 1280px e 390px; axe sem violações; pendente: ouvir no Edge e no Chrome reais e rodar o Lighthouse |
 | 2026-12-03 | Codex | Leitura do Tema 7 e redesign local do chat, avaliação e área da equipe a partir das referências do Dribbble | Pedro definiu o escopo e as referências. Codex conferiu as telas em 1440, 390 e 320px e executou os testes ponta a ponta. |
 | 2026-12-03 | Antigravity (Gemini 4 Carbon High) + skills `anti-ui-slop`, `impeccable`, `design-taste-frontend`, `emil-design-eng`, `web-design-guidelines` | Refinamento de UI/UX das 3 páginas e integração interativa das 10 poses oficiais da Lina (`frontend/assets/lina/`), `DESIGN.md` e `docs/` | Pedido pelo Pedro com kit oficial da Lina; 667 testes unitários, 12 testes E2E Playwright, detector `impeccable` sem avisos e capturas conferidas em 1440px, 390px e 320px |
 | 2026-12-02 | Claude Code (Opus) | Congelamento: holdout e X12 (bateria 2) em rodada única no commit `9357832`, leitura das falhas e publicação | Pedido pelo Edu ("pode fazer as outras duas agora"); árvore limpa conferida antes de cada rodada; pendente: revisão da leitura das 6 falhas no PR |

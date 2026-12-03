@@ -760,7 +760,12 @@
         el('span', { classe: 'rotulo-ouvir', texto: 'Ouvir' }),
       ]);
       botaoOuvir.addEventListener('click', () => {
-        LinaVoz.falarOuParar(LinaVoz.montarTextoLeitura(dados), botaoOuvir);
+        // O texto da fala é preparado só para o áudio; o texto exibido não muda.
+        LinaVoz.falarOuParar(LinaVoz.textoParaFala(dados), botaoOuvir, {
+          onAviso: (aviso) => {
+            if (vozAviso) vozAviso.textContent = aviso;
+          },
+        });
       });
       itensAcoes.push(botaoOuvir);
     }
@@ -1232,6 +1237,12 @@
     });
   }
   window.addEventListener('hashchange', lerFragmentoProtocolo);
+
+  /* ---------- voz da Lina: seletor de voz da leitura ---------- */
+
+  if (LinaVoz && LinaVoz.suportaLeitura()) {
+    LinaVoz.ligarSeletorVoz($('voz-escolha'), $('voz-da-lina'));
+  }
 
   /* ---------- ditado por voz (X4) ---------- */
 

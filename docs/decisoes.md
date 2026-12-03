@@ -2,6 +2,13 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-03 — Voz da Lina com a síntese do navegador, não TTS no servidor
+
+O botão "Ouvir" continua usando o `speechSynthesis` do navegador. Agora escolhe a voz feminina pt-BR mais natural disponível (`escolherVoz`), com rate 1.0 e pitch 1.05, e lê um texto preparado para a fala (`textoParaFala`), em frases de até ~200 caracteres.
+- **Por que não TTS no servidor:** não tem custo nem chave nova e não mexe no backend congelado desde 02/12 (commit `9357832`). Também não envia o texto da resposta a mais um serviço.
+- **Limite aceito:** a qualidade depende do navegador. Edge (Francisca/Thalita, neurais) e Chrome (Google português do Brasil) soam naturais. No Linux sem essas vozes sobra o eSpeak: a Lina mostra uma vez a dica "Para uma voz mais natural, use o Edge ou o Chrome.". O usuário pode trocar a voz no seletor "Voz da Lina", e a escolha fica no `localStorage`.
+- **Testes:** não há runner de JS no repo. As funções puras são testadas por `page.evaluate` no Playwright (`e2e/test_voz.py`), com `speechSynthesis` simulado. Sem dependência nova.
+
 ## 2026-12-03 — Redesign da conversa, avaliação e área da equipe
 
 O chat ganhou uma área de contexto para data, documentos e protocolo. As boas-vindas apresentam a Lina e cedem espaço ao histórico após a primeira pergunta. As três telas usam a mesma navegação, paleta verde-petróleo e fontes do sistema. Em telas estreitas, o contexto passa para o início da rolagem e o compositor continua visível. As referências de hierarquia foram DO.er e AI Chatbot Agent Builder, consultadas no Dribbble.
