@@ -12,7 +12,7 @@ def test_painel_tem_resumo_de_acesso_contador_de_nota_filtro_log_e_janela_evento
     # Tela de acesso orienta avaliadores e aponta para a avaliação pública
     assert "O que a equipe acompanha neste painel:" in html
     assert 'href="/metricas">Como a Lina é avaliada</a>' in html
-    assert 'href="/metricas">Como é avaliada</a>' in html
+    assert 'href="/metricas">Avaliação</a>' in html
 
     # Contador 0/1000 na nota, filtro por ação no log e sincronização da janela de eventos
     assert "0/1000" in js and "${tam}/1000" in js

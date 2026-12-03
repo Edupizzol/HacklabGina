@@ -156,11 +156,12 @@ def test_reperguntar_em_nova_data_e_limpar_conversa(page: Page, server_url: str)
     expect(respostas).to_have_count(1)
     expect(respostas.first).to_contain_text("30 dias corridos")
     expect(page.get_by_role("article", name="Sua pergunta").first).to_contain_text("Consulta em 15/11/2026")
+    expect(page.locator("#boas-vindas")).to_be_hidden()
 
     # Clica no atalho da regra antiga (15/09/2026) -> aparece barra para reperguntar em 1 clique
-    page.get_by_role("button", name="15/09/2026 (regra antiga)").click()
+    page.get_by_role("button", name="Regra antiga 15/09/2026").click()
     botao_reperguntar = page.get_by_role("button", name="Repetir última pergunta nesta data")
-    expect(botao_reperguntar).to_be_visible()
+    expect(botao_reperguntar).to_be_in_viewport()
     botao_reperguntar.click()
 
     expect(respostas).to_have_count(2)

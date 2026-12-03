@@ -1,7 +1,6 @@
-/* Página pública de métricas: reutiliza os tokens de styles.css (DESIGN.md). Read: estrutura para entender, sem ornamento. */
-.pagina-metricas { grid-template-rows: minmax(0, 1fr) auto; }
-.pagina-metricas .topo-conteudo, .metricas-conteudo, .pagina-metricas .rodape-conteudo { max-width: 64rem; }
-.metricas-conteudo { margin: 0 auto; padding: 20px var(--espaco) 28px; }
+/* Página pública de métricas: reutiliza os tokens de styles.css (DESIGN.md). Read: estrutura para entender, sem cor literal solta. */
+.pagina-metricas { grid-template-rows: auto minmax(0, 1fr) auto; }
+.metricas-conteudo { width: 100%; max-width: 76rem; margin: 0 auto; padding: 18px var(--espaco) 32px; }
 
 @media (pointer: coarse) {
   .atalho-secao { min-height: 44px; }
@@ -15,40 +14,42 @@
 .atalhos-secoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 16px;
+  gap: 4px 8px;
+  margin: 0 0 20px;
+  padding: 8px 0;
+  border-block: 1px solid var(--filete);
 }
 .atalho-secao {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 12px;
-  background: var(--superficie);
-  border: 1px solid var(--filete-forte);
-  border-radius: 999px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   color: var(--petroleo-escuro);
   font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 140ms var(--ease-out);
 }
-.atalho-secao:hover { background: var(--petroleo-suave); border-color: var(--petroleo); }
+.atalho-secao:active { transform: scale(0.98); }
 
-/* Painel executivo de indicadores em n/N */
-.resumo-executivo { margin-bottom: 16px; }
+/* Painel executivo de indicadores em n/N com alinhamento rigoroso */
+.resumo-executivo { margin-bottom: 24px; }
 .kpi-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 12px;
 }
 .kpi-cartao {
   background: var(--superficie);
   border: 1px solid var(--filete);
   border-radius: var(--raio);
-  padding: 14px 16px;
+  padding: 18px;
+  background: linear-gradient(150deg, var(--superficie) 50%, var(--petroleo-tint));
   box-shadow: var(--sombra);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
   gap: 6px;
 }
 .kpi-topo {
@@ -58,45 +59,94 @@
   justify-content: space-between;
   gap: 6px;
 }
+@media (min-width: 720px) {
+  .kpi-topo {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+}
 .kpi-rotulo { font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .kpi-valor {
   margin: 0;
-  font-size: 1.625rem;
-  font-weight: 700;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 750;
   line-height: 1.15;
-  letter-spacing: -0.01em;
-  color: var(--tinta);
+  letter-spacing: -0.055em;
+  color: var(--petroleo-escuro);
 }
+.kpi-barra {
+  width: 100%;
+  height: 6px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ground);
+}
+.kpi-barra-preenchimento { display: block; height: 100%; border-radius: 999px; }
+.kpi-barra-vazio { display: block; height: 100%; }
+.kpi-barra-preenchimento.ok { background: var(--ok-tinta); }
+.kpi-barra-preenchimento.fora { background: var(--fora-tinta); }
+.kpi-barra-preenchimento.info { background: var(--info-tinta); }
 .kpi-frase { margin: 0; font-size: 0.8125rem; color: var(--tinta-2); line-height: 1.4; }
-.resumo-nota { margin: 8px 0 0; font-size: 0.8125rem; color: var(--tinta-2); }
+.resumo-rodape {
+  margin-top: 10px;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.resumo-pose {
+  flex: none;
+  width: 48px;
+  height: 72px;
+  object-fit: contain;
+  display: block;
+}
+.resumo-nota { margin: 0; font-size: 0.8125rem; color: var(--tinta-2); max-width: 72ch; }
 
-/* Tira visual das travas do pipeline */
+/* Tira visual das travas do pipeline: pílula numerada e borda integral 1px (sem barra grossa no topo) */
 .pipeline-grade {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 10px;
 }
 .pipeline-etapa {
-  padding: 10px 12px;
-  background: var(--ground);
+  padding: 12px 14px;
+  background: var(--superficie-apoio);
   border: 1px solid var(--filete);
-  border-top: 3px solid var(--petroleo);
   border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .pipeline-passo {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.8125rem;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 8px;
+  background: var(--petroleo-suave);
+  border: 1px solid var(--balao-voce-borda);
+  border-radius: 6px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--petroleo-escuro);
 }
-.pipeline-desc { margin: 0; font-size: 0.8125rem; color: var(--tinta); line-height: 1.4; }
+.pipeline-desc { margin: 0; font-size: 0.8125rem; color: var(--tinta); line-height: 1.45; }
 
-.secao { scroll-margin-top: 16px; background: var(--superficie); border: 1px solid var(--filete); border-radius: var(--raio); padding: 16px; margin-bottom: 16px; box-shadow: var(--sombra); }
-.secao h2 { margin: 0 0 4px; font-size: 1.125rem; line-height: 1.3; letter-spacing: -0.005em; }
+.secao {
+  scroll-margin-top: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--filete);
+  border-radius: var(--raio);
+  padding: clamp(16px, 3vw, 30px);
+  margin-bottom: 16px;
+  box-shadow: var(--sombra);
+}
+.secao h2 { margin: 0 0 4px; font-size: 1.35rem; line-height: 1.3; letter-spacing: -0.01em; }
 .secao h3 { margin: 16px 0 6px; font-size: 0.9375rem; font-weight: 700; color: var(--tinta-2); }
 .secao p { margin: 8px 0 0; max-width: 65ch; }
 .secao .meta { margin: 0 0 10px; font-size: 0.8125rem; color: var(--tinta-2); }
@@ -107,7 +157,7 @@
 .tabela-metricas { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .secao .legenda { margin: 0 0 6px; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .tabela-metricas th, .tabela-metricas td { padding: 8px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--filete); }
-.tabela-metricas thead th { font-size: 0.8125rem; font-weight: 700; color: var(--tinta-2); white-space: nowrap; }
+.tabela-metricas thead th { font-size: 0.8125rem; font-weight: 700; color: var(--tinta-2); white-space: nowrap; background: var(--superficie-apoio); }
 .tabela-metricas tbody th { font-weight: 600; }
 .tabela-metricas td.num { white-space: nowrap; font-weight: 600; }
 .tabela-metricas td.longo { white-space: normal; min-width: 9rem; }
@@ -118,6 +168,13 @@
 
 .pagina-metricas code { font-size: 0.875em; }
 
-@media (max-width: 520px) {
-  .secao { padding: 14px 12px; }
+@media (hover: hover) and (pointer: fine) {
+  .atalho-secao:hover { background: var(--petroleo-suave); border-color: var(--petroleo); }
+}
+
+@media (max-width: 620px) {
+  .kpi-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-cartao { padding: 12px; }
+  .secao { padding: 14px; }
+  .resumo-pose { width: 40px; height: 60px; }
 }

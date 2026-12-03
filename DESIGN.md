@@ -1,22 +1,26 @@
 ---
 name: Lina Responde
-description: Chat de uma tela que se lê como boletim estatístico genérico; toda resposta fecha numa linha de fonte com a data de referência.
+description: Assistente de compliance com contexto de vigência, fontes verificáveis e encaminhamento humano.
 colors:
-  petroleo: "#0e4a5a"
-  petroleo-escuro: "#0a3b48"
-  petroleo-suave: "#dcebef"
-  ground: "#eef2f5"
+  petroleo: "#164e48"
+  petroleo-escuro: "#123b36"
+  petroleo-medio: "#22635a"
+  petroleo-suave: "#e4f0eb"
+  petroleo-tint: "#edf6f1"
+  ground: "#f4f7f5"
   superficie: "#ffffff"
-  tinta: "#14232b"
-  tinta-2: "#425862"
-  tinta-3: "#566a74"
-  filete: "#cfd9df"
-  filete-forte: "#9fb1bb"
+  superficie-citacao: "#f2f7f4"
+  superficie-apoio: "#f8faf8"
+  superficie-palco: "#edf5ef"
+  tinta: "#182c27"
+  tinta-2: "#3b5149"
+  tinta-3: "#50645c"
+  filete: "#dce6e0"
+  filete-forte: "#8fa79a"
+  palco-inicio: "#e9f4eb"
+  palco-fim: "#d1e7db"
   foco: "#1558b0"
   sobre-petroleo: "#ffffff"
-  sobre-petroleo-2: "rgba(255, 255, 255, 0.9)"
-  sobre-petroleo-borda: "rgba(255, 255, 255, 0.72)"
-  sobre-petroleo-hover: "rgba(255, 255, 255, 0.16)"
   ok-fundo: "#e4f3ea"
   ok-tinta: "#14532d"
   ok-borda: "#8fc4a5"
@@ -50,6 +54,12 @@ typography:
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  subtitulo-secao:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
+    lineHeight: 1.3
     letterSpacing: "-0.01em"
   avatar:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
@@ -85,13 +95,13 @@ rounded:
   canto: "2px"
   sm: "6px"
   md: "8px"
-  raio: "10px"
+  raio: "14px"
   pill: "999px"
 spacing:
-  espaco: "16px"
-  espaco-compacto: "12px"
+  espaco: "clamp(20px, 3vw, 44px)"
+  espaco-compacto: "14px"
   sm: "8px"
-  medida: "52rem"
+  medida: "58rem"
 components:
   button-primary:
     backgroundColor: "{colors.petroleo}"
@@ -112,14 +122,14 @@ components:
     height: "44px"
   atalho-ativo:
     backgroundColor: "{colors.petroleo-suave}"
-  exemplo-chip:
+  exemplo:
     backgroundColor: "{colors.superficie}"
-    textColor: "{colors.petroleo-escuro}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
+    textColor: "{colors.tinta}"
+    rounded: "12px"
+    padding: "12px 38px 12px 14px"
     height: "44px"
   citacao-chip:
-    backgroundColor: "#f3f8fa"
+    backgroundColor: "{colors.superficie-citacao}"
     textColor: "{colors.petroleo-escuro}"
     rounded: "{rounded.pill}"
     padding: "4px 12px"
@@ -178,35 +188,14 @@ components:
 
 ## Overview
 
-**Creative North Star: "O Boletim de Fonte"**
-
-A tela se lê como um boletim estatístico oficial genérico: sóbria, em grade, com numerais tabulares e filetes finos. Cada resposta fecha numa linha de fonte com a data de referência, e essa linha é a assinatura do sistema. Não existe marca institucional: nenhum brasão, logo, faixa ou cor de órgão real (IBGE, Banco Central, gov.br) nem identidade da Glina. O cenário é fictício e o rodapé diz isso em todas as telas.
-
-A densidade é de ferramenta de trabalho (modo Operate): uma coluna de 52rem, cabeçalho petróleo, faixa de data, conversa rolável, compositor e rodapé fixos. A cor só entra quando carrega significado de estado; o resto é petróleo, cinza-azulado e branco. A abstenção é tratada como acerto, com texto afirmativo e cor âmbar, nunca vermelha.
-
-**Key Characteristics:**
-- Cabeçalho petróleo profundo sobre fundo cinza-azulado claro, superfícies brancas com filete de 1px.
-- Fonte do sistema apenas, numerais tabulares no corpo inteiro.
-- Cinco estados de selo, cada um com cor e ícone SVG próprios; cor nunca é o único sinal (o selo sempre traz rótulo em texto).
-- Plano: profundidade por filete e tom, uma única sombra mínima no balão.
-- Alvos de toque de 44px nos controles primários (chips de citação com 36px, 44px em ponteiro grosso).
+A conversa é o ponto de entrada. A Lina apresenta o cenário nas boas-vindas e as sugestões oferecem perguntas sobre resgate, taxas, cadastro, lacunas da base e proteção das fontes. Data, documentos e protocolos ficam juntos. Cada resposta mostra a referência e os itens usados. O rodapé de todas as telas identifica o cenário fictício.
 
 ## Colors
 
-Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de estado (fundo, tinta, borda) que existem para dar função à cor.
-
-### Primary
-- **Petróleo Profundo** (`--petroleo`): cabeçalho, avatar, botão Perguntar, borda dos chips de exemplo e de citação. É a única cor de marca.
-- **Petróleo Escuro** (`--petroleo-escuro`): hover do botão, texto de chips e links, data ativa.
-- **Petróleo Suave** (`--petroleo-suave`): fundo do balão do visitante, atalho/chip ativo ou em hover, seleção de texto, botão desabilitado.
-
-### Neutral
-- **Ground Cinza-Azulado** (`--ground`): fundo da página.
-- **Superfície Branca** (`--superficie`): balões da Lina, faixa de data, compositor, rodapé, campos.
-- **Tinta** (`--tinta`): texto principal, quase preto azulado. **Tinta 2** (`--tinta-2`) para rótulos e linha de fonte; **Tinta 3** (`--tinta-3`) para ajuda, contador, placeholder e origem do trecho.
-- **Filete** (`--filete`): divisórias e bordas de balão. **Filete Forte** (`--filete-forte`): bordas de campos e botões, fio superior do compositor.
-- **Foco Azul** (`--foco`): anel de foco `:focus-visible` de 3px com offset de 2px, em todo elemento interativo.
-- **Sobre o Petróleo** (`--sobre-petroleo`, `-2`, `-borda`, `-hover`): texto branco, subtítulo a 90%, contorno a 72% e hover a 16% sobre o cabeçalho e os botões cheios. É o único branco fora de `--superficie`.
+- **Petróleo** (`--petroleo`) é a cor do botão de envio. O tom escuro aparece em títulos, links e na versão ativa do regulamento. O tom suave indica o item selecionado e o balão do visitante.
+- **Neutros** (`--ground` e `--superficie`) distinguem o contexto da conversa, os cartões e a navegação. `--tinta`, `--tinta-2` e `--tinta-3` dão hierarquia ao texto.
+- **Boas-vindas** usam tons de verde claro e anéis atrás da ilustração. Os tons também aparecem no cartão de acesso da equipe.
+- **Contornos** usam `--filete` e `--filete-forte`. O foco visível usa `--foco` com 3px e offset de 2px. Botões preenchidos usam `--sobre-petroleo`.
 
 ### Estado (fundo / tinta / borda)
 - **Verde, resposta com fonte** (`--ok-*`): selo "Resposta com fonte".
@@ -220,7 +209,7 @@ Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de est
 
 **The Vermelho Só Quebra Rule.** `--erro-*` aparece apenas quando a rede ou o servidor falham Pergunta recusada, fora das regras ou sem evidência não é erro.
 
-**The Sem Brasão Rule.** O gênero boletim é vocabulário de estrutura (fonte, referência, filetes), não de identidade. Sem logo, brasão, faixa ou cor de IBGE, Banco Central, gov.br ou da Glina.
+**Identidade.** A Lina identifica o assistente. A paleta e a navegação são próprias do projeto.
 
 **The Cor Com Função Rule.** Cada cor de estado vem acompanhada de ícone e rótulo em texto; não se usa cor de estado como decoração.
 
@@ -232,7 +221,7 @@ Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de est
 **Character:** neutra e administrativa, com `font-variant-numeric: tabular-nums` no corpo para datas, versões e contadores alinharem como em tabela. A hierarquia vem de peso (400, 600, 700) e tamanho, não de família.
 
 ### Hierarchy
-- **Title** (700, 1.5rem, 1.625rem a partir de 720px, 1.375rem até 520px; line-height 1.2; tracking -0.01em): "Lina Responde" no cabeçalho.
+- **Títulos** usam 1.125rem na marca, 2 a 3.15rem nas páginas de avaliação e equipe e 2.4 a 4.25rem nas boas-vindas do chat. Os indicadores usam 2 a 3rem.
 - **Body** (400, 1rem, 1.5): texto da resposta, limitado a `max-width: 65ch`.
 - **Trecho** (400, 0.9375rem): texto citado do documento; também o subtítulo do cabeçalho.
 - **Control** (400, 0.875rem): atalhos, chips de exemplo, notas, data ativa (600).
@@ -242,63 +231,62 @@ Paleta contida: um petróleo de marca, neutros azulados e cinco famílias de est
 ### Named Rules
 **The Só Sistema Rule.** Nada de webfonts, nem para o título. A pilha `--fonte` é a única família.
 
-**The Passo Curto Rule.** A escala é de passos curtos em rem (0.75, 0.8125, 0.875, 0.9375, 1, 1.5 a 1.625). Novo texto escolhe um desses degraus em vez de inventar tamanho.
+Textos de interface usam passos entre 0.75 e 1rem. Títulos e indicadores têm escalas próprias.
 
 ## Layout
 
-Uma coluna centralizada com `--medida` (52rem) e gutter lateral `--espaco` (16px; 12px abaixo de 520px). O corpo é uma grade de três linhas (`minmax(0,1fr) auto auto`) em 100dvh: a área rolável (cabeçalho, faixa de data, conversa) ocupa o espaço, o compositor e o rodapé ficam fixos embaixo. Em telas de 720px ou mais a faixa "Data de referência" fica sticky no topo da rolagem. Ritmo vertical em 8, 10, 12, 14, 16 e 20px. Balões da Lina ocupam a largura; o do visitante tem no máximo 85% e alinha à direita. O bloco "antes e agora" usa duas colunas iguais (uma coluna abaixo de 520px). A linha de fonte põe "Referência: data" à direita, e quebra para linha própria em telas estreitas. Em ponteiro grosso a dica de teclado some e os chips de citação sobem para 44px.
+Uma barra de navegação, uma área rolável e um rodapé ocupam a altura da janela. No chat, o compositor fica visível abaixo da conversa. A área rolável combina a barra lateral de contexto com uma coluna de conversa de até 58rem. Até 800px, o contexto entra no início da rolagem. Até 540px, os atalhos ficam lado a lado, as sugestões usam duas colunas e o compositor abre espaço para o campo exibindo o microfone como ícone com rótulo acessível. A data da consulta aparece no balão do visitante e junto às fontes. Em ponteiros grossos, os controles de resposta ganham alvo de 44px.
 
 ## Elevation & Depth
 
-Plano por padrão. A profundidade vem de filetes de 1px e de troca de tom (branco sobre cinza-azulado), não de sombras. A única sombra é a do balão (`box-shadow: 0 1px 2px rgba(20,35,43,0.08)`), quase imperceptível, só para assentar a superfície sobre o fundo.
-
-### Named Rules
-**The Filete Antes da Sombra Rule.** Separe com filete (`--filete` ou `--filete-forte`) e tom. Não acrescente novas sombras; a do balão é o teto.
+Filetes e tons definem os limites das superfícies. A sombra discreta `--sombra` assenta balões, cartões e o compositor.
 
 ## Shapes
 
-Cantos suaves e consistentes: 6px em campo de data e atalhos, 8px em caixa de texto, botão enviar, notas e trecho, `--raio` (10px) nos balões, pílula (999px) em selos, chips de exemplo e de citação, círculo no avatar. O balão tem um canto de 2px apontando para quem fala (superior esquerdo na Lina, inferior direito no visitante). Bordas sempre de 1px; o anel de foco é a exceção (3px).
+O palco de boas-vindas usa 24px de raio, os cartões de mensagem usam `--raio` (14px), as sugestões usam 12px e os campos usam 8px. O balão tem um canto de 2px orientado para quem fala. Selos e citações têm formato de pílula.
 
 ## Components
 
 ### Buttons
 - **Enviar (Perguntar):** petróleo cheio, texto branco, 8px de raio, 44px de altura, padding 0 18px, ícone de seta SVG à direita. Hover: `--petroleo-escuro`. Desabilitado: fundo `--petroleo-suave`, texto `--tinta-3`. Fica no canto inferior direito do compositor.
-- **Atalhos de data:** brancos, borda `--filete-forte`, 6px de raio, 44px. Hover e `aria-pressed="true"` usam `--petroleo-suave` com borda `--petroleo`; o pressionado ganha peso 600. Rótulos: "Hoje", "15/09/2026 (regra antiga)", "10/01/2027 (regra futura)".
+- **Atalhos de data** indicam Hoje, Regra antiga e Regra futura. O selecionado usa `aria-pressed`, fundo petróleo suave e borda.
 
-### Chips
-- **Exemplo:** pílula branca com borda petróleo, com uma etiqueta ao lado do texto dizendo o que a pergunta testa (regra vigente, cálculo e taxa, fora da base, tentativa de manipulação, cadastro): pílula de 0.75rem em 600 nas famílias de estado, verde (`--ok-*`) para o que a Lina responde com fonte, âmbar (`--enc-*`) para o que ela encaminha e ardósia-violeta (`--fora-*`) para pedido fora das regras, de modo que a etiqueta antecipa o selo da resposta; texto `--petroleo-escuro`, 44px; hover em `--petroleo-suave`; desabilitado a 55% de opacidade. Depois da primeira pergunta ficam recolhidos num `details` "Perguntas de exemplo" acima do compositor.
+### Sugestões e citações
+
+- **Sugestão de pergunta** mostra o assunto, a pergunta completa e uma seta de ação. Após o primeiro envio, a introdução dá lugar à conversa e os exemplos ficam sob “Perguntas de exemplo”, acima do compositor. “Limpar conversa” restaura a introdução.
 - **Citação:** pílula (36px) com borda petróleo e chevron SVG que gira ao abrir (`aria-expanded`). Abre o trecho citado logo abaixo, em painel de 8px de raio com título, texto e origem.
 
 ### Selo de estado
 Pílula com ícone SVG e rótulo: "Resposta com fonte" (verde), "Encaminhado para a equipe" (âmbar), "Pedido fora das regras" (ardósia-violeta), "Resposta" (azul), e para falhas "Sem conexão com o servidor" e "Indisponível" (vermelho). Fica no cabeçalho da resposta.
 
-### Balões e avatar
-Balão da Lina: branco, filete, 14px 16px de padding. Balão do visitante: `--petroleo-suave` com borda `#b7d3db`. Avatar "L" em círculo petróleo de 36px (32px em telas estreitas), com `--avatar-imagem` como ponto de troca por imagem. Entrada com fade e 4px de deslocamento em 180ms; desligada em `prefers-reduced-motion`.
+### Balões, avatar e poses da Lina
+Balão da Lina: branco, filete, 16px 18px de padding. Balão do visitante: `--petroleo-suave` com borda `--balao-voce-borda`. O avatar usa o retrato oficial da Lina (`/assets/lina/lina-rosto.png`, PNG transparente com proporções e cores preservadas: azul-petróleo no macacão, laranja queimado nos óculos e tênis, marrom no cabelo e bege na pele) em moldura circular de 40px (32px em telas estreitas). O retrato também identifica as três páginas na navegação. Nas boas-vindas, o palco interativo exibe `lina-ola.png` e alterna suavemente para `lina-explicando`, `lina-cofrinho`, `lina-alerta`, `lina-bracos-cruzados`, `lina-prancheta`, `lina-pensando` ou `lina-comparando` conforme o cenário explorado ou a troca de data; a consulta exibe `lina-pensando`, cada resposta traz a pose correspondente à ação/mudança e o retorno positivo ("Ajudou") celebra com `lina-comemorando`. `/painel` e `/metricas` usam `lina-prancheta` e `lina-comemorando` nos resumos e estados vazios. Entrada e transições usam `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, feedback tátil `scale(0.98)` em `:active`, hover restrito a `(hover: hover) and (pointer: fine)` e desligamento completo em `prefers-reduced-motion`.
 
 ### Linha de fonte (componente-assinatura)
-Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"; nos demais estados, "nenhum item citado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Sem citação, mostra um texto discreto de ausência de fonte, mas a linha existe. É o que faz a tela ler-se como boletim.
+Fecha toda resposta: filete superior, rótulo "Fonte:" (ou "Fontes:") em 700 (em "Encaminhado para a equipe" o rótulo é "Base consultada:", e sem citação o texto de ausência é "nenhum item encontrado"; nos demais estados, "nenhum item citado"), chips de citação, e "Referência: dd/mm/aaaa" alinhado à direita. Quando a busca não encontra fonte, a linha registra isso.
 
 ### Notas e antes/agora
 Nota âmbar com ícone para o encaminhamento; nota discreta sem moldura para observações secundárias. O aviso "Esta regra mudou" (V1) aparece por citação, abaixo da linha de fonte: bloco azul informativo discreto, título em 700 com o item em peso normal e uma linha "Antes (v…, vigência): trecho · Agora (desde data): trecho" com os rótulos em 700. Só existe quando a citação traz `mudanca`.
 
 ### Protocolo, histórico, feedback e voz (X1–X4)
-- **Acompanhar protocolo:** botão de contorno no cabeçalho do chat (ao lado do atalho "Como é avaliada") abre um cartão de consulta (protocolo + código de acesso) logo abaixo da faixa de data; o status usa os mesmos selos do painel (âmbar "Aguardando", verde "Respondido pela equipe") e a resposta da equipe vem num bloco verde. Na abstenção, a nota âmbar traz o código de acesso em texto, o link "Acompanhar este protocolo" e os botões "Copiar código" e "Copiar link".
-- **Reperguntar na nova data e vitrine da base:** quando a data de referência muda após uma pergunta, uma barra azul discreta oferece "Repetir última pergunta nesta data" em um clique; ao lado dos atalhos de data, "Documentos da base (7 fictícios)" resume famílias e vigências do cenário.
+- **Acompanhar protocolo:** o botão no contexto do chat abre o cartão com número do protocolo e código de acesso acima da conversa; o status usa os mesmos selos do painel (âmbar "Aguardando", verde "Respondido pela equipe") e a resposta da equipe vem num bloco verde. Na abstenção, a nota âmbar traz o código de acesso em texto, o link "Acompanhar este protocolo" e os botões "Copiar código" e "Copiar link".
+- **Reperguntar na nova data e vitrine da base:** quando a data de referência muda após uma pergunta, uma barra acima do compositor oferece "Repetir última pergunta nesta data" em um clique. Ao lado dos atalhos de data, "Documentos da base (7 fictícios)" resume famílias e vigências do cenário.
 - **Histórico de versões e aviso de mudança:** o painel do trecho citado abre imediatamente abaixo da linha de fonte (acima do bloco "Esta regra mudou"), e tanto o aviso de mudança quanto a linha do tempo de versões destacam números alterados em `<mark>`, nunca só por cor.
 - **Ações da resposta e limpeza:** faixa tracejada discreta abaixo da linha de fonte com "Ajudou"/"Não ajudou" (`aria-pressed`, ícones SVG monocromáticos) e "Ouvir" à direita; "Não ajudou" abre um campo opcional de 300 caracteres com contador e o aviso "Não escreva dados pessoais". Acima do compositor, "Limpar conversa" restaura o estado inicial ao lado dos exemplos recolhidos.
-- **Ditar:** botão de contorno ao lado de "Perguntar"; abaixo de 520px os dois descem para a linha de baixo do campo. Só aparece se o navegador suporta a Web Speech API.
+- **Ditar:** botão de contorno ao lado de "Perguntar". Em telas estreitas, aparece como ícone com rótulo acessível. Só aparece se o navegador suporta a Web Speech API.
 
 ### Área da equipe (painel)
-Página própria (`/painel`, título "Área da equipe") no mesmo sistema do chat, em Operate: cabeçalho petróleo igual ao das outras páginas ("Voltar ao chat" acima do título e botões `botao-topo`), com "Como é avaliada" e, só depois de entrar, "Atualizar" e "Sair", conteúdo mais largo (72rem) porque o log é uma tabela de 8 colunas. Antes do token, um cartão de acesso com um campo de senha. Abas em pílula como os chips (ativa em `--petroleo-suave`, contagem em pílula branca), cartões brancos com filete e a sombra do balão: protocolo em 700, selo "Pendente" (âmbar, a mesma família do encaminhamento) ou "Respondido" (verde), horário à direita, pergunta, linha de data e motivo, e o campo "Nota" com o botão primário "Marcar como respondido". A nota registrada aparece em verde, e um aviso azul junto do campo lembra que a nota será lida pela pessoa que consultar o protocolo. Abas Retornos (taxa de "ajudou" em n/N e cartões dos "não ajudou") e Uso (números grandes em n/N com a frase por extenso, latência p50/p95, modelos, bloqueios e a tabela "Lacunas da base", com seletor de janela). O log é tabela com cabeçalho em 700, selos de ação nas mesmas cores do chat (verde, âmbar, ardósia-violeta), sem quebra de linha nos selos e rolagem horizontal só se faltar largura. Vermelho só para erro de token ou de rede.
+A tela de acesso combina o formulário de token e a Lina com prancheta. Após entrar, “Atualizar” e “Sair” aparecem abaixo do título. As abas reúnem pendentes, respondidos, últimas respostas, retornos, uso e incidentes. O conteúdo chega a 76rem para acomodar as tabelas. A nota pública da equipe e os estados pendente e respondido usam as mesmas cores do chat.
 
 ### Página de métricas
-Página própria e pública (`/metricas`, "Como a Lina é avaliada") no mesmo sistema, em modo Read: cabeçalho petróleo com "Voltar ao chat" acima do título, coluna de 64rem e cinco seções em cartões brancos com filete e a sombra do balão (desenvolvimento, prompt injection, juiz, holdout, limites). Cada seção abre com uma linha de contexto (data da rodada, modelo, temperatura) e traz tabelas com legenda, cabeçalho em 700 e números em `tabular-nums`. Todo número é n/N, nunca porcentagem sem denominador; a única média (linguagem simples) mostra o N. O holdout ainda não executado usa o selo azul informativo "Ainda não executado" (não é abstenção nem erro). A página lê `/metricas.json` e insere tudo com `textContent`; falha de rede mostra a mensagem em `--erro-*`.
+
+A avaliação pública abre com os principais indicadores em acertos sobre o total, seguida de atalhos para todas as seções. As tabelas incluem a rodada, o modelo e o contexto dos resultados. A página lê `/metricas.json` e insere os textos com `textContent`.
 
 ### Campos
 Data: 44px, 6px de raio, borda `--filete-forte`, `accent-color` e cursor petróleo. Pergunta: textarea de 1 a 9rem, 8px de raio, limite de 500 caracteres com contador "x/500" (âmbar escuro em negrito no limite). Foco: anel `--foco` global.
 
 ### Cabeçalho e rodapé comuns
-As 3 páginas usam o mesmo cabeçalho (`topo-linha`: título e subtítulo à esquerda, `topo-acoes` com `botao-topo` à direita; "Voltar ao chat" acima do título fora do chat) e o mesmo rodapé: a frase "Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais.", uma frase própria da página e os links para as outras páginas, com o repositório por último. Abaixo de 520px a frase própria do painel e das métricas (`.rodape-extra`) recolhe; a do chat (sem recomendação de investimento) fica.
+A navegação branca identifica a Lina à esquerda e indica a página ativa à direita. O rodapé identifica a simulação do Hacklab Glina 2026, explica o escopo da página e oferece o link para o repositório. Em telas estreitas, a navegação principal concentra os destinos do chat.
 
 ### Estados
 Cada componente que carrega dados tem os estados abaixo. A redação segue `docs/guia-de-estilo.md`: carregando no gerúndio com "…", vazio dizendo quando deixa de estar, erro com o que fazer.
@@ -339,8 +327,7 @@ A Lina é calma, didática e direta: primeira pessoa, "você", frases curtas, se
 - **Don't** usar brasão, logo, faixa ou cor de órgão real (IBGE, Banco Central, gov.br) nem identidade visual da Glina.
 - **Don't** carregar webfonts nem trocar a pilha do sistema.
 - **Don't** inserir conteúdo da API ou do visitante com `innerHTML`.
-- **Don't** adicionar sombras além da do balão, nem bolhas coloridas por remetente, nem avatar de robô.
 - **Don't** usar cor de estado como decoração fora do seu significado.
 
 ---
-Nota de tokens: as superfícies auxiliares e a borda do balão do visitante estão tokenizadas em `:root` (`--superficie-citacao`, `--superficie-apoio` e `--balao-voce-borda`), assim como o branco sobre o petróleo (`--sobre-petroleo*`) e a sombra (`--sombra`). `painel.css` e `metricas.css` não declaram cor. A escala de tipos é de passos curtos em `rem`.
+Nota de tokens: as superfícies auxiliares e a borda do balão do visitante estão tokenizadas em `:root` (`--superficie-citacao`, `--superficie-apoio` e `--balao-voce-borda`), assim como o branco sobre o petróleo (`--sobre-petroleo`) e a sombra (`--sombra`). `painel.css` e `metricas.css` não declaram cor. A escala de tipos é de passos curtos em `rem`.

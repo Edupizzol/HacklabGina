@@ -9,8 +9,21 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const LinaVoz = window.LinaVoz || null;
 
+  const DICA_BOAS_VINDAS_PADRAO = 'As perguntas usam a data de referência selecionada.';
+
+  const POSES_LINA = {
+    ola: { src: '/assets/lina/lina-ola.png', w: 38, h: 57 },
+    pensando: { src: '/assets/lina/lina-pensando.png', w: 52, h: 78 },
+    explicando: { src: '/assets/lina/lina-explicando.png', w: 38, h: 57 },
+    comparando: { src: '/assets/lina/lina-comparando.png', w: 38, h: 57 },
+    alerta: { src: '/assets/lina/lina-alerta.png', w: 38, h: 57 },
+    bracosCruzados: { src: '/assets/lina/lina-bracos-cruzados.png', w: 38, h: 53 },
+    cofrinho: { src: '/assets/lina/lina-cofrinho.png', w: 38, h: 57 },
+    prancheta: { src: '/assets/lina/lina-prancheta.png', w: 38, h: 57 },
+    comemorando: { src: '/assets/lina/lina-comemorando.png', w: 38, h: 57 },
+  };
+
   const $ = (id) => document.getElementById(id);
-  const rolagem = $('rolagem');
   const mensagens = $('mensagens');
   const formulario = $('formulario');
   const campoPergunta = $('pergunta');
@@ -28,6 +41,8 @@
   const textoReperguntar = $('reperguntar-texto');
   const botaoReperguntar = $('botao-reperguntar');
   const boasVindas = $('boas-vindas');
+  const imgBoasVindas = $('lina-boas-vindas-img');
+  const dicaBoasVindas = $('lina-boas-vindas-dica');
   const botaoAbrirProtocolo = $('abrir-protocolo');
   const botaoFecharProtocolo = $('fechar-protocolo');
   const painelProtocolo = $('painel-protocolo');
@@ -47,6 +62,8 @@
   let contadorFeedback = 0;
   let ultimaPergunta = '';
   let ultimaDataPergunta = '';
+  let poseAtualBoasVindas = 'ola';
+  let temporizadorPose = null;
 
   /* ---------- utilidades ---------- */
 
@@ -57,6 +74,43 @@
     for (const [nome, valor] of Object.entries(opcoes.attrs || {})) no.setAttribute(nome, valor);
     for (const filho of filhos) if (filho) no.appendChild(filho);
     return no;
+  }
+
+  function imagemPoseDecorativa(chavePose, classe = 'resposta-pose-img') {
+    const info = POSES_LINA[chavePose] || POSES_LINA.explicando;
+    return el('img', {
+      classe,
+      attrs: {
+        src: info.src,
+        alt: '',
+        'aria-hidden': 'true',
+        width: String(info.w),
+        height: String(info.h),
+        loading: 'lazy',
+        decoding: 'async',
+      },
+    });
+  }
+
+  function atualizarPalcoBoasVindas(chavePose, dica, destacar = false) {
+    if (!imgBoasVindas || !POSES_LINA[chavePose]) return;
+    if (dicaBoasVindas && dica) {
+      dicaBoasVindas.textContent = dica;
+      dicaBoasVindas.classList.toggle('destacada', Boolean(destacar));
+    }
+    if (poseAtualBoasVindas === chavePose) return;
+    poseAtualBoasVindas = chavePose;
+    const alvoSrc = POSES_LINA[chavePose].src;
+    if (temporizadorPose) clearTimeout(temporizadorPose);
+    if (reduzirMovimento.matches) {
+      imgBoasVindas.setAttribute('src', alvoSrc);
+      return;
+    }
+    imgBoasVindas.classList.add('trocando');
+    temporizadorPose = setTimeout(() => {
+      imgBoasVindas.setAttribute('src', alvoSrc);
+      imgBoasVindas.classList.remove('trocando');
+    }, 90);
   }
 
   const ICONES = {
@@ -97,6 +151,14 @@
   function formatarData(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
     return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+  }
+
+  function resumoVersaoNaData(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return '';
+    if (iso < campoData.min) return '';
+    if (iso <= '2026-09-30') return 'Regulamento v1.0';
+    if (iso <= '2026-12-31') return 'Regulamento v2.0';
+    return 'Regulamento v3.0';
   }
 
   function formatarDataHora(iso) {
@@ -156,6 +218,18 @@
     ]);
   }
 
+  function escolherPoseResposta(dados) {
+    if (!dados) return 'explicando';
+    if (dados.acao === 'abster_e_encaminhar') return 'alerta';
+    if (dados.acao === 'manter_fontes') return 'bracosCruzados';
+    const citacoes = Array.isArray(dados.citacoes) ? dados.citacoes : [];
+    if (citacoes.some((c) => c && c.mudanca)) return 'comparando';
+    const docs = citacoes.map((c) => `${c.doc || ''} ${c.documento || ''}`.toLowerCase()).join(' ');
+    if (docs.includes('taxa')) return 'cofrinho';
+    if (docs.includes('kyc') || docs.includes('cadastr')) return 'prancheta';
+    return 'explicando';
+  }
+
   /* ---------- mensagens ---------- */
 
   function mensagemLina(conteudo, rotuloAria) {
@@ -184,12 +258,22 @@
     const detalhe = dataReferencia
       ? `Conferindo vigência em ${formatarData(dataReferencia)} e citações oficiais.`
       : 'Conferindo vigência e citações oficiais.';
+    const etapas = el('div', { classe: 'consultando-etapas' }, [
+      el('span', { classe: 'consultando-etapa', texto: '1 · Filtro de vigência' }),
+      el('span', { classe: 'consultando-etapa', texto: '2 · Documentos oficiais' }),
+      el('span', { classe: 'consultando-etapa', texto: '3 · Verificador de citações' }),
+    ]);
     const no = mensagemLina([
-      el('p', { classe: 'texto' }, [
-        el('span', { classe: 'pulso-consulta', attrs: { 'aria-hidden': 'true' } }),
-        el('span', { texto: 'A Lina está consultando os documentos…' }),
+      el('div', { classe: 'consultando-layout' }, [
+        imagemPoseDecorativa('pensando', 'consultando-pose'),
+        el('div', { classe: 'consultando-corpo' }, [
+          el('p', { classe: 'texto' }, [
+            el('span', { texto: 'A Lina está consultando os documentos…' }),
+          ]),
+          el('p', { classe: 'consultando-detalhe', texto: detalhe }),
+          etapas,
+        ]),
       ]),
-      el('p', { classe: 'consultando-detalhe', texto: detalhe }),
     ], 'A Lina está consultando os documentos');
     no.classList.add('consultando');
     no.setAttribute('aria-hidden', 'true'); // o aviso falado vem do elemento role="status"
@@ -415,7 +499,7 @@
 
   /* ---------- feedback por resposta (X3) ---------- */
 
-  function blocoFeedback(dados) {
+  function blocoFeedback(dados, onUtilConfirmado) {
     contadorFeedback += 1;
     const sufixo = contadorFeedback;
     const idCampo = `feedback-comentario-${sufixo}`;
@@ -451,7 +535,7 @@
         maxlength: String(MAX_COMENTARIO),
         rows: '2',
         'aria-describedby': `${idAviso} ${idContador}`,
-        placeholder: 'Conte em poucas palavras o que faltou',
+        placeholder: 'Conte em poucas palavras o que faltou…',
       },
     });
     const contadorComentario = el('span', {
@@ -524,6 +608,7 @@
           botaoSim.setAttribute('aria-pressed', String(util));
           botaoNao.setAttribute('aria-pressed', String(!util));
           mostrarStatus('Obrigado pelo retorno');
+          if (util && typeof onUtilConfirmado === 'function') onUtilConfirmado();
           return;
         }
         let mensagem = 'Não consegui enviar seu retorno agora. Tente de novo.';
@@ -622,8 +707,12 @@
 
   function mensagemResposta(dados) {
     const visual = ESTADOS[dados.acao] || ESTADO_PADRAO;
+    const imgPose = imagemPoseDecorativa(escolherPoseResposta(dados), 'resposta-pose-img');
     const conteudo = [
-      el('div', { classe: 'cabecalho-resposta' }, [selo(visual)]),
+      el('div', { classe: 'cabecalho-resposta' }, [
+        selo(visual),
+        el('span', { classe: 'resposta-pose-bloco', attrs: { 'aria-hidden': 'true' } }, [imgPose]),
+      ]),
       ...paragrafosResposta(dados.resposta),
     ];
     if (dados.acao === 'abster_e_encaminhar') {
@@ -654,7 +743,11 @@
     const itensAcoes = [];
     let complementoFeedback = null;
     if (dados.id_resposta) {
-      const fb = blocoFeedback(dados);
+      const fb = blocoFeedback(dados, () => {
+        imgPose.setAttribute('src', POSES_LINA.comemorando.src);
+        imgPose.setAttribute('height', String(POSES_LINA.comemorando.h));
+        if (!reduzirMovimento.matches) imgPose.classList.add('comemorou');
+      });
       itensAcoes.push(fb.botoes);
       complementoFeedback = fb.complemento;
     }
@@ -684,7 +777,12 @@
     const visual = ERROS[tipo] || ERROS.rede;
     const texto = (tipo === 'indisponivel' && textoServidor) || visual.texto || textoServidor;
     return mensagemLina([
-      el('div', { classe: 'cabecalho-resposta' }, [selo(visual)]),
+      el('div', { classe: 'cabecalho-resposta' }, [
+        selo(visual),
+        el('span', { classe: 'resposta-pose-bloco', attrs: { 'aria-hidden': 'true' } }, [
+          imagemPoseDecorativa('alerta', 'resposta-pose-img'),
+        ]),
+      ]),
       el('p', { classe: 'texto', texto }),
     ], `Aviso da Lina: ${visual.rotulo}`);
   }
@@ -767,8 +865,7 @@
     if (compositorTopoAcoes) compositorTopoAcoes.hidden = false;
     barraExemplos.hidden = false;
     if (botaoLimpar) botaoLimpar.hidden = false;
-    const chamada = boasVindas ? boasVindas.querySelector('.chamada') : document.querySelector('.chamada');
-    if (chamada) chamada.hidden = true; // a chamada falava dos exemplos que acabaram de sair daqui
+    boasVindas.hidden = true;
   }
 
   function limparConversa() {
@@ -780,12 +877,8 @@
     for (const item of Array.from(mensagens.querySelectorAll('.mensagem'))) {
       if (item.id !== 'boas-vindas') item.remove();
     }
-    if (boasVindas) {
-      const balaoBoasVindas = boasVindas.querySelector('.balao');
-      const chamada = boasVindas.querySelector('.chamada');
-      if (chamada) chamada.hidden = false;
-      if (balaoBoasVindas && listaExemplos) balaoBoasVindas.appendChild(listaExemplos);
-    }
+    boasVindas.querySelector('.balao').appendChild(listaExemplos);
+    boasVindas.hidden = false;
     barraExemplos.open = false;
     barraExemplos.hidden = true;
     if (botaoLimpar) botaoLimpar.hidden = true;
@@ -793,6 +886,7 @@
     ultimaPergunta = '';
     ultimaDataPergunta = '';
     atualizarBarraReperguntar();
+    atualizarPalcoBoasVindas('ola', DICA_BOAS_VINDAS_PADRAO, false);
     estado.textContent = 'Conversa limpa.';
     if (!window.matchMedia('(pointer: coarse)').matches) campoPergunta.focus({ preventScroll: true });
   }
@@ -835,13 +929,16 @@
     if (!window.matchMedia('(pointer: coarse)').matches) campoPergunta.focus({ preventScroll: true });
   }
 
-  /* ---------- compositor ---------- */
+  /* ---------- compositor e atalhos de teclado ---------- */
 
   function atualizarCompositor() {
     const tamanho = campoPergunta.value.length;
     contador.textContent = `${tamanho}/${MAX_PERGUNTA}`;
     contador.classList.toggle('limite', tamanho >= MAX_PERGUNTA);
     botaoEnviar.disabled = enviando || campoPergunta.value.trim() === '';
+    if (barraExemplos && barraExemplos.hidden && tamanho > 0) {
+      atualizarPalcoBoasVindas('pensando', 'Pronta para conferir sua dúvida nos documentos vigentes.', true);
+    }
     if (tamanho === 0) {
       campoPergunta.style.height = '';
       return;
@@ -857,12 +954,34 @@
       formulario.requestSubmit();
     }
   });
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key !== '/' || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+    const ativo = document.activeElement;
+    const tag = ativo ? ativo.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ativo && ativo.isContentEditable)) return;
+    evento.preventDefault();
+    campoPergunta.focus({ preventScroll: true });
+  });
   formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
     perguntar(campoPergunta.value);
   });
 
   for (const botao of document.querySelectorAll('.exemplo')) {
+    const mostrarPrevia = () => {
+      if (!barraExemplos.hidden) return;
+      const pose = botao.dataset.pose || 'explicando';
+      const dica = botao.dataset.dica || DICA_BOAS_VINDAS_PADRAO;
+      atualizarPalcoBoasVindas(pose, dica, true);
+    };
+    const restaurarPrevia = () => {
+      if (!barraExemplos.hidden || campoPergunta.value.length > 0) return;
+      atualizarPalcoBoasVindas('ola', DICA_BOAS_VINDAS_PADRAO, false);
+    };
+    botao.addEventListener('pointerenter', mostrarPrevia);
+    botao.addEventListener('focus', mostrarPrevia);
+    botao.addEventListener('pointerleave', restaurarPrevia);
+    botao.addEventListener('blur', restaurarPrevia);
     botao.addEventListener('click', () => {
       if (enviando) return;
       campoPergunta.value = botao.querySelector('.exemplo-texto').textContent;
@@ -871,27 +990,63 @@
     });
   }
 
-  /* ---------- data de referência ---------- */
+  /* ---------- data de referência e vitrine interativa ---------- */
 
   function valorDoAtalho(botao) {
     return botao.dataset.data === 'hoje' ? hojeEmSaoPaulo() : botao.dataset.data;
   }
 
-  function marcarAtalhos() {
-    dataAtiva.textContent = /^\d{4}-\d{2}-\d{2}$/.test(campoData.value) ? `Regras vigentes em ${formatarData(campoData.value)}` : '';
+  function atualizarVersoesDaBase() {
+    const iso = campoData.value;
+    const valida = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+    for (const botao of document.querySelectorAll('.botao-versao-base')) {
+      const inicio = botao.dataset.inicio || '';
+      const fim = botao.dataset.fim || '';
+      const vigente = valida && (!inicio || iso >= inicio) && (!fim || iso <= fim);
+      botao.classList.toggle('vigente-ativa', vigente);
+      botao.setAttribute('aria-pressed', String(vigente));
+    }
+  }
+
+  function marcarAtalhos(mostrarPoseComparando = false) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(campoData.value)) {
+      const versao = resumoVersaoNaData(campoData.value);
+      dataAtiva.textContent = versao
+        ? `${versao} vigente em ${formatarData(campoData.value)}`
+        : 'Sem regulamento vigente nesta data';
+    } else {
+      dataAtiva.textContent = '';
+    }
     for (const botao of document.querySelectorAll('.atalho')) {
       botao.setAttribute('aria-pressed', String(valorDoAtalho(botao) === campoData.value));
     }
+    atualizarVersoesDaBase();
     atualizarBarraReperguntar();
+    if (mostrarPoseComparando && barraExemplos && barraExemplos.hidden && /^\d{4}-\d{2}-\d{2}$/.test(campoData.value)) {
+      const versao = resumoVersaoNaData(campoData.value);
+      atualizarPalcoBoasVindas(
+        'comparando',
+        `Data ajustada para ${formatarData(campoData.value)} (${versao || 'vigência selecionada'}). Faça uma pergunta para comparar.`,
+        true,
+      );
+    }
   }
 
   for (const botao of document.querySelectorAll('.atalho')) {
     botao.addEventListener('click', () => {
       campoData.value = valorDoAtalho(botao);
-      marcarAtalhos();
+      marcarAtalhos(true);
     });
   }
-  campoData.addEventListener('input', marcarAtalhos);
+  for (const botao of document.querySelectorAll('.botao-versao-base')) {
+    botao.addEventListener('click', () => {
+      const alvo = botao.dataset.irData === 'hoje' ? hojeEmSaoPaulo() : botao.dataset.irData;
+      if (!alvo) return;
+      campoData.value = alvo;
+      marcarAtalhos(true);
+    });
+  }
+  campoData.addEventListener('input', () => marcarAtalhos(true));
   if (botaoReperguntar) {
     botaoReperguntar.addEventListener('click', () => {
       if (ultimaPergunta && !enviando) perguntar(ultimaPergunta);
@@ -916,7 +1071,7 @@
     painelProtocolo.hidden = true;
     if (botaoAbrirProtocolo) {
       botaoAbrirProtocolo.setAttribute('aria-expanded', 'false');
-      botaoAbrirProtocolo.focus({ preventScroll: true });
+      botaoAbrirProtocolo.focus();
     }
   }
 
@@ -1127,7 +1282,7 @@
   }
 
   campoData.value = hojeEmSaoPaulo();
-  marcarAtalhos();
+  marcarAtalhos(false);
   atualizarCompositor();
   lerFragmentoProtocolo();
 })();

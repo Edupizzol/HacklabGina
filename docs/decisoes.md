@@ -2,6 +2,15 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-03 — Redesign da conversa, avaliação e área da equipe
+
+O chat ganhou uma área de contexto para data, documentos e protocolo. As boas-vindas apresentam a Lina e cedem espaço ao histórico após a primeira pergunta. As três telas usam a mesma navegação, paleta verde-petróleo e fontes do sistema. Em telas estreitas, o contexto passa para o início da rolagem e o compositor continua visível. As referências de hierarquia foram DO.er e AI Chatbot Agent Builder, consultadas no Dribbble.
+
+## 2026-12-03 — Integração das 10 poses oficiais da Lina e refinamento anti-slop de UI/UX
+
+- **Mascote oficial (`frontend/assets/lina/`):** incorporadas as 10 poses oficiais do kit do Hacklab Glina em PNG RGBA de 32 bits com fundo transparente, proporções exatas e paleta intacta (azul-petróleo no macacão, laranja queimado nos óculos e tênis, marrom no cabelo e bege na pele), redimensionadas com Lanczos (256×256 para `lina-rosto.png` e 360×540 / 360×498 para corpo inteiro, ~1 MB no total contra 12,6 MB do ZIP bruto). Imagens dentro de `#mensagens` (`role="log"`) usam `alt=""` e `aria-hidden="true"` para não duplicar o anúncio dos `<article>` nem expor `role="img"` dentro da conversa.
+- **Interatividade e anti-slop:** palco interativo nas boas-vindas (troca de pose e dica ao explorar os 5 cenários ou mudar a data), vitrine da base com destaque automático de vigência e troca de data em 1 clique, atalho `/` para focar a caixa de pergunta, eliminação de bordas laterais/superiores decorativas e do ponto pulsante genérico (`0` avisos no `impeccable detect`), alinhamento de linha de base e barras proporcionais sem `%` solto em `/metricas`, e curvas `--ease-out` com feedback tátil `scale(0.98)` restrito a `prefers-reduced-motion: no-preference` e hover em `(hover: hover) and (pointer: fine)`. Sem dependência nova e sem tocar no prompt, busca ou verificador.
+
 ## 2026-12-02 — Guia de estilo, jornadas e consistência entre as telas (X14, #65)
 
 Proposta para o time confirmar no PR (detalhes em `docs/guia-de-estilo.md`):

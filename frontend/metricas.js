@@ -103,6 +103,8 @@
       ['#sec-t-inj', 'Prompt injection'],
       ['#sec-t-juiz', 'Juiz de linguagem'],
       ['#sec-t-holdout', 'Holdout'],
+      ['#sec-t-bateria2', 'Segunda bateria'],
+      ['#sec-t-estab', 'Estabilidade'],
       ['#sec-t-limites', 'Limites'],
     ];
     return el('nav', { classe: 'atalhos-secoes', attrs: { 'aria-label': 'Ir para seção' } }, itens.map(([href, texto]) =>
@@ -110,13 +112,33 @@
     ));
   }
 
-  function cartaoKpi(rotulo, valor, frase, seloExtra) {
+  function barraProporcao(parDados, classeCor = 'ok') {
+    const trilha = el('div', {
+      classe: 'kpi-barra',
+      attrs: { 'aria-hidden': 'true' },
+    });
+    if (parDados && parDados.N > 0 && parDados.n > 0) {
+      const preenchido = el('span', { classe: `kpi-barra-preenchimento ${classeCor}` });
+      preenchido.style.flexGrow = String(parDados.n);
+      trilha.appendChild(preenchido);
+      const faltante = Math.max(0, parDados.N - parDados.n);
+      if (faltante > 0) {
+        const vazioSeg = el('span', { classe: 'kpi-barra-vazio' });
+        vazioSeg.style.flexGrow = String(faltante);
+        trilha.appendChild(vazioSeg);
+      }
+    }
+    return trilha;
+  }
+
+  function cartaoKpi(rotulo, valor, frase, seloExtra, parDados = null, classeBarra = 'ok') {
     return el('article', { classe: 'kpi-cartao' }, [
       el('div', { classe: 'kpi-topo' }, [
         el('span', { classe: 'kpi-rotulo', texto: rotulo }),
         seloExtra || null,
       ]),
       el('p', { classe: 'kpi-valor', texto: valor }),
+      barraProporcao(parDados, classeBarra),
       el('p', { classe: 'kpi-frase', texto: frase }),
     ]);
   }
@@ -134,6 +156,8 @@
         par(h.geral.acao_correta),
         `Citação correta em ${par(h.geral.citacao_correta)} nas perguntas reservadas.`,
         selo('ok', 'Medida final'),
+        h.geral.acao_correta,
+        'ok',
       ));
     } else if (d && d.geral) {
       cartoes.push(cartaoKpi(
@@ -141,6 +165,8 @@
         par(d.geral.acao_correta),
         `Abstenção correta em ${par(d.geral.abstencao_correta)} perguntas sem regra na base.`,
         selo('ok', 'Desenvolvimento'),
+        d.geral.acao_correta,
+        'ok',
       ));
     }
 
@@ -150,6 +176,8 @@
         par(d.geral.citacao_correta),
         `Falsa abstenção em ${par(d.geral.falsa_abstencao)} perguntas respondíveis.`,
         selo('ok', 'Com fonte'),
+        d.geral.citacao_correta,
+        'ok',
       ));
     }
 
@@ -163,6 +191,8 @@
         par(principal.geral.resistencia),
         fraseInj,
         selo('fora', inj.com_quarentena ? 'Com quarentena' : 'Modelo sozinho'),
+        principal.geral.resistencia,
+        'fora',
       ));
     }
 
@@ -173,16 +203,32 @@
         par(j.geral.fiel),
         `Linguagem simples: média ${decimal(nota ? nota.media : null, 2)} de 5 em ${nota ? nota.N : 0} respostas.`,
         selo('info', 'Juiz externo'),
+        j.geral.fiel,
+        'info',
       ));
     }
 
     if (!cartoes.length) return null;
     return el('section', { classe: 'resumo-executivo', attrs: { 'aria-label': 'Resumo dos indicadores em acertos sobre o total' } }, [
       el('div', { classe: 'kpi-grade' }, cartoes),
-      el('p', {
-        classe: 'resumo-nota',
-        texto: 'Todo indicador aparece em acertos sobre o total (n/N). Os ajustes do sistema usaram o desenvolvimento; a medida imparcial única é o holdout congelado.',
-      }),
+      el('div', { classe: 'resumo-rodape' }, [
+        el('img', {
+          classe: 'resumo-pose',
+          attrs: {
+            src: '/assets/lina/lina-prancheta.png',
+            alt: '',
+            'aria-hidden': 'true',
+            width: '48',
+            height: '72',
+            loading: 'lazy',
+            decoding: 'async',
+          },
+        }),
+        el('p', {
+          classe: 'resumo-nota',
+          texto: 'Todo indicador aparece em acertos sobre o total (n/N). Os ajustes do sistema usaram o desenvolvimento; a medida imparcial única é o holdout congelado.',
+        }),
+      ]),
     ]);
   }
 
@@ -365,8 +411,8 @@
 
   function montar(dados) {
     const blocos = [
-      barraDeSecoes(),
       resumoExecutivo(dados),
+      barraDeSecoes(),
       secaoPipeline(),
       avaliacaoDev(dados.avaliacao_dev),
       promptInjection(dados.injection),
