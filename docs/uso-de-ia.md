@@ -4,6 +4,7 @@ Registro para a declaração obrigatória de uso de IA. Uma linha por uso releva
 
 | Data | Ferramenta | Tarefa | O que a pessoa revisou/decidiu |
 | --- | --- | --- | --- |
+| 2026-12-04 | Claude Code (Opus) | `limparTextoResposta` no chat (tira `doc="…"`, `versao="…"`, `item="…"` e `.md` soltos da resposta exibida e falada) e 3 testes E2E sem LLM | Pendente: revisão do Edu no PR (regex e casos que não devem mudar) |
 | 2026-12-03 | Claude Code (Opus) + VoiceStudio (OmniVoice, local) | Voz de estúdio: desenho da voz, `scripts/voz_lina.py` (aquecimento, texto falado pelo `voz.js`, geração e montagem do MP3), áudio no `voz.js` com fallback e 4 testes E2E | O Heitor escolheu a voz entre 3 candidatas ouvindo, e revisou os textos aquecidos antes da geração |
 | 2026-12-03 | Claude Code (Opus) | Cache de respostas da API (`cache_respostas.py`, `responder(usar_cache=...)`, métodos no armazenamento, 27 testes) para a voz de estúdio | Plano e decisões (chave sem data, travas, fora do eval) aprovados pelo Heitor. Revisão cruzada pelo Copilot: 1 achado (pergunta dependente do tempo) corrigido com teste |
 | 2026-12-03 | Claude Code (Opus) | Voz da Lina: `escolherVoz`, `textoParaFala`, fila de frases, seletor "Voz da Lina", testes em `e2e/test_voz.py` e docs (só frontend) | Pedido pelo Edu; capturas conferidas em 1280px e 390px; axe sem violações; pendente: ouvir no Edge e no Chrome reais e rodar o Lighthouse |

@@ -1,6 +1,6 @@
 # Estado atual
 
-Atualizado em: 03/12/2026
+Atualizado em: 04/12/2026
 
 ## Feito
 
@@ -55,10 +55,11 @@ Atualizado em: 03/12/2026
 
 - Redesign das três telas (03/12, PR #69): conversa com contexto de vigência próprio, sugestões por assunto, compositor responsivo, navegação compartilhada, avaliação com indicadores em destaque e área da equipe com acesso e abas mais claros.
 - Voz da Lina (03/12, branch `fix/voz-da-lina`): voz feminina pt-BR mais natural do navegador, texto preparado para a fala em frases curtas, seletor "Voz da Lina" e dica para eSpeak; só frontend, 7 testes em `e2e/test_voz.py`.
+- Cache de respostas na API (PR #71) e voz de estúdio nas 6 perguntas de exemplo, com fallback para a voz do navegador (PR #72).
 
 ## Em andamento
 
-- Voz de estúdio da Lina (04/12, branch `feat/voz-estudio`): 6 áudios das perguntas de exemplo, gerados no VoiceStudio, com fallback para a voz do navegador e o script `scripts/voz_lina.py`. Aguardando PR.
+- Limpeza do texto técnico de citação nas respostas (04/12, branch `fix/limpa-citacao-tecnica`): `limparTextoResposta` em `frontend/app.js`, na tela e na voz; só frontend, 3 testes em `e2e/test_limpa_citacao.py`. Aguardando merge.
 
 ## Próximos passos
 
