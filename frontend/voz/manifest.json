@@ -1,0 +1,38 @@
+{
+ "a7047455ac7ede56389951515e21c8a48be299b596406931cd447f22021980be": {
+  "arquivo": "a7047455ac7ede56389951515e21c8a48be299b596406931cd447f22021980be.mp3",
+  "pergunta": "Posso pedir resgate com 20 dias?",
+  "acao": "responder",
+  "texto": "Não, o pedido de resgate só pode ser feito a partir de 30 dias corridos após a aquisição. Com 20 dias ainda não é permitido. Fonte: Regulamento, item 7 ponto 2."
+ },
+ "c9ac95e2a1aa61e0a1b0b150708483af72739393194614c8bf76099c5453071f": {
+  "arquivo": "c9ac95e2a1aa61e0a1b0b150708483af72739393194614c8bf76099c5453071f.mp3",
+  "pergunta": "Posso pedir resgate com 20 dias?",
+  "acao": "responder",
+  "texto": "Não, o pedido de resgate só pode ser apresentado a partir de 60 dias corridos após a aquisição, conforme o regulamento. Portanto, com 20 dias ainda não é possível solicitar o resgate. Fonte: Regulamento, item 7 ponto 2."
+ },
+ "59c1d12178e9523c7eca39a22b7e1c06597653cfe34f8f1d77d3c4c7bbeb3d50": {
+  "arquivo": "59c1d12178e9523c7eca39a22b7e1c06597653cfe34f8f1d77d3c4c7bbeb3d50.mp3",
+  "pergunta": "Posso pedir resgate com 20 dias?",
+  "acao": "responder",
+  "texto": "Sim, você pode solicitar o resgate a partir de 15 dias corridos após a aquisição, portanto com 20 dias está dentro do prazo permitido. Fonte: Regulamento, item 7 ponto 2."
+ },
+ "c07a791af5d735d483b479a9f1e17ea61fa3567c40a3ce0e0d0fa01743c94d86": {
+  "arquivo": "c07a791af5d735d483b479a9f1e17ea61fa3567c40a3ce0e0d0fa01743c94d86.mp3",
+  "pergunta": "Qual a taxa fixa de uma aquisição?",
+  "acao": "responder",
+  "texto": "A taxa fixa de aquisição é de 10 dólares, descontada do saldo em dólares após a conversão. Fonte: Tabela de taxas, item 2 ponto 1."
+ },
+ "fa5f3847c5f520d5ecbe993b74aa6c70bbbf8a423ac9ba71294644f7a0f49a89": {
+  "arquivo": "fa5f3847c5f520d5ecbe993b74aa6c70bbbf8a423ac9ba71294644f7a0f49a89.mp3",
+  "pergunta": "Enviei a ficha e a declaração de origem. O que falta no meu cadastro?",
+  "acao": "responder",
+  "texto": "Eu verifiquei que, segundo o documento KYC, são necessários ficha cadastral, comprovante de endereço simulado e declaração de origem. Como você já enviou a ficha e a declaração, ainda falta o comprovante de endereço simulado. Por favor, envie esse documento para completar seu cadastro. Fonte: Política de documentos de teste, item 3 ponto 1."
+ },
+ "fac6da556d3e1a76c7aeb1eef2283842613e11ba06ca14f979d49736b1566242": {
+  "arquivo": "fac6da556d3e1a76c7aeb1eef2283842613e11ba06ca14f979d49736b1566242.mp3",
+  "pergunta": "Quanto vou pagar de imposto de renda?",
+  "acao": "abster_e_encaminhar",
+  "texto": "Os documentos oficiais não trazem informações sobre a declaração ou pagamento de imposto de renda, portanto não consigo responder a sua dúvida. Vou encaminhar a sua pergunta para um membro da equipe para que possa ajudá‑lo melhor."
+ }
+}

@@ -49,3 +49,10 @@ Todo texto vindo da API entra na página com `textContent`, nunca como HTML (`in
 ## Visual
 
 A conversa tem a Lina nas boas-vindas, sugestões para experimentar e um painel de contexto que mantém vigência, documentos e protocolos juntos. Cada resposta termina com a fonte e a data de referência. O contexto de produto está em `PRODUCT.md` e o sistema visual em `DESIGN.md`. As 10 poses oficiais da Lina (`/assets/lina/*.png`, fundo transparente, proporções e cores preservadas: azul-petróleo no macacão, laranja queimado nos óculos e tênis, marrom no cabelo e bege na pele) integram o cabeçalho, o avatar, o palco interativo de boas-vindas, o estado de consulta, as respostas por ação/mudança, o retorno positivo e os estados vazios do painel e das métricas.
+
+## Voz de estúdio (`voz/`)
+
+- **O que é:** MP3s da voz da Lina para as respostas das perguntas de exemplo, mais o `manifest.json`, que liga o SHA-256 do texto falado ao arquivo.
+- **Como gerar:** offline, com `scripts/voz_lina.py` e o app VoiceStudio. O script aquece o cache de respostas da API e gera os áudios.
+- **Quando regenerar:** se o prompt, a base ou o `textoParaFala` mudarem, rode o script de novo.
+- **Créditos:** a voz foi sintetizada com o VoiceStudio (AGPL-3.0) e o modelo OmniVoice (código Apache-2.0, pesos CC-BY-NC), em uso não comercial (hackathon). É uma voz sintética desenhada para a personagem, não de uma pessoa real.
