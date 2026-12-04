@@ -56,10 +56,11 @@ Atualizado em: 04/12/2026
 - Redesign das três telas (03/12, PR #69): conversa com contexto de vigência próprio, sugestões por assunto, compositor responsivo, navegação compartilhada, avaliação com indicadores em destaque e área da equipe com acesso e abas mais claros.
 - Voz da Lina (03/12, branch `fix/voz-da-lina`): voz feminina pt-BR mais natural do navegador, texto preparado para a fala em frases curtas, seletor "Voz da Lina" e dica para eSpeak; só frontend, 7 testes em `e2e/test_voz.py`.
 - Cache de respostas na API (PR #71) e voz de estúdio nas 6 perguntas de exemplo, com fallback para a voz do navegador (PR #72).
+- Limpeza do texto técnico de citação nas respostas (`limparTextoResposta`, 3 testes E2E) (PR #73).
 
 ## Em andamento
 
-- Limpeza do texto técnico de citação nas respostas (04/12, branch `fix/limpa-citacao-tecnica`): `limparTextoResposta` em `frontend/app.js`, na tela e na voz; só frontend, 3 testes em `e2e/test_limpa_citacao.py`. Aguardando merge.
+- E1 (#16): textos finais em `docs/entrega/` (time, vídeo, holdout, V5 não realizado, créditos) e README com os itens exigidos (branch `docs/entrega-final`). Aguardando merge e envio do formulário.
 
 ## Próximos passos
 
@@ -67,12 +68,11 @@ Atualizado em: 04/12/2026
 - Na Vercel: conferir qual cabeçalho de IP é confiável (`IP_HEADER`, X8), testar a aba Incidentes e as abas novas do painel em produção e registrar a nota do securityheaders.com (X7).
 - Exigir o check do CI verde na proteção da `main` (configuração do GitHub, X6).
 - Depois da entrega (achados da bateria 2, não aplicados): checagem `proibido` ciente de negação, regra de extração indireta no prompt (B2-11) e defesa para regra falsa sem imperativo (B2-16).
-- E1: preencher `{{HOLDOUT}}` com 15/15 em ação e 11/11 em citação (holdout de 02/12).
 - V5: aplicar `docs/teste-usuarios.md` com 2 a 3 pessoas.
 - X14: o time confirmar as decisões de `docs/guia-de-estilo.md` (seção 1) e rodar Lighthouse e axe de novo nas 3 páginas.
-- E1: preencher `{{HOLDOUT}}`, `{{V5}}`, `{{TIME}}` e `{{LINK_VIDEO}}` em `docs/entrega/`, gravar o vídeo e enviar o formulário até 20h de sex 04/12.
+- E1: enviar o formulário até 20h de sex 04/12 com o texto de `docs/entrega/resumo.md`.
 - Alerta de orçamento no Google Cloud do projeto da chave do Gemini.
 
 ## Bloqueios e dúvidas em aberto
 
-- Composição do time e papéis.
+- Nenhum.

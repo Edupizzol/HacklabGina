@@ -1,11 +1,13 @@
 # Roteiro do Vídeo de Pitch — Lina Responde
 
+> **Nota (04/12/2026):** o vídeo final seguiu outro roteiro, a história do João narrada em primeira pessoa pela Lina: https://www.youtube.com/watch?v=2LOqOxAZqHE. Este arquivo guarda o primeiro roteiro.
+
 **Duração planejada:** 2:50 (limite obrigatório: ≤ 3:00).
 **Formato:** gravação de tela em notebook (navegador em `https://lina-responde.vercel.app`) com narração direta e sem cortes longos.
 
 ## Preparação antes de gravar
 
-- Abrir duas abas: (1) `https://lina-responde.vercel.app` (chat limpo) e (2) opcionalmente `https://lina-responde.vercel.app/painel` já autenticado com o `PAINEL_TOKEN` (sem exibir o token em tela).
+- Abrir duas abas: (1) `https://lina-responde.vercel.app` (chat limpo) e (2) opcionalmente `https://lina-responde.vercel.app/painel` já autenticado com o token do painel (sem exibir o token em tela).
 - Conferir que nenhuma barra de favoritos, notificação ou dado pessoal aparece na tela.
 - Ter as três perguntas prontas para colar (evita erros de digitação durante a gravação):
   1. `Qual o prazo mínimo para solicitar resgate?` (Q02 / Q14 do gabarito)
@@ -52,7 +54,7 @@
 ### Cena 5 — Página pública de métricas (2:15 – 2:40 · 25s)
 - **Tela:** clicar no link **"Como a Lina é avaliada"** no rodapé do chat para abrir `/metricas`. Rolar devagar pelas seções: avaliação `dev`, prompt injection (modelo sozinho vs. quarentena), LLM juiz, holdout e limites conhecidos.
 - **Fala:**
-  > "Tudo isso é medido e publicado em `/metricas`, sempre com numerador e denominador. No desenvolvimento, a Lina atingiu 33/33 em ação e 23/23 em citação; nos 17 testes de prompt injection, 11/17 só com o modelo e 15/17 com a quarentena; e 44/45 em fidelidade, conferida por outro modelo juiz e à mão. Também publicamos o protocolo do holdout — {{HOLDOUT}} <!-- atual: não executado --> — e os limites conhecidos do projeto."
+  > "Tudo isso é medido e publicado em `/metricas`, sempre com numerador e denominador. No desenvolvimento, a Lina atingiu 33/33 em ação e 23/23 em citação; nos 17 testes de prompt injection, 11/17 só com o modelo e 15/17 com a quarentena; e 44/45 em fidelidade, conferida por outro modelo juiz e à mão. No holdout, rodado uma única vez com o sistema congelado, 15/15 em ação e 11/11 em citação. Também publicamos os limites conhecidos do projeto."
 
 ### Cena 6 — Encerramento (2:40 – 2:50 · 10s)
 - **Tela:** voltar brevemente à tela do chat com a URL `https://lina-responde.vercel.app` visível na barra de endereços.
@@ -71,4 +73,3 @@
 | 4 | Prompt injection direto + verificador | 0:30 | 2:15 |
 | 5 | Página pública `/metricas` | 0:25 | 2:40 |
 | 6 | Encerramento | 0:10 | **2:50** |
-<!-- Alternativa na Cena 5 se o holdout não rodar a tempo: substituir "— {{HOLDOUT}} —" por "(reservado para execução única após congelamento)". -->
