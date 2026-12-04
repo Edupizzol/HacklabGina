@@ -673,6 +673,30 @@
     };
   }
 
+  /* Remove da resposta só o vazamento técnico de citação do modelo, como
+     (doc="regulamento-v2.md", versao="2.0", item="7.2") ou "regulamento-v2.md" solto.
+     A fonte de verdade continua nas citações estruturadas (linha de fonte e trechos), que não mudam.
+     Função pura: não toca em "item 7.2" escrito em texto corrido, números nem datas. */
+  const RE_GRUPO_CITACAO_TECNICA = /\s*[([][^()[\]]*\b(?:doc|vers[aã]o|item)\s*=\s*["'][^()[\]]*[)\]]/gi;
+  const RE_ARQUIVO_MD = /["'“”]?\b[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.md\b["'“”]?/gi;
+
+  function limparTextoResposta(texto) {
+    const original = String(texto ?? '');
+    const limpo = original
+      .replace(RE_GRUPO_CITACAO_TECNICA, '')
+      .replace(RE_ARQUIVO_MD, '')
+      .split('\n')
+      .map((linha) => linha
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/[ \t]+([.,;:!?…)\]])/g, '$1')
+        .trim())
+      .join('\n');
+    // Se só havia marcação técnica, fica o original: melhor um texto feio que uma resposta vazia.
+    return limpo.trim() ? limpo : original;
+  }
+
+  window.LinaTexto = Object.freeze({ limparTextoResposta });
+
   function paragrafosResposta(texto) {
     const bruto = String(texto || '');
     const partes = bruto.split(/\n+/).map((s) => s.trim()).filter(Boolean);
@@ -713,7 +737,7 @@
         selo(visual),
         el('span', { classe: 'resposta-pose-bloco', attrs: { 'aria-hidden': 'true' } }, [imgPose]),
       ]),
-      ...paragrafosResposta(dados.resposta),
+      ...paragrafosResposta(limparTextoResposta(dados.resposta)),
     ];
     if (dados.acao === 'abster_e_encaminhar') {
       const textoNota = [el('span', { texto: 'Quando a base não tem a regra, a Lina não inventa: encaminha para uma pessoa.' })];
@@ -761,7 +785,8 @@
       ]);
       botaoOuvir.addEventListener('click', () => {
         // O texto da fala é preparado só para o áudio; o texto exibido não muda.
-        LinaVoz.falarOuParar(LinaVoz.textoParaFala(dados), botaoOuvir, {
+        const dadosFala = { ...dados, resposta: limparTextoResposta(dados.resposta) };
+        LinaVoz.falarOuParar(LinaVoz.textoParaFala(dadosFala), botaoOuvir, {
           onAviso: (aviso) => {
             if (vozAviso) vozAviso.textContent = aviso;
           },
