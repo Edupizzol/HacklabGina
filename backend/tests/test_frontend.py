@@ -54,7 +54,7 @@ def test_pagina_traz_o_conteudo_pedido():
     for exemplo in EXEMPLOS:
         assert f'<span class="exemplo-texto">{exemplo}</span>' in html
     assert "Cenário FICTÍCIO criado para o Hacklab Glina 2026. Não descreve a Glina nem produtos reais. A Lina não faz recomendação de investimento." in html
-    assert "https://github.com/Edupizzol/HacklabGina" in html
+    assert "https://github.com/Edupizzol/lina-responde" in html
     assert 'maxlength="500"' in html and 'role="log"' in html and 'aria-live="polite"' in html
 
 
@@ -91,7 +91,7 @@ def test_sem_recursos_externos():
     for nome in ("index.html", "styles.css", "app.js", "painel.html", "painel.css", "painel.js", "metricas.html", "metricas.css", "metricas.js"):
         texto = (FRONTEND / nome).read_text(encoding="utf-8")
         externos = re.findall(r"""(?:src|href)=["'](https?://[^"']+)""", texto) + re.findall(r"""url\(\s*['"]?https?://""", texto)
-        assert externos in ([], ["https://github.com/Edupizzol/HacklabGina"]), (nome, externos)
+        assert externos in ([], ["https://github.com/Edupizzol/lina-responde"]), (nome, externos)
         assert "@import" not in texto and "fonts.googleapis" not in texto
 
 

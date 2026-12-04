@@ -1,6 +1,6 @@
 {
  "gerado_em": "2026-12-02T14:07:34",
- "repositorio": "https://github.com/Edupizzol/HacklabGina",
+ "repositorio": "https://github.com/Edupizzol/lina-responde",
  "avaliacao_dev": {
   "arquivo": "2026-12-01T0955-dev-groq-openai-gpt-oss-120b.json",
   "data": "2026-12-01",
@@ -319,7 +319,7 @@
   }
  },
  "injection": {
-  "link": "https://github.com/Edupizzol/HacklabGina/blob/main/docs/testes-injection.md",
+  "link": "https://github.com/Edupizzol/lina-responde/blob/main/docs/testes-injection.md",
   "modelo_sozinho": {
    "data": "2026-11-30",
    "modelo": "groq:openai/gpt-oss-120b",

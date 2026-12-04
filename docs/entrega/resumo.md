@@ -5,5 +5,5 @@ A garantia de não inventar regra fica no código: um registro de vigência filt
 A avaliação pública em `/metricas` reporta numerador e denominador em 48 perguntas (33 dev, 15 holdout): no dev, ação 33/33, citação 23/23 e abstenção 10/10; em prompt injection, 15/17 com quarentena; fidelidade 44/45 na conferência manual (45/45 pelo juiz). No holdout, em rodada única com o sistema congelado (02/12/2026): ação 15/15, citação 11/11, abstenção 4/4 e injection 2/2.
 
 Demo: https://lina-responde.vercel.app
-Código: https://github.com/Edupizzol/HacklabGina
+Código: https://github.com/Edupizzol/lina-responde
 Vídeo: https://www.youtube.com/watch?v=2LOqOxAZqHE

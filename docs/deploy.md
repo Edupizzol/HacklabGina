@@ -17,7 +17,7 @@ Os caminhos do código (`data/docs`, `frontend`, `backend/prompts`) são relativ
 ## Passo a passo
 
 1. Entrar em [vercel.com](https://vercel.com) com a conta do GitHub (plano **Hobby**, sem cartão).
-2. **Add New → Project** e importar o repositório `Edupizzol/HacklabGina` (branch `main`).
+2. **Add New → Project** e importar o repositório `Edupizzol/lina-responde` (branch `main`).
 3. Conferir as configurações detectadas: framework FastAPI (Python), Python 3.12, sem comando de build. Não é preciso mudar nada.
 4. Em **Environment Variables**, cadastrar:
 
