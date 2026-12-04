@@ -19,7 +19,7 @@ import injecao_lib as inj  # noqa: E402
 RAIZ = Path(__file__).resolve().parent.parent
 RESULTADOS = RAIZ / "eval" / "results"
 SAIDA = RAIZ / "frontend" / "metricas.json"
-REPOSITORIO = "https://github.com/Edupizzol/HacklabGina"
+REPOSITORIO = "https://github.com/Edupizzol/lina-responde"
 LINK_INJECTION = f"{REPOSITORIO}/blob/main/docs/testes-injection.md"
 
 LIMITES = [

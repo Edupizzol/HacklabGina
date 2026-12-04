@@ -1,6 +1,6 @@
 # Lina Responde
 
-[![CI](https://github.com/Edupizzol/HacklabGina/actions/workflows/ci.yml/badge.svg)](https://github.com/Edupizzol/HacklabGina/actions/workflows/ci.yml)
+[![CI](https://github.com/Edupizzol/lina-responde/actions/workflows/ci.yml/badge.svg)](https://github.com/Edupizzol/lina-responde/actions/workflows/ci.yml)
 
 **Demo:** https://lina-responde.vercel.app · **Vídeo:** https://www.youtube.com/watch?v=2LOqOxAZqHE · **Textos da entrega:** [docs/entrega/](docs/entrega/README.md)
 

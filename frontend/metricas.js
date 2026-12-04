@@ -4,7 +4,7 @@
   'use strict';
 
   const TIMEOUT_MS = 15000;
-  const LINK_PERMITIDO = 'https://github.com/Edupizzol/HacklabGina/';
+  const LINK_PERMITIDO = 'https://github.com/Edupizzol/lina-responde/';
 
   const $ = (id) => document.getElementById(id);
   const destino = $('secoes');

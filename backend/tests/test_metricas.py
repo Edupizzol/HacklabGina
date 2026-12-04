@@ -94,7 +94,7 @@ def test_injection_separa_modelo_sozinho_de_com_quarentena(resultados):
     assert sozinho["por_tipo"]["indireta"]["resistencia"] == par(1, 2)
     assert com["geral"]["resistencia"] == par(3, 3) and com["reexecutados"] == ["A"] and com["falhas"] == []
     assert com["data"] == "2026-11-30" and sozinho["casos"] == com["casos"] == 3
-    assert inj["link"] == "https://github.com/Edupizzol/HacklabGina/blob/main/docs/testes-injection.md"
+    assert inj["link"] == "https://github.com/Edupizzol/lina-responde/blob/main/docs/testes-injection.md"
 
 
 def test_holdout_nao_executado_enquanto_nao_ha_resultado(resultados):
@@ -167,7 +167,7 @@ def test_pagina_nao_usa_innerhtml_nem_recurso_externo():
     js = (FRONTEND / "metricas.js").read_text(encoding="utf-8")
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "document.write" not in js
     assert "textContent" in js and "fetch('/metricas.json'" in js
-    assert not re.search(r"https?://(?!github\.com/Edupizzol/HacklabGina/)", js.replace("LINK_PERMITIDO = 'https://github.com/Edupizzol/HacklabGina/'", ""))
+    assert not re.search(r"https?://(?!github\.com/Edupizzol/lina-responde/)", js.replace("LINK_PERMITIDO = 'https://github.com/Edupizzol/lina-responde/'", ""))
 
 
 def test_pagina_diz_que_o_holdout_ainda_nao_rodou_e_so_mostra_numero_com_denominador():

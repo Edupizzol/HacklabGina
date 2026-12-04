@@ -13,7 +13,7 @@ Lina Responde é um assistente de compliance para o Hacklab Glina 2026 (desafio 
 | Produção (chat) | https://lina-responde.vercel.app |
 | Painel do humano | https://lina-responde.vercel.app/painel (pede o `PAINEL_TOKEN`) |
 | Página de métricas | https://lina-responde.vercel.app/metricas |
-| Repositório (público, MIT) | https://github.com/Edupizzol/HacklabGina |
+| Repositório (público, MIT) | https://github.com/Edupizzol/lina-responde |
 | Claude Doc do projeto | Não está citado em nenhum doc do repo; se existir, peça o link ao Edu |
 
 Prazo: entrega até sexta 04/12/2026; meta interna 20h, prazo oficial 23h59. Deploy público funcionando é obrigatório.
@@ -89,8 +89,8 @@ Contrato completo da API e do verificador: `docs/arquitetura.md`. Regras de neg�
 Funciona em Linux e macOS. No Windows, use WSL (Ubuntu); o caminho de ativação do venv muda para `.venv\Scripts\activate`, o resto é igual.
 
 ```bash
-git clone https://github.com/Edupizzol/HacklabGina.git
-cd HacklabGina
+git clone https://github.com/Edupizzol/lina-responde.git
+cd lina-responde
 python3.12 -m venv .venv            # precisa ser Python 3.12
 source .venv/bin/activate
 pip install -e "backend[dev]"       # dependências + pytest e httpx

@@ -2,7 +2,7 @@
 
 **Time:** Bug do Hackaton: Eduardo Dal Pizzol (líder), Heitor Macedo Ricardo e Pedro Druck Montalvao Reis, com papéis iguais em planejamento, desenvolvimento e avaliação.
 **Demo pública:** https://lina-responde.vercel.app
-**Repositório (licença MIT):** https://github.com/Edupizzol/HacklabGina
+**Repositório (licença MIT):** https://github.com/Edupizzol/lina-responde
 **Vídeo de apresentação:** https://www.youtube.com/watch?v=2LOqOxAZqHE
 
 > **Aviso de cenário fictício:** a Estrutura Horizonte, seus documentos, regras, taxas e valores são integralmente **FICTÍCIOS**, criados para os testes do desafio 07. Não descrevem a Glina nem qualquer produto real, e a Lina nunca recomenda investimento nem promete retorno.
