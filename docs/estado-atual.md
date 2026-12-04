@@ -58,7 +58,7 @@ Atualizado em: 03/12/2026
 
 ## Em andamento
 
-- Voz de estúdio da Lina (03/12): PR 1, cache de respostas na API (branch `feat/cache-respostas`), feito e aguardando o PR. Depois vêm a voz desenhada no VoiceStudio, o aquecimento dos exemplos na produção e o áudio pré-gerado com fallback para a voz do navegador.
+- Voz de estúdio da Lina (04/12, branch `feat/voz-estudio`): 6 áudios das perguntas de exemplo, gerados no VoiceStudio, com fallback para a voz do navegador e o script `scripts/voz_lina.py`. Aguardando PR.
 
 ## Próximos passos
 

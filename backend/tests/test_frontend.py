@@ -237,3 +237,21 @@ def test_chat_tem_vitrine_da_base_reperguntar_copia_limpar_e_icones_svg():
     # Tokens antes soltos agora declarados em :root
     assert "--superficie-citacao:" in css and "--superficie-apoio:" in css and "--balao-voce-borda:" in css
 
+
+
+def test_manifesto_da_voz_de_estudio_e_consistente():
+    """Cada entrada: nome <sha256>.mp3 igual à chave, arquivo presente e SHA-256 do texto falado igual à chave."""
+    import hashlib
+    import json
+    import re
+
+    pasta = FRONTEND / "voz"
+    manifesto = json.loads((pasta / "manifest.json").read_text(encoding="utf-8"))
+    assert isinstance(manifesto, dict)
+    for sha, entrada in manifesto.items():
+        assert re.fullmatch(r"[0-9a-f]{64}", sha)
+        assert entrada["arquivo"] == f"{sha}.mp3"
+        assert (pasta / entrada["arquivo"]).stat().st_size > 1000
+        assert hashlib.sha256(entrada["texto"].encode("utf-8")).hexdigest() == sha
+    soltos = {p.name for p in pasta.glob("*.mp3")} - {e["arquivo"] for e in manifesto.values()}
+    assert not soltos, f"MP3 fora do manifesto: {soltos}"

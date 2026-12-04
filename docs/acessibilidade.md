@@ -102,3 +102,9 @@ Notas sobre os resultados:
   - axe-core 4.10 (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` e `wcag22aa`) no chat, com o seletor visível e a leitura ativa: 0 violações em 1280px e em 390px;
   - E2E em `e2e/test_voz.py`.
 - **Pendente:** Lighthouse Accessibility. O `npx lighthouse` não foi rodado nesta sessão; use os comandos do topo deste arquivo.
+
+## Voz de estúdio (03/12/2026, `feat/voz-estudio`)
+
+- O áudio pré-gerado (`<audio>` criado por script, sem controles próprios na página) é controlado pelo mesmo botão "Ouvir", com `aria-pressed` e o rótulo "Ouvir"/"Parar leitura". O teclado e o leitor de tela continuam iguais.
+- Nada toca sozinho: o áudio só começa com o clique em "Ouvir" (WCAG 1.4.2).
+- O `title` do botão avisa que a voz é sintética e gravada em estúdio. O texto falado é o mesmo da tela, com a fonte no fim.

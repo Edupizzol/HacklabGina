@@ -36,6 +36,13 @@
   let botaoLeituraAtivo = null;
   let sessaoLeitura = 0;
   let vozesCache = [];
+  // Voz de estúdio: áudios gerados offline (VoiceStudio) para textos fixos, indexados pelo SHA-256 do texto falado.
+  const URL_MANIFESTO_VOZ = '/voz/manifest.json';
+  const ARQUIVO_VOZ_VALIDO = /^[0-9a-f]{64}\.mp3$/;
+  const TITULO_VOZ_ESTUDIO = 'Voz sintética da Lina, gravada em estúdio';
+  let manifestoVoz = null;
+  let promessaManifesto = null;
+  let audioAtivo = null;
   const ouvintesVozes = [];
 
   function suportaDitado() {
@@ -446,9 +453,52 @@
     if (rotulo) rotulo.textContent = falando ? 'Parar leitura' : 'Ouvir';
   }
 
+  /* ---------- voz de estúdio (áudio pré-gerado) ---------- */
+
+  /* Carrega o manifesto uma vez; qualquer falha vira manifesto vazio (cai na voz do navegador). */
+  function carregarManifestoVoz() {
+    if (!promessaManifesto) {
+      promessaManifesto = (typeof fetch === 'function' ? fetch(URL_MANIFESTO_VOZ) : Promise.reject(new Error('sem fetch')))
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((m) => {
+          manifestoVoz = m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+          return manifestoVoz;
+        });
+    }
+    return promessaManifesto;
+  }
+
+  async function hashTexto(texto) {
+    if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return null;
+    const bytes = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(bytes)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* O arquivo de estúdio para este texto, ou null. Só aceita nomes no formato <sha256>.mp3 do próprio site. */
+  async function audioDeEstudio(texto) {
+    const manifesto = await carregarManifestoVoz();
+    if (!manifesto || !Object.keys(manifesto).length) return null;
+    const hash = await hashTexto(texto);
+    const entrada = hash ? manifesto[hash] : null;
+    const arquivo = entrada && entrada.arquivo;
+    return arquivo && ARQUIVO_VOZ_VALIDO.test(arquivo) && arquivo.startsWith(hash) ? `/voz/${arquivo}` : null;
+  }
+
+  function pararAudioEstudio() {
+    if (!audioAtivo) return;
+    const audio = audioAtivo;
+    audioAtivo = null;
+    try {
+      audio.pause();
+      audio.removeAttribute('src');
+    } catch (e) { /* ignora */ }
+  }
+
   /* Para a leitura e cancela a fila inteira de frases. */
   function pararLeitura() {
     sessaoLeitura += 1;
+    pararAudioEstudio();
     if (botaoLeituraAtivo) {
       atualizarBotaoLeitura(botaoLeituraAtivo, false);
       botaoLeituraAtivo = null;
@@ -494,7 +544,43 @@
         botaoLeituraAtivo = null;
       }
     };
+    const vozNavegador = () => {
+      if (botao) botao.removeAttribute('title');
+      falarComNavegador(frases, sessao, avisar, encerrar);
+    };
 
+    // Manifesto vazio (ou ainda não pedido e sem áudio nenhum): fala no mesmo clique, como antes.
+    if (manifestoVoz && !Object.keys(manifestoVoz).length) {
+      vozNavegador();
+      return true;
+    }
+    audioDeEstudio(texto).then((src) => {
+      if (sessao !== sessaoLeitura) return; // parou enquanto procurava o áudio
+      if (!src) {
+        vozNavegador();
+        return;
+      }
+      const audio = new window.Audio(src);
+      audioAtivo = audio;
+      if (botao) botao.setAttribute('title', TITULO_VOZ_ESTUDIO);
+      audio.onended = () => {
+        if (audioAtivo === audio) audioAtivo = null;
+        encerrar();
+      };
+      audio.onerror = () => {
+        if (sessao !== sessaoLeitura || audioAtivo !== audio) return;
+        audioAtivo = null;
+        vozNavegador(); // arquivo faltando ou bloqueado: lê com a voz do navegador
+      };
+      const tocando = audio.play();
+      if (tocando && typeof tocando.catch === 'function') tocando.catch(() => audio.onerror());
+    }, () => {
+      if (sessao === sessaoLeitura) vozNavegador();
+    });
+    return true;
+  }
+
+  function falarComNavegador(frases, sessao, avisar, encerrar) {
     const iniciar = (vozes) => {
       if (sessao !== sessaoLeitura) return; // parou enquanto as vozes carregavam
       const voz = escolherVoz(vozes, lerPreferida());
@@ -568,6 +654,8 @@
     pararDitado,
     falarOuParar,
     pararLeitura,
+    carregarManifestoVoz,
     AJUSTES_FALA,
   };
+  if (suportaLeitura()) carregarManifestoVoz(); // pede o manifesto cedo: no clique, só falta o hash
 })();

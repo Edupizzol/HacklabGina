@@ -2,6 +2,19 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-03 — Voz de estúdio pré-gerada para os exemplos, voz do navegador no resto
+
+O "Ouvir" toca um MP3 gerado offline no VoiceStudio quando o texto falado da resposta está em `frontend/voz/manifest.json` (chave = SHA-256 do texto de `textoParaFala`). No resto, continua a voz do navegador (PR #70).
+
+- **Motivo:** no Linux a voz do navegador é o eSpeak, robótica.
+- **Por que não há TTS ao vivo:** o VoiceStudio roda só local e na CPU, com cerca de 1 min por frase. Uma API paga viraria dependência e custo.
+- **A voz:** desenhada (`design`), não clonada. Foram geradas 3 candidatas com o modo de desenho do VoiceStudio (`female, young adult, moderate pitch`; `female, middle-aged, moderate pitch`; `female, young adult, low pitch`; seed 42). O Heitor escolheu a A ouvindo. A geração usa a mesma instrução e a mesma seed da A (`scripts/voz_lina.py`, `INSTRUCAO_VOZ` e `SEED_VOZ`). Um perfil clonado da própria amostra foi testado e descartado, porque na CPU passava do limite de 600 s por frase do VoiceStudio. As frases longas são quebradas nas vírgulas só para o TTS, e o texto e o hash não mudam.
+- **Licença:** VoiceStudio é AGPL-3.0. O modelo OmniVoice tem código Apache-2.0 e pesos CC-BY-NC. O uso aqui é não comercial (hackathon), e o crédito está em `frontend/README.md`.
+- **Sem dependência nova:** os arquivos são estáticos, o navegador usa `crypto.subtle` e `Audio`, e o script usa só a biblioteca padrão, `node` e `ffmpeg`.
+- **Pronúncia:** só no texto enviado ao TTS, os números vão por extenso, a sigla KYC vira "cá ípsilon cê" e o trecho que termina em vírgula ganha ponto. O texto da tela e o hash não mudam.
+- **Limite da máquina:** o VoiceStudio vaza memória ao gerar (de ~2,6 GB para ~7 GB em cerca de 50 min). Por isso o script guarda cada trecho em `~/.cache/lina-voz/` e retoma de onde parou.
+- **O manifesto só aceita nomes `<sha256>.mp3`** do próprio site, e o hash do nome tem de bater com o do texto.
+
 ## 2026-12-03 — Cache de respostas na API, fora da avaliação (voz de estúdio)
 
 A rota `/api/perguntar` passa a repetir a resposta já verificada da mesma pergunta quando os itens recuperados e o sistema são os mesmos (prompt, base, modelo, temperatura e thinking).
