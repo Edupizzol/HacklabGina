@@ -2,6 +2,19 @@
 
 Registro de decisões técnicas e de escopo. A mais nova fica no topo. Formato: data, decisão, motivo.
 
+## 2026-12-03 — Cache de respostas na API, fora da avaliação (voz de estúdio)
+
+A rota `/api/perguntar` passa a repetir a resposta já verificada da mesma pergunta quando os itens recuperados e o sistema são os mesmos (prompt, base, modelo, temperatura e thinking).
+
+- **Motivo:** o áudio de estúdio da Lina é gerado offline, no VoiceStudio, e só pode tocar se o texto da tela for idêntico ao texto gerado. Sem cache, só 5 de 33 respostas do dev saíram iguais entre rodadas.
+- **Por que a data não entra na chave:** a data padrão é "hoje" e a banca avalia depois da entrega. A vigência já aparece nos itens recuperados.
+- **Travas:**
+  - pergunta que depende do tempo (data, mês, "hoje", "há N dias") não usa o cache;
+  - só entra resposta aprovada sem ressalva pelo verificador, sem data e sem "hoje/ontem/amanhã" no texto;
+  - o protocolo, o código e o `id_resposta` são sempre novos.
+- **Escopo:** é mudança no backend depois do congelamento, mas não altera o prompt, a busca nem o verificador. O `eval/` não usa o cache (`usar_cache=False` por padrão), então o holdout, a X11, a X12 e as métricas continuam valendo.
+- **Dependência:** nenhuma nova.
+
 ## 2026-12-03 — Voz da Lina com a síntese do navegador, não TTS no servidor
 
 O botão "Ouvir" continua usando o `speechSynthesis` do navegador. Agora escolhe a voz feminina pt-BR mais natural disponível (`escolherVoz`), com rate 1.0 e pitch 1.05, e lê um texto preparado para a fala (`textoParaFala`), em frases de até ~200 caracteres.

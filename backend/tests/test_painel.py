@@ -72,7 +72,7 @@ def test_log_tem_os_campos_pedidos_e_nenhum_ip_ou_chave(cliente):
     (registro,) = armazenamento.obter_armazenamento().listar_log(10)
     assert set(registro) == {
         "id_resposta", "quando", "pergunta", "data_referencia", "trechos", "acao", "citacoes", "motivo_verificador",
-        "modelo", "latencia_s", "protocolo",
+        "modelo", "latencia_s", "protocolo", "cache",
     }
     assert registro["acao"] == "responder" and registro["data_referencia"] == "2026-10-28"
     assert registro["citacoes"] == [{"doc": "taxas-v1.md", "versao": "1.0", "item": "2.1"}]

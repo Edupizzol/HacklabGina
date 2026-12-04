@@ -255,7 +255,7 @@ def _perguntar(corpo: PerguntaIn, ip: str = "desconhecido") -> dict:
             provider = create_provider(get_settings())  # um por requisição: ultimo_modelo não é compartilhado
         except ValueError:
             raise HTTPException(503, MENSAGEM_INDISPONIVEL) from None
-        resultado = responder(pergunta, data, provider, base="oficial")  # a base é sempre a oficial
+        resultado = responder(pergunta, data, provider, base="oficial", usar_cache=True)  # base sempre a oficial
         status_evento = 200
         return resultado
     finally:
