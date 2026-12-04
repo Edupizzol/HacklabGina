@@ -32,6 +32,7 @@ LIMITE_LOG = 500  # registros guardados (LTRIM 0 499)
 LIMITE_EVENTOS = 2000  # eventos de segurança guardados (LTRIM 0 1999)
 LIMITE_FEEDBACK = 2000  # feedbacks guardados (LTRIM 0 1999)
 TTL_RESPOSTA_S = 30 * 24 * 60 * 60  # 30 dias de validade para o id_resposta emitido
+TTL_CACHE_RESPOSTA_S = 60 * 24 * 60 * 60  # 60 dias no cache de respostas da API (a banca avalia depois da entrega)
 MAX_PERGUNTA_REGISTRADA = 500
 MAX_RESPOSTA_REGISTRADA = 2000
 MAX_RESPOSTAS_MEMORIA = 5000
@@ -85,6 +86,10 @@ class Armazenamento(Protocol):
 
     def listar_feedback(self, limite: int) -> list[dict]: ...
 
+    def obter_resposta_cache(self, chave: str) -> dict | None: ...
+
+    def gravar_resposta_cache(self, chave: str, dados: dict) -> None: ...
+
 
 def _item_da_fila(id: str, registro: dict) -> dict:
     return {**registro, "id": id, "status": "pendente", "criado_em": registro.get("criado_em") or agora_iso()}
@@ -102,6 +107,7 @@ class Memoria:
         self._eventos: deque[dict] = deque(maxlen=LIMITE_EVENTOS)
         self._fila: dict[str, dict] = {}
         self._respostas: dict[str, dict] = {}
+        self._cache: dict[str, dict] = {}
         self._feedback: deque[dict] = deque(maxlen=LIMITE_FEEDBACK)
         self._feedback_ids: dict[str, None] = {}
         self._trava = threading.Lock()
@@ -154,6 +160,17 @@ class Memoria:
             self._respostas[id_resposta] = dict(dados)
             while len(self._respostas) > MAX_RESPOSTAS_MEMORIA:
                 del self._respostas[next(iter(self._respostas))]
+
+    def obter_resposta_cache(self, chave: str) -> dict | None:
+        with self._trava:
+            item = self._cache.get(chave)
+            return dict(item) if item is not None else None
+
+    def gravar_resposta_cache(self, chave: str, dados: dict) -> None:
+        with self._trava:
+            self._cache[chave] = dict(dados)
+            while len(self._cache) > MAX_RESPOSTAS_MEMORIA:
+                del self._cache[next(iter(self._cache))]
 
     def obter_resposta_emitida(self, id_resposta: str) -> dict | None:
         with self._trava:
@@ -267,6 +284,14 @@ class RedisRest:
     def registrar_resposta_emitida(self, id_resposta: str, dados: dict) -> None:
         chave = self._prefixo + "resposta:" + id_resposta
         self._comando("SET", chave, json.dumps(dados, ensure_ascii=False), "EX", str(TTL_RESPOSTA_S))
+
+    def obter_resposta_cache(self, chave: str) -> dict | None:
+        atual = self._comando("GET", self._prefixo + "cache:" + chave)
+        return json.loads(atual) if atual is not None else None
+
+    def gravar_resposta_cache(self, chave: str, dados: dict) -> None:
+        texto = json.dumps(dados, ensure_ascii=False)
+        self._comando("SET", self._prefixo + "cache:" + chave, texto, "EX", str(TTL_CACHE_RESPOSTA_S))
 
     def obter_resposta_emitida(self, id_resposta: str) -> dict | None:
         chave = self._prefixo + "resposta:" + id_resposta

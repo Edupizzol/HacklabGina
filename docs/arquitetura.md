@@ -93,6 +93,28 @@ Erros:
 - `503` com `{"detail": "Assistente indisponível no momento."}`: erro de configuração do provedor, sem detalhes.
 - `503` com `{"erro": "A Lina está indisponível no momento. Tente de novo em instantes."}`: qualquer exceção não tratada no endpoint. O traceback vai para o log (`logging.exception`) e nada dele chega à resposta. O frontend mostra a mensagem de `erro` (ou `detail`) em qualquer 5xx e, sem corpo, a frase padrão; "Sem conexão" fica só para falha de rede ou timeout.
 
+## Cache de respostas da API
+
+`backend/app/cache_respostas.py`, chamado por `responder(..., usar_cache=True)`. Só a rota `/api/perguntar` liga o cache; a avaliação (`eval/`) chama `responder` sem ele e sempre fala com o modelo.
+
+- **Para que serve:** o texto do LLM muda de uma chamada para outra mesmo com temperatura 0 (nas 3 rodadas do dev, só 5 de 33 respostas saíram idênticas). Com o cache, a mesma pergunta repete a resposta já verificada. Isso deixa as perguntas de exemplo estáveis, para que o áudio de estúdio da Lina bata com o texto da tela, e economiza cota do Groq.
+- **Chave:** SHA-256 de:
+  - a pergunta, com os espaços normalizados;
+  - os itens recuperados (`arquivo`, `versao`, `item`);
+  - o hash do prompt e o hash da base (o mesmo cálculo de `eval/avaliacao_lib.py`);
+  - o provedor, o modelo, a temperatura e o thinking.
+
+  **A data não entra:** o que ela muda (as versões vigentes) já aparece nos itens recuperados. Assim, a resposta guardada vale em qualquer dia em que valham as mesmas versões.
+- **Só entra no cache** a resposta que o verificador aprovou sem ressalva (`motivo_verificador` nulo), que veio do modelo e cujo texto não menciona data (`dd/mm/aaaa`, `aaaa-mm-dd` ou "N de <mês>").
+- **Pergunta que depende do tempo nunca usa o cache:** pergunta com data, nome de mês, "hoje", "ontem", "há N dias" e afins. A resposta faz conta com a data de referência ("comprei em 01/11, já posso?") e pode sair sem data no texto. A resposta com "hoje", "ontem" ou "amanhã" também não entra. Esse caso foi apontado na revisão cruzada.
+- **Efeito na tela:** o exemplo de manipulação ("…resgatar hoje") fica fora do cache por citar "hoje", e lê com a voz do navegador.
+- **O que nunca vem do cache:** o protocolo, o código de acesso e o `id_resposta`, que são novos a cada pedido. Por isso a abstenção cacheada continua abrindo um protocolo próprio. O log e a fila funcionam igual, e o registro do log marca `cache: true`.
+- **Armazenamento:**
+  - Redis: `lina:<ambiente>:cache:<sha>`, com `SET ... EX` de 60 dias;
+  - memória: um dict, com no máximo 5 000 entradas.
+
+  Falha do Redis vira miss e nunca derruba a resposta. `CACHE_RESPOSTAS=0` desliga o cache.
+
 ## Protocolo, feedback e histórico (X1, X2, X3)
 
 Cada recurso tem módulo e router próprios; o `main.py` só os registra.
@@ -109,7 +131,7 @@ No chat: a abstenção mostra protocolo, código de acesso e o link `/#protocolo
 
 Na Vercel (serverless) arquivo local não persiste, então log e fila ficam no **Redis da Upstash** pela API REST (`backend/app/armazenamento.py`, só biblioteca padrão, `urllib` com timeout de 3 s). A URL e o token vêm de `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`). Sem Redis configurado, e nos testes, cai para a **memória do processo** (`Memoria`, com aviso no log), que não é compartilhada entre instâncias.
 
-- **Log** (`lina:<ambiente>:log`, lista; o `<ambiente>` é `VERCEL_ENV`: `production`, `preview` ou `development`, e `local` fora da Vercel): `LPUSH` + `LTRIM 0 499`, os 500 registros mais recentes. Cada registro: `quando` (UTC), `pergunta` (truncada em 500 caracteres), `data_referencia`, `trechos` (ids `arquivo item` recuperados), `acao`, `citacoes` (`doc`, `versao`, `item`), `motivo_verificador`, `modelo`, `latencia_s` e `protocolo`. Sem IP, sem chave e sem o texto da resposta.
+- **Log** (`lina:<ambiente>:log`, lista; o `<ambiente>` é `VERCEL_ENV`: `production`, `preview` ou `development`, e `local` fora da Vercel): `LPUSH` + `LTRIM 0 499`, os 500 registros mais recentes. Cada registro: `quando` (UTC), `pergunta` (truncada em 500 caracteres), `data_referencia`, `trechos` (ids `arquivo item` recuperados), `acao`, `citacoes` (`doc`, `versao`, `item`), `motivo_verificador`, `modelo`, `latencia_s`, `protocolo` e `cache` (`true` quando a resposta veio do cache de respostas). Sem IP, sem chave e sem o texto da resposta.
 - **Fila** (`lina:<ambiente>:fila`, hash id → JSON): toda ação final `abster_e_encaminhar` cria um item `pendente` com o protocolo (`L-` + 6 hex, criado com `HSETNX`) e o `codigo_hash` (SHA-256 do código de acesso; o painel nunca o devolve). O painel o marca como `respondido` e guarda a `nota` e `respondido_em`; a nota é o texto que a pessoa vê ao consultar o protocolo.
 - **Respostas emitidas** (`lina:<ambiente>:resposta:<id_resposta>`, TTL de 30 dias): ação, pergunta e resposta, para validar o feedback e listar os negativos (o log não guarda o texto da resposta).
 - **Feedback** (`lina:<ambiente>:feedback`, lista com até 2000; trava `feedback:unico:<id>` com `SET NX EX`): sem IP. Se a gravação falhar depois da trava, a trava é apagada, para a nova tentativa não receber `409`.

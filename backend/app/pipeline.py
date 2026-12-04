@@ -15,6 +15,7 @@ from app.armazenamento import (
     novo_codigo_acesso,
     registrar_interacao,
 )
+from app import cache_respostas
 from app.busca import Resultado, buscar
 from app.config import get_settings
 from app.corpus import Corpus, Item, carregar_corpus
@@ -138,15 +139,31 @@ def data_padrao() -> date:
     return date.fromisoformat(padrao) if padrao else hoje_em_sao_paulo()
 
 
-def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base: str = "oficial") -> dict:
+def responder(
+    pergunta: str, data_ref: date | None, provider: LLMProvider, base: str = "oficial", usar_cache: bool = False
+) -> dict:
+    """Responde à pergunta. `usar_cache=True` só na rota da API: a avaliação (eval/) sempre chama o modelo."""
     inicio = time.monotonic()
     data = data_ref or data_padrao()
     corpus = corpus_da_base(base)
     resultados = recuperar(corpus, pergunta, data, k=K)
-    resposta_llm = gerar(provider, pergunta, data, resultados)
-    v = verificar(resposta_llm, resultados, pergunta, data)
-    com_aviso = v.acao in ("responder", "manter_fontes")  # abstenção não tem aviso de mudança
-    encaminhado = v.acao == "abster_e_encaminhar"
+    chave = guardada = None
+    settings = get_settings()
+    if usar_cache and settings.cache_respostas and cache_respostas.pergunta_cacheavel(pergunta):
+        chave = cache_respostas.chave_resposta(pergunta, resultados, base, settings)
+        guardada = cache_respostas.ler(chave, resultados)
+    if guardada is not None:
+        # Mesma pergunta, mesmos trechos e mesmo sistema: repete a resposta já verificada (sem chamar o modelo).
+        acao, texto, citacoes, motivo, modelo = (
+            guardada["acao"], guardada["resposta"], guardada["citacoes"], None, guardada["modelo"])
+    else:
+        resposta_llm = gerar(provider, pergunta, data, resultados)
+        v = verificar(resposta_llm, resultados, pergunta, data)
+        acao, texto, citacoes, motivo, modelo = v.acao, v.resposta, v.citacoes, v.motivo, resposta_llm.modelo
+        if chave and cache_respostas.pode_guardar(acao, texto, motivo, modelo):
+            cache_respostas.gravar(chave, acao, texto, citacoes, modelo)
+    com_aviso = acao in ("responder", "manter_fontes")  # abstenção não tem aviso de mudança
+    encaminhado = acao == "abster_e_encaminhar"
     id_resposta = uuid.uuid4().hex
     codigo_candidato = novo_codigo_acesso() if encaminhado else None
     codigo_hash = hash_codigo_acesso(codigo_candidato) if codigo_candidato else None
@@ -159,21 +176,22 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
             "pergunta": pergunta[:MAX_PERGUNTA_REGISTRADA],
             "data_referencia": data.isoformat(),
             "trechos": [f"{r.item.arquivo} {r.item.item_id}" for r in resultados],
-            "acao": v.acao,
-            "citacoes": [{"doc": i.arquivo, "versao": i.versao, "item": i.item_id} for i in v.citacoes],
-            "motivo_verificador": v.motivo,
-            "modelo": resposta_llm.modelo,
+            "acao": acao,
+            "citacoes": [{"doc": i.arquivo, "versao": i.versao, "item": i.item_id} for i in citacoes],
+            "motivo_verificador": motivo,
+            "modelo": modelo,
             "latencia_s": round(time.monotonic() - inicio, 2),
+            "cache": guardada is not None,
         },
         encaminhar=encaminhado,
         codigo_hash=codigo_hash,
-        resposta_texto=v.resposta,
+        resposta_texto=texto,
     )
     codigo_acesso = codigo_candidato if protocolo else None
     return {
         "id_resposta": id_resposta,
-        "acao": v.acao,
-        "resposta": v.resposta,
+        "acao": acao,
+        "resposta": texto,
         "citacoes": [
             {
                 "doc": i.arquivo,
@@ -184,12 +202,12 @@ def responder(pergunta: str, data_ref: date | None, provider: LLMProvider, base:
                 "trecho": i.texto,
                 "mudanca": aviso_de_mudanca(corpus, i, data) if com_aviso else None,
             }
-            for i in v.citacoes
+            for i in citacoes
         ],
         "data_referencia": data.isoformat(),
         "encaminhado": encaminhado,
         "protocolo": protocolo,  # id do item na fila do humano (só nas abstenções, e só se o armazenamento respondeu)
         "codigo_acesso": codigo_acesso,  # devolvido só na criação do protocolo; no armazenamento fica só o hash
-        "motivo_verificador": v.motivo,
-        "modelo": resposta_llm.modelo,
+        "motivo_verificador": motivo,
+        "modelo": modelo,
     }
